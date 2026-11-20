@@ -45,7 +45,9 @@
       "import": "./dist/file-icon.js"
     },
     "./styles.css": "./dist/styles.css",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./style.css": "./dist/ui.css",
+    "./devplatform.js": "./dist/devplatform.js"
   },
   "types": "./dist/index.d.ts",
   "module": "./dist/index.js",

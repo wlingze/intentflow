@@ -35,11 +35,11 @@ type Config struct {
 	APIOnly bool
 	// APIVersion is the reported binary version in /api/v1/health.
 	APIVersion string
-	DistDir   string
-	DistFS    fs.FS
-	Payload   func() contract.Payload
-	Revisions func() (contract.RevisionList, error)
-	Load      func(string) (contract.Payload, error)
+	DistDir    string
+	DistFS     fs.FS
+	Payload    func() contract.Payload
+	Revisions  func() (contract.RevisionList, error)
+	Load       func(string) (contract.Payload, error)
 	// OpenBrowser 在终端里启动时自动打开工作台；无图形环境时静默跳过。
 	OpenBrowser bool
 	// Submission 非空时启用审阅提交：页面可提交一次，SSE 跟踪在线页面。
@@ -466,15 +466,6 @@ func listenServe(host string, port int, open bool, handler http.Handler, title s
 	urls := accessURLs(host, actual)
 	if out == nil {
 		out = os.Stdout
-	}
-	fmt.Fprintln(out, title+":")
-	for _, url := range urls {
-		fmt.Fprintln(out, "  "+url)
-	}
-	fmt.Fprintln(out, "端口:", actual)
-	if logOut == nil {
-		logOut = out
-	}
 	}
 	fmt.Fprintln(out, title+":")
 	for _, url := range urls {

@@ -44,5 +44,29 @@ await build({
   logLevel: 'info',
 });
 
+
+await build({
+  entryPoints: { ui: 'src/devplatform/ui.css' },
+  outdir: 'dist',
+  entryNames: '[name]',
+  bundle: true,
+  loader: { '.css': 'css' },
+  logLevel: 'info',
+});
+
+await build({
+  entryPoints: { devplatform: 'src/devplatform/devplatform.tsx' },
+  outdir: 'dist',
+  entryNames: '[name]',
+  bundle: true,
+  format: 'iife',
+  platform: 'browser',
+  target: ['es2022'],
+  jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"' },
+  minify: true,
+  logLevel: 'info',
+});
+
 execFileSync('tsc', ['-p', 'tsconfig.build.json'], { stdio: 'inherit' });
 console.log('ui: built dist bundles and declarations');
