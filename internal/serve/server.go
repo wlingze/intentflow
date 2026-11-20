@@ -29,8 +29,12 @@ import (
 
 // Config 描述一个只读的 diff 工作台。评审状态由浏览器保存，服务端不落盘。
 type Config struct {
-	Host      string
-	Port      int
+	Host string
+	Port int
+	// APIOnly serves /api/v1 JSON without the embedded frontend.
+	APIOnly bool
+	// APIVersion is the reported binary version in /api/v1/health.
+	APIVersion string
 	DistDir   string
 	DistFS    fs.FS
 	Payload   func() contract.Payload
@@ -114,6 +118,9 @@ func etagMatch(header, etag string) bool {
 }
 
 func NewHandler(cfg Config) (http.Handler, error) {
+	if cfg.APIOnly {
+		return newAPIHandler(cfg)
+	}
 	dist, err := distFS(cfg)
 	if err != nil {
 		return nil, err
@@ -432,7 +439,11 @@ func Listen(cfg Config) error {
 	if cfg.Watcher != nil {
 		defer cfg.Watcher.Stop()
 	}
-	return listenServe(cfg.Host, cfg.Port, cfg.OpenBrowser, handler, "review 工作台", cfg.Out, cfg.Log, cfg.Ready, cfg.Stop, cfg.Shutdown)
+	title := "review 工作台"
+	if cfg.APIOnly {
+		title = "headless API"
+	}
+	return listenServe(cfg.Host, cfg.Port, cfg.OpenBrowser, handler, title, cfg.Out, cfg.Log, cfg.Ready, cfg.Stop, cfg.Shutdown)
 }
 
 // listen shares socket, URL and browser handling between one-diff and
@@ -455,6 +466,15 @@ func listenServe(host string, port int, open bool, handler http.Handler, title s
 	urls := accessURLs(host, actual)
 	if out == nil {
 		out = os.Stdout
+	}
+	fmt.Fprintln(out, title+":")
+	for _, url := range urls {
+		fmt.Fprintln(out, "  "+url)
+	}
+	fmt.Fprintln(out, "端口:", actual)
+	if logOut == nil {
+		logOut = out
+	}
 	}
 	fmt.Fprintln(out, title+":")
 	for _, url := range urls {

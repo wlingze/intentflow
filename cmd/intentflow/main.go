@@ -116,6 +116,8 @@ func usageTo(w io.Writer) {
   dirindex       目录索引：一个端口浏览目录里的多个分支
   watch          读取/标注目录索引里的项目；生成带链接的日报
   --mode diff    默认且唯一模式；不运行 SSA、扫描或 AI
+  --api          纯 JSON 模式：/api/v1/diff、/files、/file、/revisions
+  --api          纯 JSON 模式：/api/v1/diff、/files、/file、/revisions
   --no-open      不自动打开浏览器
   --base         基线；默认对 main/master/origin/main/origin/master 取最近 merge-base
   --rebase       先 rebase 到基线；冲突自动 abort，改用 merge-base 继续
@@ -202,6 +204,7 @@ func runServe(args []string) error {
 	host := fs.String("host", "0.0.0.0", "HTTP 监听地址")
 	port := fs.Int("port", 0, "HTTP 端口；0 自动分配")
 	dist := fs.String("dist", "", "覆盖内嵌前端")
+	apiOnly := fs.Bool("api", false, "只提供 /api/v1 JSON，不加载前端")
 	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
 	prDir := fs.String("pr-dir", "", "PR 目录；按 /pr/<owner>/<repo>/<number> 路由")
 	dirFlag := fs.String("dir", "", "已废弃；请用 intentflow dirindex --dir")
@@ -229,7 +232,7 @@ func runServe(args []string) error {
 	}
 	// 重启后不再重复打开浏览器；自动重启不打扰已经开着的页面。
 	restarted := os.Getenv("INTENTFLOW_RESTARTED") != ""
-	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*noOpen && !restarted && isTerminal(os.Stdout)}
+	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*apiOnly && !*noOpen && !restarted && isTerminal(os.Stdout)}
 	if dirRoot != "" {
 		fmt.Fprintln(os.Stderr, "· 提示：serve --dir 已废弃；请改用 intentflow dirindex --dir <目录>")
 		source, err := newDirIndexSource(dirRoot)
@@ -260,8 +263,10 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
+	defer a.close()
 	cfg := serve.Config{
-		Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
+		Host: *host, Port: *port, APIOnly: *apiOnly, APIVersion: version.String(),
+		DistDir: *dist, DistFS: frontend.Dist(),
 		Payload: a.payload, Revisions: a.revisions, Load: a.load, Version: a.payloadVersion,
 		File:        a.fileBytes,
 		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
