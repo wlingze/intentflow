@@ -437,3 +437,17 @@ export { NoteList, type NoteItem, type NoteListProps } from './components/NoteLi
 export { NoteComposer, type NoteComposerProps } from './components/NoteComposer';
 export { Pager, type PagerProps } from './components/Pager';
 export type { CodeFile, CodeStatus, Side } from './types';
+
+// Shared workbench pieces consumed by filesview and devplatform.
+export { applyHostTheme, type HostThemeOptions } from './devplatform/theme';
+export { Markdown, type MarkdownProps } from './devplatform/Markdown';
+export { renderMarkdown, type MarkdownOptions, type TaskRefInfo } from './devplatform/markdown';
+export { ResizeHandle, type ResizeHandleProps } from './devplatform/ResizeHandle';
+export { ResizableSplit, type ResizableSplitProps } from './devplatform/ResizableSplit';
+export { FileTree, type FileTreeProps } from './devplatform/FileTree';
+export { SvgPreview } from './devplatform/SvgPreview';
+export { DiffView } from './devplatform/DiffView';
+export { diffRows } from './devplatform/diff';
+export { FileBrowser, type FileBrowserProps } from './devplatform/FileBrowser';
+export { Review, type ReviewProps } from './devplatform/Review';
+export type { FileEntry, FileContent, DiffFile, DiffPayload } from './devplatform/types';
