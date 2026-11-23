@@ -451,3 +451,4 @@ export { diffRows } from './devplatform/diff';
 export { FileBrowser, type FileBrowserProps } from './devplatform/FileBrowser';
 export { Review, type ReviewProps } from './devplatform/Review';
 export type { FileEntry, FileContent, DiffFile, DiffPayload } from './devplatform/types';
+export { EmbeddedTool, type EmbeddedToolProps } from './devplatform/EmbeddedTool';
