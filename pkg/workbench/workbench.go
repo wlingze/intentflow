@@ -3,13 +3,17 @@
 package workbench
 
 import (
+	"crypto/sha1"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wlingze/intentflow/frontend"
 	"github.com/wlingze/intentflow/internal/contract"
@@ -38,6 +42,16 @@ type Workbench struct {
 	app *app
 }
 
+// SyncStatus is the watcher state exposed to the frontend.
+type SyncStatus struct {
+	State      string `json:"state"` // syncing | synced | failed
+	Error      string `json:"error,omitempty"`
+	Revision   string `json:"revision,omitempty"`
+	Generation int64  `json:"generation"`
+	LastSync   string `json:"last_sync,omitempty"`
+	Changed    int    `json:"changed,omitempty"`
+}
+
 // New builds a workbench for Target and its base/head refs.
 func New(cfg Config) (*Workbench, error) {
 	opt := options{
@@ -53,7 +67,9 @@ func New(cfg Config) (*Workbench, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Workbench{app: app}, nil
+	w := &Workbench{app: app}
+	app.startWatch()
+	return w, nil
 }
 
 // Version returns the embedded intentflow version.
@@ -61,11 +77,19 @@ func Version() string { return version.String() }
 
 // Handler serves the workbench frontend and API without a listener.
 func (w *Workbench) Handler() (http.Handler, error) {
-	return serve.NewHandler(serve.Config{
+	base, err := serve.NewHandler(serve.Config{
 		Version: version.String(), DistFS: frontend.Dist(),
 		Payload: w.app.payload, Revisions: w.app.revisions, Load: w.app.load,
+		Sync: func() any { return w.app.syncStatus() },
 	})
+	if err != nil {
+		return nil, err
+	}
+	return base, nil
 }
+
+// Sync returns the current watcher state.
+func (w *Workbench) Sync() SyncStatus { return w.app.syncStatus() }
 
 // Payload returns the current comparison as JSON.
 func (w *Workbench) Payload() ([]byte, error) {
@@ -74,7 +98,7 @@ func (w *Workbench) Payload() ([]byte, error) {
 }
 
 // Close releases temporary comparison directories.
-func (w *Workbench) Close() { w.app.close() }
+func (w *Workbench) Close() { w.app.stopWatch(); w.app.close() }
 
 type options struct {
 	target, language, base, head, mode string
@@ -98,6 +122,12 @@ type app struct {
 	base                              baseInfo
 	headIsWorktree                    bool
 	folder                            bool
+	watchStop                         chan struct{}
+	watchOnce                         sync.Once
+	syncMu                            sync.Mutex
+	sync                              SyncStatus
+	syncGen                           int64
+	lastSignature                     string
 	current                           *revision
 	cache                             map[string]*revision
 	dirs                              []string
@@ -588,4 +618,139 @@ func ptr(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+// startWatch begins the local git watcher. It is a no-op for folder compares.
+func (a *app) startWatch() {
+	if a.folder {
+		a.syncMu.Lock()
+		a.sync = SyncStatus{State: "synced", LastSync: time.Now().UTC().Format(time.RFC3339)}
+		a.syncMu.Unlock()
+		return
+	}
+	a.watchStop = make(chan struct{})
+	a.lastSignature = a.syncSignature()
+	a.syncMu.Lock()
+	a.sync = SyncStatus{State: "synced", Revision: a.current.id, LastSync: time.Now().UTC().Format(time.RFC3339), Generation: a.syncGen}
+	a.syncMu.Unlock()
+	go a.watchLoop()
+}
+
+func (a *app) stopWatch() {
+	a.watchOnce.Do(func() {
+		if a.watchStop != nil {
+			close(a.watchStop)
+		}
+	})
+}
+
+func (a *app) watchLoop() {
+	ticker := time.NewTicker(1500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-a.watchStop:
+			return
+		case <-ticker.C:
+			sig := a.syncSignature()
+			if sig == a.lastSignature {
+				continue
+			}
+			a.lastSignature = sig
+			a.refreshCurrent()
+		}
+	}
+}
+
+func (a *app) syncSignature() string {
+	if a.folder || a.repo == nil {
+		return ""
+	}
+	h := sha1.New()
+	head, _ := a.repo.Resolve("HEAD")
+	_, _ = h.Write([]byte(head))
+	files, _ := a.repo.StatusFiles()
+	sort.Strings(files)
+	for _, name := range files {
+		_, _ = h.Write([]byte(name))
+		_, _ = h.Write([]byte{0})
+		if info, err := os.Stat(filepath.Join(a.repo.Worktree(), filepath.FromSlash(name))); err == nil {
+			_, _ = h.Write([]byte(fmt.Sprintf("%d:%d", info.Size(), info.ModTime().UnixNano())))
+		}
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+func (a *app) syncStatus() SyncStatus {
+	a.syncMu.Lock()
+	defer a.syncMu.Unlock()
+	return a.sync
+}
+
+func (a *app) setSync(state, errText string) {
+	a.syncMu.Lock()
+	a.sync.State = state
+	a.sync.Error = errText
+	a.sync.Revision = ""
+	if a.current != nil {
+		a.sync.Revision = a.current.id
+	}
+	a.sync.Generation = a.syncGen
+	a.sync.LastSync = time.Now().UTC().Format(time.RFC3339)
+	a.syncMu.Unlock()
+}
+
+func (a *app) refreshCurrent() {
+	a.syncMu.Lock()
+	a.sync.State = "syncing"
+	a.sync.Error = ""
+	a.syncMu.Unlock()
+	if err := a.reload(); err != nil {
+		a.setSync("failed", err.Error())
+		return
+	}
+	a.syncGen++
+	a.setSync("synced", "")
+}
+
+func (a *app) reload() error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.current == nil {
+		return nil
+	}
+	id := a.current.id
+	if a.repo != nil {
+		head, err := a.repo.Resolve("HEAD")
+		if err != nil {
+			return err
+		}
+		a.headSHA = head
+		if !a.headIsWorktree {
+			base, err := detectBase(a.repo, a.headSHA)
+			if err != nil {
+				return err
+			}
+			a.base, a.baseRef, a.baseSHA = base, base.Ref, base.SHA
+		}
+		dirty, err := a.repo.StatusFiles()
+		if err != nil {
+			return err
+		}
+		if len(dirty) > 0 && (a.headIsWorktree || a.baseSHA == a.headSHA) && id == "range" {
+			id = "worktree"
+		} else if len(dirty) == 0 && id == "worktree" && !a.headIsWorktree {
+			id = "range"
+		}
+	}
+	rev, err := a.buildRevision(id)
+	if err != nil {
+		return err
+	}
+	a.cache[id], a.current = rev, rev
+	for _, dir := range a.dirs {
+		_ = os.RemoveAll(dir)
+	}
+	a.dirs = nil
+	return nil
 }

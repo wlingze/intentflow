@@ -40,6 +40,10 @@ type Config struct {
 	Payload    func() contract.Payload
 	Revisions  func() (contract.RevisionList, error)
 	Load       func(string) (contract.Payload, error)
+	// Sync reports the local watcher state. Nil hides the status endpoint.
+	Sync func() any
+	// WriteFile persists an edited worktree file. Nil disables full-file editing.
+	WriteFile func(path string, content []byte) error
 	// OpenBrowser 在终端里启动时自动打开工作台；无图形环境时静默跳过。
 	OpenBrowser bool
 	// Submission 非空时启用审阅提交：页面可提交一次，SSE 跟踪在线页面。
@@ -198,6 +202,14 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	mux.HandleFunc("GET /api/revisions", revisionsHandler)
 	mux.HandleFunc("GET /api/revisions.json", revisionsHandler)
 	mux.HandleFunc("GET /api/file", fileHandler(cfg.File))
+	mux.HandleFunc("GET /api/sync", func(w http.ResponseWriter, r *http.Request) {
+		if cfg.Sync == nil {
+			writeJSON(w, 200, map[string]any{"state": "synced"})
+			return
+		}
+		writeJSON(w, 200, cfg.Sync())
+	})
+	mux.HandleFunc("PUT /api/v1/file", fileWriteHandler(cfg))
 	mux.HandleFunc("POST /api/submission", func(w http.ResponseWriter, r *http.Request) {
 		if cfg.Submission == nil {
 			writeError(w, 404, "当前工作台不接受提交；用 intentflow review --wait 启动")
