@@ -3,6 +3,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { ReactNode } from 'react';
 import { FileBrowser, type FileBrowserProps } from './FileBrowser';
 import { Review, type ReviewProps } from './Review';
+import { EmbeddedTool, type EmbeddedToolProps } from './EmbeddedTool';
 import { ResizeHandle, type ResizeHandleProps } from './ResizeHandle';
 import { applyHostTheme } from './theme';
 import { renderMarkdown } from './markdown';
@@ -20,10 +21,15 @@ function mount(element: Element, node: ReactNode): Root {
 export interface MountFileOptions extends Omit<FileBrowserProps, 'className'> {}
 export interface MountReviewOptions extends Omit<ReviewProps, 'className'> {}
 export interface MountResizeOptions extends ResizeHandleProps {}
+export interface MountEmbeddedToolOptions extends EmbeddedToolProps {}
 
 function mountFileBrowser(element: Element, options: MountFileOptions): Root {
   applyHostTheme();
   return mount(element, <div className="if-ui"><FileBrowser {...options} /></div>);
+}
+
+function mountEmbeddedTool(element: Element, options: MountEmbeddedToolOptions): Root {
+  return mount(element, <EmbeddedTool {...options} />);
 }
 
 function mountResizeHandle(element: Element, options: MountResizeOptions): Root {
@@ -44,12 +50,14 @@ declare global {
       mountFileBrowser: typeof mountFileBrowser;
       mountReview: typeof mountReview;
       mountResizeHandle: typeof mountResizeHandle;
+      mountEmbeddedTool: typeof mountEmbeddedTool;
     };
   }
 }
 
 window.IntentflowUI = {
-  version: '0.1.0',
+  version: '0.2.0',
+  mountEmbeddedTool,
   applyHostTheme,
   renderMarkdown,
   mountFileBrowser,
