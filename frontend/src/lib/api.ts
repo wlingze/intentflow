@@ -150,3 +150,16 @@ export async function submitReview(request: ReviewSubmission): Promise<{ status:
     signal: AbortSignal.timeout(30000),
   }));
 }
+
+export interface SyncStatus {
+  state: 'syncing' | 'synced' | 'failed';
+  error?: string;
+  revision?: string;
+  generation: number;
+  last_sync?: string;
+  changed?: number;
+}
+
+export async function fetchSync(): Promise<SyncStatus> {
+  return jsonResponse<SyncStatus>(await fetch('api/sync', { cache: 'no-store' }));
+}

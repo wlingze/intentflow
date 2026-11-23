@@ -110,6 +110,13 @@ func newAPIHandler(cfg Config) (http.Handler, error) {
 		writeError(w, http.StatusNotFound, "file not found in this revision")
 	})
 
+	mux.HandleFunc("GET /api/v1/sync", func(w http.ResponseWriter, r *http.Request) {
+		if cfg.Sync == nil {
+			writeJSON(w, http.StatusOK, map[string]any{"state": "synced"})
+			return
+		}
+		writeJSON(w, http.StatusOK, cfg.Sync())
+	})
 	mux.HandleFunc("GET /api/v1/revisions", func(w http.ResponseWriter, r *http.Request) {
 		if cfg.Revisions == nil {
 			writeJSON(w, http.StatusOK, contract.RevisionList{Revisions: []contract.Revision{}})
