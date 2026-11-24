@@ -1,7 +1,10 @@
 package serve
 
 import (
+	"encoding/json"
+	"io"
 	"net/http"
+	"path"
 	"strings"
 	"time"
 
@@ -26,6 +29,33 @@ type fileContent struct {
 	Status   string `json:"status"`
 	Language string `json:"language,omitempty"`
 	Content  string `json:"content"`
+}
+
+func fileWriteHandler(cfg Config) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if cfg.WriteFile == nil {
+			writeError(w, http.StatusMethodNotAllowed, "editing is disabled")
+			return
+		}
+		var body struct {
+			Path    string `json:"path"`
+			Content string `json:"content"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 8<<20)).Decode(&body); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		cleanPath := path.Clean(strings.TrimSpace(body.Path))
+		if cleanPath == "" || cleanPath == "." || strings.HasPrefix(cleanPath, "../") || strings.HasPrefix(cleanPath, "/") {
+			writeError(w, http.StatusBadRequest, "path must stay inside the worktree")
+			return
+		}
+		if err := cfg.WriteFile(cleanPath, []byte(body.Content)); err != nil {
+			writeError(w, http.StatusBadRequest, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, fileContent{Path: body.Path, Side: "after", Content: body.Content})
+	}
 }
 
 func newAPIHandler(cfg Config) (http.Handler, error) {
@@ -109,6 +139,8 @@ func newAPIHandler(cfg Config) (http.Handler, error) {
 		}
 		writeError(w, http.StatusNotFound, "file not found in this revision")
 	})
+
+	mux.HandleFunc("PUT /api/v1/file", fileWriteHandler(cfg))
 
 	mux.HandleFunc("GET /api/v1/sync", func(w http.ResponseWriter, r *http.Request) {
 		if cfg.Sync == nil {
