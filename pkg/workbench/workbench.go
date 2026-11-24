@@ -80,7 +80,7 @@ func (w *Workbench) Handler() (http.Handler, error) {
 	base, err := serve.NewHandler(serve.Config{
 		Version: version.String(), DistFS: frontend.Dist(),
 		Payload: w.app.payload, Revisions: w.app.revisions, Load: w.app.load,
-		Sync: func() any { return w.app.syncStatus() },
+		Sync: func() any { return w.app.syncStatus() }, WriteFile: w.app.writeFile,
 	})
 	if err != nil {
 		return nil, err
@@ -618,6 +618,34 @@ func ptr(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+// writeFile writes one file inside the worktree root. os.Root keeps the path
+// inside the comparison target and rejects symlinks that escape it.
+func (a *app) writeFile(rel string, content []byte) error {
+	if a.folder {
+		return fmt.Errorf("folder comparison is read-only")
+	}
+	rel = filepath.ToSlash(strings.TrimSpace(rel))
+	if rel == "" || strings.HasPrefix(rel, "/") || rel == ".." || strings.HasPrefix(rel, "../") {
+		return fmt.Errorf("invalid file path")
+	}
+	rootPath, err := filepath.Abs(a.opt.target)
+	if err != nil {
+		return err
+	}
+	root, err := os.OpenRoot(rootPath)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+	file, err := root.OpenFile(rel, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	_, err = file.Write(content)
+	return err
 }
 
 // startWatch begins the local git watcher. It is a no-op for folder compares.

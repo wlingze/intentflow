@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/wlingze/intentflow/internal/contract"
@@ -95,6 +96,33 @@ func TestAPIFilesAndFile(t *testing.T) {
 	}
 	if code := apiJSON(t, h, "/api/v1/file", nil); code != http.StatusBadRequest {
 		t.Fatalf("missing path param = %d", code)
+	}
+}
+
+func TestAPIFileWrite(t *testing.T) {
+	written := ""
+	h, err := NewHandler(Config{
+		APIOnly: true, Version: "test",
+		Payload:   func() contract.Payload { return contract.Payload{} },
+		WriteFile: func(path string, content []byte) error { written = path + ":" + string(content); return nil },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := strings.NewReader(`{"path":"a.go","content":"package a\n"}`)
+	req := httptest.NewRequest(http.MethodPut, "/api/v1/file", body)
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != 200 || written != "a.go:package a\n" {
+		t.Fatalf("write = %d %q %s", w.Code, written, w.Body)
+	}
+	req = httptest.NewRequest(http.MethodPut, "/api/v1/file", strings.NewReader(`{"path":"../x","content":"x"}`))
+	req.Header.Set("Content-Type", "application/json")
+	w = httptest.NewRecorder()
+	h.ServeHTTP(w, req)
+	if w.Code != http.StatusBadRequest {
+		t.Fatalf("bad path = %d", w.Code)
 	}
 }
 
