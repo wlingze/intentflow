@@ -499,3 +499,45 @@ func TestReadRefTextsBatches(t *testing.T) {
 		t.Fatalf("single read = %q ok=%v", got, ok)
 	}
 }
+
+func TestSnapshotRefHardlinksUnchangedAndRestoresModified(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "pkg/keep.go", "keep\n")
+	write(t, dir, "gone.go", "gone\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-q", "-m", "base")
+	repo, err := Open(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "pkg/a.go", "v2\n")
+	if err := os.Remove(filepath.Join(dir, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "untracked.go", "new\n")
+	before := filepath.Join(t.TempDir(), "before")
+	if err := repo.SnapshotRef("HEAD", before); err != nil {
+		t.Fatal(err)
+	}
+	if body, _ := os.ReadFile(filepath.Join(before, "pkg/a.go")); string(body) != "v1\n" {
+		t.Fatalf("modified file = %q, want base content", body)
+	}
+	if body, _ := os.ReadFile(filepath.Join(before, "gone.go")); string(body) != "gone\n" {
+		t.Fatalf("deleted file = %q, want base content", body)
+	}
+	if _, err := os.Stat(filepath.Join(before, "untracked.go")); !os.IsNotExist(err) {
+		t.Fatalf("untracked file must not appear in the base tree")
+	}
+	keepSrc, _ := os.Stat(filepath.Join(dir, "pkg/keep.go"))
+	keepDst, _ := os.Stat(filepath.Join(before, "pkg/keep.go"))
+	if !os.SameFile(keepSrc, keepDst) {
+		t.Fatalf("unchanged file should be a hardlink")
+	}
+	changedSrc, _ := os.Stat(filepath.Join(dir, "pkg/a.go"))
+	changedDst, _ := os.Stat(filepath.Join(before, "pkg/a.go"))
+	if os.SameFile(changedSrc, changedDst) {
+		t.Fatalf("modified file must not share the worktree inode")
+	}
+}
