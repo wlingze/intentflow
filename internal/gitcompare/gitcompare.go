@@ -886,7 +886,29 @@ func (r *Repo) writeBlob(sha, repoPath, workDir string) error {
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}
-	return os.WriteFile(target, []byte(out), 0o644)
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".intentflow-write-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	if _, err := tmp.WriteString(out); err != nil {
+		tmp.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Chmod(tmpName, 0o644); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	return nil
 }
 
 // rel 只接受 Subdir 以内的路径；子树外的改动不影响比较结果。
@@ -920,6 +942,12 @@ func copyTree(src, dst string) error {
 		}
 		if !entry.Type().IsRegular() {
 			diag.Debugf("copyTree 跳过非普通文件 path=%q type=%s", path, entry.Type())
+			return nil
+		}
+		// Hardlink the baseline into the working copy. applyCommit rewrites
+		// changed blobs atomically, so the before tree stays intact while the
+		// copy costs no data IO.
+		if err := os.Link(path, target); err == nil {
 			return nil
 		}
 		data, err := os.ReadFile(path)
