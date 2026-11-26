@@ -635,6 +635,139 @@ func (r *Repo) ArchiveRef(ref, dst string) error {
 	return r.archive(ref, dst)
 }
 
+// SnapshotRef materializes ref as a directory of hardlinks to the live
+// worktree, then replaces files that differ from ref with the ref blob.
+// Only changed and deleted files cost data IO; a large clean tree is linked
+// in place. Callers treat the result as read-only.
+func (r *Repo) SnapshotRef(ref, dst string) error {
+	if err := os.MkdirAll(dst, 0o755); err != nil {
+		return err
+	}
+	tree, err := git(r.Root, "ls-tree", "-r", "-z", ref)
+	if err != nil {
+		return err
+	}
+	modes := map[string]string{}
+	for _, entry := range strings.Split(tree, "\x00") {
+		if entry == "" {
+			continue
+		}
+		meta, repoPath, ok := strings.Cut(entry, "\t")
+		if !ok {
+			continue
+		}
+		fields := strings.Fields(meta)
+		if len(fields) < 3 || fields[1] != "blob" {
+			continue
+		}
+		rel, ok := r.rel(repoPath)
+		if !ok || rel == "" {
+			continue
+		}
+		modes[rel] = fields[0]
+		target := filepath.Join(dst, rel)
+		source := filepath.Join(r.Worktree(), rel)
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+			return err
+		}
+		if _, statErr := os.Lstat(source); statErr == nil {
+			if linkErr := os.Link(source, target); linkErr == nil {
+				continue
+			}
+			if copyErr := copyFile(source, target); copyErr == nil {
+				continue
+			}
+		}
+		if err := r.writeRefFile(ref, repoPath, target, fields[0]); err != nil {
+			return err
+		}
+	}
+	diff, err := git(r.Root, "diff", "--name-status", "-z", ref, "--")
+	if err != nil {
+		return err
+	}
+	parts := strings.Split(diff, "\x00")
+	for i := 0; i < len(parts); {
+		status := parts[i]
+		if status == "" {
+			i++
+			continue
+		}
+		i++
+		if i >= len(parts) {
+			break
+		}
+		repoPath := parts[i]
+		i++
+		if strings.HasPrefix(status, "R") || strings.HasPrefix(status, "C") {
+			if i < len(parts) {
+				i++ // new path is not part of ref
+			}
+			continue
+		}
+		if status == "A" || status == "D" {
+			continue
+		}
+		rel, ok := r.rel(repoPath)
+		if !ok || rel == "" {
+			continue
+		}
+		mode := modes[rel]
+		if mode == "" {
+			mode = "100644"
+		}
+		if err := r.writeRefFile(ref, repoPath, filepath.Join(dst, rel), mode); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (r *Repo) writeRefFile(ref, repoPath, target, mode string) error {
+	out, err := git(r.Root, "show", ref+":"+repoPath)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
+		return err
+	}
+	perm := os.FileMode(0o644)
+	if mode == "100755" {
+		perm = 0o755
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".intentflow-snapshot-*")
+	if err != nil {
+		return err
+	}
+	tmpName := tmp.Name()
+	if _, err := tmp.WriteString(out); err != nil {
+		tmp.Close()
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := tmp.Close(); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Chmod(tmpName, perm); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	if err := os.Rename(tmpName, target); err != nil {
+		_ = os.Remove(tmpName)
+		return err
+	}
+	return nil
+}
+
+func copyFile(src, dst string) error {
+	data, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(dst, data, 0o644)
+}
+
 // Worktree 返回工作区中参与比较的目录。
 func (r *Repo) Worktree() string {
 	if r.Subdir == "" {
