@@ -35,6 +35,9 @@ type Config struct {
 	BeforeLabel string
 	AfterLabel  string
 	Rebase      bool
+	// NoWatch skips the local git watcher. Callers that precompute payloads
+	// out of band use this to keep request paths free of git work.
+	NoWatch bool
 }
 
 // Workbench is one in-process diff workbench.
@@ -68,7 +71,13 @@ func New(cfg Config) (*Workbench, error) {
 		return nil, err
 	}
 	w := &Workbench{app: app}
-	app.startWatch()
+	if cfg.NoWatch {
+		app.syncMu.Lock()
+		app.sync = SyncStatus{State: "synced", Revision: app.current.id, LastSync: time.Now().UTC().Format(time.RFC3339), Generation: app.syncGen}
+		app.syncMu.Unlock()
+	} else {
+		app.startWatch()
+	}
 	return w, nil
 }
 
