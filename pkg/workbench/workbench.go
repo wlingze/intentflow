@@ -38,6 +38,9 @@ type Config struct {
 	// NoWatch skips the local git watcher. Callers that precompute payloads
 	// out of band use this to keep request paths free of git work.
 	NoWatch bool
+	// TempRoot places comparison snapshots. Use a directory on the target's
+	// filesystem so SnapshotRef can hardlink instead of copying.
+	TempRoot string
 }
 
 // Workbench is one in-process diff workbench.
@@ -61,7 +64,7 @@ func New(cfg Config) (*Workbench, error) {
 		target: cfg.Target, base: cfg.Base, head: cfg.Head, mode: "diff",
 		before: cfg.Before, after: cfg.After,
 		beforeLabel: cfg.BeforeLabel, afterLabel: cfg.AfterLabel,
-		rebase: cfg.Rebase,
+		rebase: cfg.Rebase, tempRoot: cfg.TempRoot,
 	}
 	if opt.head == "" {
 		opt.head = "HEAD"
@@ -116,6 +119,7 @@ type options struct {
 	out                                string
 	verbose                            bool
 	rebase                             bool
+	tempRoot                           string
 }
 
 type revision struct {
@@ -333,7 +337,7 @@ func (a *app) newPayload(comparison model.Comparison, code contract.CodeBundle, 
 }
 
 func (a *app) buildRevision(id string) (*revision, error) {
-	tmp, err := os.MkdirTemp("", "intentflow-rev-*")
+	tmp, err := os.MkdirTemp(a.opt.tempRoot, "intentflow-rev-*")
 	if err != nil {
 		return nil, err
 	}
