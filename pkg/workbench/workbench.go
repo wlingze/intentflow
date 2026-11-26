@@ -374,22 +374,14 @@ func (a *app) buildRevision(id string) (*revision, error) {
 		return nil, fmt.Errorf("未知 revision %q", id)
 	}
 	if base != "" {
-		var err error
-		if id == "worktree" {
-			// before is HEAD and after is the live worktree: hardlink the
-			// unchanged files instead of extracting the whole tree.
-			err = a.repo.SnapshotRef(base, before)
-		} else {
-			err = a.repo.ArchiveRef(base, before)
-		}
-		if err != nil {
+		if err := a.repo.SnapshotRef(base, before); err != nil {
 			return nil, err
 		}
 	} else if err := os.MkdirAll(before, 0o755); err != nil {
 		return nil, err
 	}
 	if head != "WORKTREE" {
-		if err := a.repo.ArchiveRef(head, after); err != nil {
+		if err := a.repo.SnapshotRef(head, after); err != nil {
 			return nil, err
 		}
 	}
