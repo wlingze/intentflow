@@ -261,8 +261,10 @@ POST /<owner>/<repo>/pull/<number>/reviews
 
 两条请求都带页面里的 `authenticity_token`，用 `fetch` 的
 `credentials: same-origin` 发送，所以使用浏览器已登录的 GitHub 会话，
-不要求 token 或 PAT。行内评论先进待提交 review，最后一条请求提交整次
-review（`COMMENT` / `APPROVE` / `REQUEST_CHANGES`）。
+不要求 token 或 PAT。令牌逐个读取页面上非空的令牌输入框；没有输入框时
+读内嵌 JSON，再不行就用登录会话重抓一次 PR 页面 HTML。行内评论先进
+待提交 review，最后一条请求提交整次 review（`COMMENT` / `APPROVE` /
+`REQUEST_CHANGES`）。
 
 这不是公开 REST API，是 GitHub 前端使用的网页表单；字段随 GitHub 改版
 可能变化。字段与请求顺序已有单元测试和 Playwright 模拟；真实登录会话下

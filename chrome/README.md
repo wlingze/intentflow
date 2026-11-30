@@ -68,6 +68,8 @@ POST /<owner>/<repo>/pull/<number>/reviews           （整次 review）
 ```
 
 两条都带页面里的 `authenticity_token`，由 GitHub 校验登录会话与权限。
+令牌从页面上任意非空的令牌输入框读取；新版页面没有输入框时读内嵌
+JSON，再不行就带登录会话重抓一次 PR 页面 HTML。
 
 这是 GitHub 网页表单，不是公开 REST API；字段随 GitHub 前端改版可能变化。
 字段与请求顺序有单元测试和 Playwright 模拟；真实登录会话下的提交未在本地

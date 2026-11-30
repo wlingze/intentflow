@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { findAuthenticityToken, importComments, mapReview, parsePrUrl, reviewCommentFields, reviewFields, webReviewPaths } from './github.js';
+import { findAuthenticityToken, importComments, mapReview, parsePrUrl, reviewCommentFields, reviewFields, tokenFromHtml, webReviewPaths } from './github.js';
 
 const diff = `--- a/a.txt
 +++ b/a.txt
@@ -87,8 +87,35 @@ test('native form helpers target the logged-in review endpoints', () => {
 });
 
 test('findAuthenticityToken reads form and meta tokens', () => {
-  const form = { querySelector: (selector) => selector.includes('authenticity_token') ? { value: 'form-token' } : null };
+  const form = {
+    querySelectorAll: (selector) => selector.startsWith('input') ? [{ value: 'form-token' }] : [],
+    querySelector: () => null,
+  };
   assert.equal(findAuthenticityToken(form), 'form-token');
-  const meta = { querySelector: (selector) => selector.includes('csrf-token') ? { getAttribute: () => 'meta-token' } : null };
+  const meta = {
+    querySelectorAll: () => [],
+    querySelector: (selector) => selector.includes('csrf-token') ? { getAttribute: () => 'meta-token' } : null,
+  };
   assert.equal(findAuthenticityToken(meta), 'meta-token');
+});
+
+test('findAuthenticityToken skips empty inputs and reads embedded JSON', () => {
+  const input = (value) => ({ value, getAttribute: () => value });
+  const root = {
+    querySelectorAll: (selector) => selector.startsWith('input') ? [input(''), input('form-token')] : [],
+    querySelector: () => null,
+  };
+  assert.equal(findAuthenticityToken(root), 'form-token');
+
+  const json = {
+    querySelectorAll: (selector) => selector.includes('script') ? [{ textContent: '{"authenticity_token":"json-token"}' }] : [],
+    querySelector: () => null,
+  };
+  assert.equal(findAuthenticityToken(json), 'json-token');
+});
+
+test('tokenFromHtml reads server HTML tokens', () => {
+  assert.equal(tokenFromHtml('<input type="hidden" name="authenticity_token" value="html-token">'), 'html-token');
+  assert.equal(tokenFromHtml('{"authenticity_token":"json-token"}'), 'json-token');
+  assert.equal(tokenFromHtml('<p>no token</p>'), '');
 });

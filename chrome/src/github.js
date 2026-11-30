@@ -179,7 +179,10 @@ export async function submitReview(owner, repo, number, review) {
   const paths = webReviewPaths(owner, repo, number);
   let token = findAuthenticityToken();
   if (!token) token = await fetchAuthenticityToken(paths.page);
-  if (!token) throw new Error('GitHub 未登录或页面缺少表单令牌；请刷新 PR 页面后重试');
+  if (!token) {
+    const inputs = document.querySelectorAll('input[name="authenticity_token"]').length;
+    throw new Error(`没有找到 GitHub 表单令牌（页面 ${inputs} 个令牌输入框，PR 页面 HTML 里也没有）；请刷新 PR 页面后重试`);
+  }
 
   let posted = 0;
   try {
@@ -223,18 +226,38 @@ export function reviewFields(review) {
 }
 
 export function findAuthenticityToken(root = document) {
-  return root.querySelector('input[name="authenticity_token"]')?.value
-    || root.querySelector('meta[name="csrf-token"]')?.getAttribute('content')
-    || '';
+  // 页面上同时有多个 form 的令牌，最前面那个可能是空值或模板；逐个取非空值。
+  for (const input of root.querySelectorAll('input[name="authenticity_token"]')) {
+    const value = String(input.value ?? input.getAttribute?.('value') ?? '').trim();
+    if (value) return value;
+  }
+  const meta = root.querySelector('meta[name="csrf-token"]')?.getAttribute('content')?.trim();
+  if (meta) return meta;
+  // 新版页面把令牌放在内嵌 JSON 里；只看 data 脚本，避免匹配到脚本源码。
+  for (const script of root.querySelectorAll('script[type="application/json"], script[type="application/ld+json"]')) {
+    const match = /"authenticity_token"\s*:\s*"([^"]+)"/.exec(script.textContent || '');
+    if (match) return match[1];
+  }
+  return '';
+}
+
+// 服务端返回的 HTML 里一定有令牌；DOMParser 不可用时退回正则。
+export function tokenFromHtml(html) {
+  try {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const direct = findAuthenticityToken(doc);
+    if (direct) return direct;
+  } catch { /* 无 DOMParser 或解析失败 */ }
+  const match = /name="authenticity_token"[^>]*value="([^"]+)"/.exec(html) || /"authenticity_token"\s*:\s*"([^"]+)"/.exec(html);
+  return match ? match[1] : '';
 }
 
 async function fetchAuthenticityToken(path) {
   try {
-    const response = await fetch(path, { credentials: 'same-origin', headers: { Accept: 'text/html' } });
-    if (!response.ok) return '';
-    const html = await response.text();
-    const doc = new DOMParser().parseFromString(html, 'text/html');
-    return findAuthenticityToken(doc);
+    // GM_xmlhttpRequest 带登录会话，也不受 GitHub 的 connect-src 限制。
+    const response = await request({ url: new URL(path, location.origin).href, headers: { Accept: 'text/html' } });
+    if (response.status < 200 || response.status >= 300) return '';
+    return tokenFromHtml(response.text);
   } catch {
     return '';
   }
