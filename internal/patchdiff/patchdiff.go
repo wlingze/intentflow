@@ -12,8 +12,10 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/payload"
 )
 
@@ -52,6 +54,7 @@ type fileBuilder struct {
 
 // Parse returns a code bundle plus the revision facts found in the headers.
 func Parse(raw []byte) (contract.CodeBundle, Meta, error) {
+	started := time.Now()
 	lines := splitLines(string(raw))
 	var files []contract.CodeFile
 	meta := Meta{}
@@ -130,6 +133,8 @@ func Parse(raw []byte) (contract.CodeBundle, Meta, error) {
 	}
 	code := payload.Fit("patch", files)
 	code.Skipped = appendUnique(code.Skipped, meta.Skipped...)
+	diag.Infof("patch 解析完成 files=%d skipped=%d bytes=%d elapsed=%s",
+		len(files), len(meta.Skipped), len(raw), time.Since(started).Round(time.Millisecond))
 	return code, meta, nil
 }
 

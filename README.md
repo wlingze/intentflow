@@ -57,6 +57,9 @@ installer=$(curl -fsSL https://wlingze.github.io/intentflow/install.sh) &&
 
 默认目标是 `%LOCALAPPDATA%\intentflow\bin\intentflow.exe`。脚本更新当前 PowerShell 和用户 `Path`，不需要管理员权限。其他已打开的终端保留原环境；若新终端也未继承更新，注销后重新登录。
 
+Windows 日志位置、长路径、文件名限制与已知卡住问题的排查见
+[docs/12-windows.md](docs/12-windows.md)。
+
 可先审阅 [sh 脚本](website/install.sh) 或 [PowerShell 脚本](website/install.ps1)。手动下载时，使用同一 release 的 `checksums.txt` 校验压缩包：
 
 | 平台 | 文件 |
@@ -109,6 +112,21 @@ intentflow
 
 终端打印地址并自动打开浏览器，默认 `http://127.0.0.1:<随机端口>/`。
 加 `--no-open` 只打印地址。
+
+日志默认 info 级，同时写 stderr 和用户缓存目录
+（Windows 是 `%LOCALAPPDATA%\intentflow\logs\intentflow.log`）：
+
+```bash
+intentflow --log-level debug                 # 阶段耗时、逐文件读取、git 命令
+intentflow --log-level warn --no-log         # 只看告警，不落文件
+intentflow --log-file ./intentflow.log       # 指定文件
+intentflow --stuck-after 30s                 # 无进度告警阈值
+intentflow --slow-file 2s                    # 单文件慢告警阈值
+```
+
+也可以用环境变量 `INTENTFLOW_LOG_LEVEL`、`INTENTFLOW_LOG_FILE`、
+`INTENTFLOW_STUCK_AFTER`、`INTENTFLOW_SLOW_FILE`、`INTENTFLOW_TMPDIR`。
+超过阈值没有进度时，看门狗会输出当前阶段、文件、已处理数量和 goroutine 堆栈。
 
 常用范围：
 
@@ -453,6 +471,7 @@ website/              静态官网（GitHub Pages）
 | [docs/10-release.md](docs/10-release.md) | 版本号、发布产物与校验 |
 | [docs/11-static-and-pr-server.md](docs/11-static-and-pr-server.md) | 单 diff、静态导出、PR 路由与 GitHub 兼容 |
 | [docs/11-agent-review.md](docs/11-agent-review.md) | agent 审阅协议：JSON、退出码、页面关闭 |
+| [docs/12-windows.md](docs/12-windows.md) | Windows 日志、长路径、文件锁与卡住排查 |
 | [docs/third-party.md](docs/third-party.md) | 第三方许可 |
 
 ## 许可

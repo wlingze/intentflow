@@ -16,10 +16,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/ignore"
 )
 
@@ -46,7 +49,9 @@ func Open(dir, subdir string) (*Repo, error) {
 	if root == "" {
 		root = abs
 	}
-	sub := strings.Trim(strings.TrimSpace(subdir), "/")
+	sub := strings.TrimSpace(subdir)
+	// Windows 用户常传 pkg\sub；git 的 treeish 只用 /，这里统一分隔符。
+	sub = strings.Trim(strings.ReplaceAll(sub, `\`, "/"), "/")
 	if sub == "." {
 		sub = ""
 	}
@@ -232,11 +237,12 @@ func (r *Repo) Show(sha string) (contract.Commit, error) {
 
 // Renames 返回 base..head 之间的重命名对，键为旧路径，值为新路径。
 // 路径相对 Subdir，子树外的改动被丢弃。head 为空表示工作区。
+// 使用 -z：非 ASCII 路径不会被 git 加引号转义（Windows 中文文件名常见）。
 func (r *Repo) Renames(base, head string) (map[string]string, error) {
 	if strings.TrimSpace(base) == "" {
 		return nil, nil
 	}
-	args := []string{"diff", "-M", "--name-status", "--no-color", base}
+	args := []string{"diff", "-M", "--name-status", "--no-color", "-z", base}
 	if head != "" && !strings.EqualFold(head, "WORKTREE") {
 		args = append(args, head)
 	}
@@ -248,18 +254,53 @@ func (r *Repo) Renames(base, head string) (map[string]string, error) {
 		return nil, err
 	}
 	renames := map[string]string{}
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		parts := strings.Split(line, "\t")
-		if len(parts) < 3 || !strings.HasPrefix(parts[0], "R") {
+	for _, record := range parseNameStatus(out) {
+		if !strings.HasPrefix(record.status, "R") {
 			continue
 		}
-		oldRel, oldOK := r.rel(parts[1])
-		newRel, newOK := r.rel(parts[2])
+		oldRel, oldOK := r.rel(record.oldPath)
+		newRel, newOK := r.rel(record.newPath)
 		if oldOK && newOK {
 			renames[oldRel] = newRel
 		}
 	}
+	diag.Debugf("renames base=%s head=%s count=%d", shortSHA(base), shortSHA(head), len(renames))
 	return renames, nil
+}
+
+// nameStatus 是一条 --name-status -z 记录。rename/copy 有两个路径。
+type nameStatus struct {
+	status  string
+	oldPath string
+	newPath string
+}
+
+// parseNameStatus 解析 git --name-status -z 输出：
+// "M\0path\0" 或 "R100\0old\0new\0"。
+func parseNameStatus(out string) []nameStatus {
+	fields := strings.Split(out, "\x00")
+	records := make([]nameStatus, 0, len(fields)/2)
+	for i := 0; i < len(fields); i++ {
+		status := fields[i]
+		if status == "" || len(status) < 1 {
+			continue
+		}
+		switch status[0] {
+		case 'R', 'C':
+			if i+2 >= len(fields) {
+				return records
+			}
+			records = append(records, nameStatus{status: status, oldPath: fields[i+1], newPath: fields[i+2]})
+			i += 2
+		default:
+			if i+1 >= len(fields) {
+				return records
+			}
+			records = append(records, nameStatus{status: status, oldPath: fields[i+1]})
+			i++
+		}
+	}
+	return records
 }
 
 // StatusFiles 返回工作区里未提交的文件，路径相对 Subdir。
@@ -283,7 +324,11 @@ type statusEntry struct {
 
 // statusEntries 保留 XY 状态码；暂存与未暂存对同一路径是不同状态。
 // 被忽略目录下的路径直接丢弃，页面与轮询使用同一份范围。
+//
+// -z 输出不做路径转义，所以这里不能 TrimSpace / 去掉引号：Windows 上
+// 文件名允许前后空格，去掉后路径就对不上磁盘。
 func (r *Repo) statusEntries() ([]statusEntry, error) {
+	started := time.Now()
 	out, err := git(r.Root, "status", "--porcelain=v1", "-z", "-uall")
 	if err != nil {
 		return nil, err
@@ -312,6 +357,8 @@ func (r *Repo) statusEntries() ([]statusEntry, error) {
 		}
 		entries = append(entries, statusEntry{code: code, path: p, oldPath: oldPath})
 	}
+	diag.ObserveOp("status", "git status -uall", time.Since(started))
+	diag.Debugf("status 完成 entries=%d elapsed=%s", len(entries), time.Since(started).Round(time.Millisecond))
 	return entries, nil
 }
 
@@ -373,7 +420,6 @@ func (r *Repo) ReadRefText(ref, p string, limit int64) (string, bool) {
 
 // relative 把仓库根下的路径映射到 Subdir；返回 false 表示在子树之外。
 func (r *Repo) relative(p string) (string, bool) {
-	p = strings.TrimSpace(strings.Trim(p, `"`))
 	if r.Subdir == "" {
 		return p, !strings.Contains("/"+p+"/", "/.intentflow/")
 	}
@@ -398,6 +444,7 @@ func (r *Repo) relative(p string) (string, bool) {
 // mtime），不读文件正文；对同一路径再次保存也会改变 mtime，所以能发现
 // 「状态码不变、内容已改」的编辑。
 func (r *Repo) WorktreeFingerprint() (string, error) {
+	started := time.Now()
 	files, err := r.statusEntries()
 	if err != nil {
 		return "", err
@@ -414,6 +461,7 @@ func (r *Repo) WorktreeFingerprint() (string, error) {
 		}
 		fmt.Fprintf(sum, "%s %d %d\n", info.Mode(), info.Size(), info.ModTime().UnixNano())
 	}
+	diag.ObserveOp("fingerprint", "worktree", time.Since(started))
 	return hex.EncodeToString(sum.Sum(nil)), nil
 }
 
@@ -464,64 +512,160 @@ func (r *Repo) Materialize(base string, shas []string, tempRoot string) (string,
 }
 
 // archive 用 git archive 导出 ref 下的子树，直接解包到 dst。
+//
+// 注意：tar.Reader 读到两个零块就返回 EOF，但 git 还会写 tar 记录填充
+// （通常补齐到 10 KiB）。必须把 stdout 剩下的字节读完，否则子进程会阻塞
+// 在写满的管道上，cmd.Wait 永远不返回。Windows 匿名管道默认只有 4 KiB，
+// 这个死锁在 Windows 上几乎必现；Linux 是 64 KiB，小仓库碰巧不触发。
 func (r *Repo) archive(ref, dst string) error {
 	treeish := ref
 	if r.Subdir != "" {
 		treeish = ref + ":" + r.Subdir
 	}
+	started := time.Now()
+	diag.Debugf("archive 开始 ref=%q treeish=%q root=%q dst=%q", ref, treeish, r.Root, dst)
 	cmd := exec.Command("git", "-C", r.Root, "archive", "--format=tar", treeish)
-	cmd.Stderr = &bytes.Buffer{}
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return err
+		return fmt.Errorf("git archive %s: 获取 stdout 失败: %w", treeish, err)
 	}
 	if err := cmd.Start(); err != nil {
-		return err
+		return fmt.Errorf("启动 git archive %s 失败: %w", treeish, err)
 	}
-	extractErr := extractTar(stdout, dst)
+
+	stats, extractErr := extractTar(stdout, dst)
+	if extractErr != nil {
+		// tar 流不可用；先结束 git，避免它继续往管道里写整个归档。
+		_ = cmd.Process.Kill()
+	}
+	// 无论解包成功还是失败都要排空剩余输出：成功时是 tar 记录填充，
+	// 失败时是未读完的归档。排空后 cmd.Wait 才会返回。
+	drained, drainErr := io.Copy(io.Discard, stdout)
 	waitErr := cmd.Wait()
-	if waitErr != nil {
-		return fmt.Errorf("%v %s", waitErr, strings.TrimSpace(cmd.Stderr.(*bytes.Buffer).String()))
+
+	elapsed := time.Since(started)
+	message := strings.TrimSpace(stderr.String())
+	if extractErr != nil {
+		diag.Warnf("archive 解包失败 treeish=%q entries=%d skipped=%d elapsed=%s err=%v stderr=%q",
+			treeish, stats.Entries, stats.Skipped, elapsed.Round(time.Millisecond), extractErr, clip(message, 2048))
+		if message != "" {
+			return fmt.Errorf("解包 git archive %s 失败: %w；git: %s", treeish, extractErr, clip(message, 2048))
+		}
+		return fmt.Errorf("解包 git archive %s 失败: %w", treeish, extractErr)
 	}
-	return extractErr
+	if waitErr != nil {
+		diag.Warnf("git archive 退出失败 treeish=%q drained=%d elapsed=%s stderr=%q", treeish, drained, elapsed.Round(time.Millisecond), clip(message, 2048))
+		if message != "" {
+			return fmt.Errorf("git archive %s 失败: %w；git: %s", treeish, waitErr, clip(message, 2048))
+		}
+		return fmt.Errorf("git archive %s 失败: %w", treeish, waitErr)
+	}
+	if drainErr != nil {
+		diag.Debugf("archive 排空 stdout 失败 treeish=%q err=%v", treeish, drainErr)
+	}
+	diag.Infof("archive 完成 treeish=%q entries=%d files=%d dirs=%d bytes=%d skipped=%d drained=%d elapsed=%s",
+		treeish, stats.Entries, stats.Files, stats.Dirs, stats.Bytes, stats.Skipped, drained, elapsed.Round(time.Millisecond))
+	return nil
 }
 
-func extractTar(reader io.Reader, dst string) error {
+// tarStats 记录一次归档解包的规模，供日志与测试使用。
+type tarStats struct {
+	Entries int
+	Files   int
+	Dirs    int
+	Skipped int
+	Bytes   int64
+}
+
+func clip(text string, limit int) string {
+	if len(text) <= limit {
+		return text
+	}
+	return text[:limit] + "…"
+}
+
+func extractTar(reader io.Reader, dst string) (tarStats, error) {
+	var stats tarStats
 	tr := tar.NewReader(reader)
+	last := ""
+	// Windows 文件系统大小写不敏感；记录已见路径，遇到只差大小写的
+	// 两条归档路径时告警，避免静默覆盖。
+	seen := map[string]string{}
 	for {
 		header, err := tr.Next()
 		if err == io.EOF {
-			return nil
+			return stats, nil
 		}
 		if err != nil {
-			return err
+			return stats, fmt.Errorf("读取第 %d 个 tar 条目失败（上一条 %q）: %w", stats.Entries+1, last, err)
 		}
+		stats.Entries++
+		last = header.Name
+		entryStart := time.Now()
+		diag.Progress("extract", header.Name, stats.Entries, 0)
+
 		name := filepath.Clean(header.Name)
-		if name == "." || strings.HasPrefix(name, "..") || filepath.IsAbs(name) {
+		if name == "." || filepath.IsAbs(name) || name == ".." || strings.HasPrefix(name, ".."+string(filepath.Separator)) {
+			stats.Skipped++
+			diag.Warnf("跳过越界归档路径 name=%q", header.Name)
 			continue
 		}
 		target := filepath.Join(dst, name)
+		rel, err := filepath.Rel(dst, target)
+		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			stats.Skipped++
+			diag.Warnf("跳过越界归档路径 name=%q target=%q err=%v", header.Name, target, err)
+			continue
+		}
+
+		if runtime.GOOS == "windows" {
+			if strings.Contains(header.Name, `\`) {
+				diag.Warnf("归档路径含反斜杠，Windows 当成目录分隔符 name=%q", header.Name)
+			}
+			key := strings.ToLower(filepath.ToSlash(name))
+			if previous, ok := seen[key]; ok && previous != name {
+				diag.Warnf("Windows 大小写冲突，后者会覆盖前者 first=%q second=%q", previous, name)
+			}
+			seen[key] = name
+		}
+
 		switch header.Typeflag {
 		case tar.TypeDir:
 			if err := os.MkdirAll(target, 0o755); err != nil {
-				return err
+				stats.Skipped++
+				diag.Warnf("跳过目录 name=%q target=%q err=%v", header.Name, target, err)
+				continue
 			}
-		case tar.TypeReg:
+			stats.Dirs++
+		case tar.TypeReg, tar.TypeRegA:
 			if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-				return err
+				stats.Skipped++
+				diag.Warnf("创建父目录失败 name=%q target=%q err=%v", header.Name, target, err)
+				continue
 			}
 			file, err := os.OpenFile(target, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 			if err != nil {
-				return err
+				stats.Skipped++
+				diag.Warnf("创建文件失败 name=%q target=%q err=%v", header.Name, target, err)
+				continue
 			}
-			if _, err := io.Copy(file, tr); err != nil {
-				file.Close()
-				return err
+			written, copyErr := io.Copy(file, tr)
+			closeErr := file.Close()
+			stats.Bytes += written
+			if copyErr != nil || closeErr != nil {
+				stats.Skipped++
+				_ = os.Remove(target)
+				diag.Warnf("写入文件失败 name=%q target=%q written=%d err=%v close_err=%v", header.Name, target, written, copyErr, closeErr)
+				continue
 			}
-			if err := file.Close(); err != nil {
-				return err
-			}
+			stats.Files++
+		default:
+			// 符号链接、硬链接、pax 头等不进入 payload，跳过是预期行为。
+			diag.Debugf("跳过非普通归档条目 name=%q type=%d", header.Name, header.Typeflag)
 		}
+		diag.ObserveFile("extract", target, int(header.Size), time.Since(entryStart))
 	}
 }
 
@@ -530,40 +674,38 @@ func extractTar(reader io.Reader, dst string) error {
 // 只看文件级结果：新增/修改写入选后提交的 blob，删除则移除文件。
 // 合并提交取第一父提交作为 diff 基线；没有父提交的根提交按空树处理。
 func (r *Repo) applyCommit(sha, workDir string) error {
+	started := time.Now()
 	base := sha + "^1"
 	if _, err := git(r.Root, "rev-parse", "--verify", base+"^{commit}"); err != nil {
 		base = "4b825dc642cb6eb9a060e54bf8d69288fbee4904" // empty tree
 	}
-	out, err := git(r.Root, "diff-tree", "-r", "--no-commit-id", "--name-status", base, sha)
+	out, err := git(r.Root, "diff-tree", "-r", "--no-commit-id", "--name-status", "-z", base, sha)
 	if err != nil {
 		return err
 	}
-	for _, line := range strings.Split(strings.TrimSpace(out), "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		parts := strings.Split(line, "\t")
-		if len(parts) < 2 {
-			continue
-		}
-		status := parts[0]
+	count := 0
+	for _, record := range parseNameStatus(out) {
+		diag.Progress("apply", record.oldPath, count+1, 0)
+		status := record.status
 		switch {
 		case strings.HasPrefix(status, "R"), strings.HasPrefix(status, "C"):
-			if len(parts) < 3 {
+			if record.newPath == "" {
 				continue
 			}
-			r.removePath(workDir, parts[1])
-			if err := r.writeBlob(sha, parts[2], workDir); err != nil {
+			r.removePath(workDir, record.oldPath)
+			if err := r.writeBlob(sha, record.newPath, workDir); err != nil {
 				return err
 			}
 		case status == "D":
-			r.removePath(workDir, parts[1])
+			r.removePath(workDir, record.oldPath)
 		default:
-			if err := r.writeBlob(sha, parts[1], workDir); err != nil {
+			if err := r.writeBlob(sha, record.oldPath, workDir); err != nil {
 				return err
 			}
 		}
+		count++
 	}
+	diag.Debugf("applyCommit sha=%s files=%d elapsed=%s", shortSHA(sha), count, time.Since(started).Round(time.Millisecond))
 	return nil
 }
 
@@ -620,6 +762,10 @@ func copyTree(src, dst string) error {
 		if entry.IsDir() {
 			return os.MkdirAll(target, 0o755)
 		}
+		if !entry.Type().IsRegular() {
+			diag.Debugf("copyTree 跳过非普通文件 path=%q type=%s", path, entry.Type())
+			return nil
+		}
 		data, err := os.ReadFile(path)
 		if err != nil {
 			return err
@@ -629,6 +775,7 @@ func copyTree(src, dst string) error {
 }
 
 func git(dir string, args ...string) (string, error) {
+	started := time.Now()
 	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -638,9 +785,18 @@ func git(dir string, args ...string) (string, error) {
 		if msg == "" {
 			msg = err.Error()
 		}
+		diag.Debugf("git 失败 args=%q elapsed=%s err=%q", args, time.Since(started).Round(time.Millisecond), clip(msg, 1024))
 		return "", fmt.Errorf("%s", msg)
 	}
+	diag.Debugf("git 完成 args=%q bytes=%d elapsed=%s", args, len(out), time.Since(started).Round(time.Millisecond))
 	return string(out), nil
+}
+
+func shortSHA(sha string) string {
+	if len(sha) > 8 {
+		return sha[:8]
+	}
+	return sha
 }
 
 // Depth 返回子目录的层数，供调用方拼显示标签。

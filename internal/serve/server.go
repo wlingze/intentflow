@@ -14,10 +14,12 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/reviewflow"
 )
 
@@ -309,6 +311,8 @@ func listen(host string, port int, open bool, handler http.Handler, title string
 }
 
 func listenServe(host string, port int, open bool, handler http.Handler, title string, out, logOut io.Writer, ready func([]string, int), stop <-chan struct{}, shutdown *Shutdown) error {
+	// 解析已完成，服务进入空闲等待；看门狗不应把「没有请求」当成卡住。
+	diag.Idle("serve")
 	if host == "" {
 		host = "0.0.0.0"
 	}
@@ -404,19 +408,35 @@ func localIPv4() []string {
 	return out
 }
 
-// openBrowser 打开默认浏览器。只在本地有图形会话时调用。
+// openBrowser 打开默认浏览器。
+//
+// Windows 上没有 DISPLAY，之前的实现直接 return，用户看不到页面，
+// 很容易以为「解析卡住」。这里按 GOOS 选择系统启动器。
 func openBrowser(url string) {
-	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+	name, args, ok := browserCommand(runtime.GOOS, url)
+	if !ok {
+		diag.Debugf("没有可用的浏览器启动器 os=%s", runtime.GOOS)
 		return
 	}
-	for _, name := range []string{"xdg-open", "open"} {
-		if _, err := exec.LookPath(name); err != nil {
-			continue
-		}
-		cmd := exec.Command(name, url)
-		cmd.Stdout, cmd.Stderr = nil, nil
-		_ = cmd.Start()
+	cmd := exec.Command(name, args...)
+	cmd.Stdout, cmd.Stderr = nil, nil
+	if err := cmd.Start(); err != nil {
+		diag.Warnf("启动浏览器失败 os=%s name=%s err=%v", runtime.GOOS, name, err)
 		return
+	}
+	go func() { _ = cmd.Wait() }()
+	diag.Debugf("已请求打开浏览器 os=%s name=%s url=%s", runtime.GOOS, name, url)
+}
+
+// browserCommand 把平台映射成启动器。纯函数，便于测试。
+func browserCommand(goos, url string) (string, []string, bool) {
+	switch goos {
+	case "windows":
+		return "rundll32.exe", []string{"url.dll,FileProtocolHandler", url}, true
+	case "darwin":
+		return "open", []string{url}, true
+	default:
+		return "xdg-open", []string{url}, true
 	}
 }
 

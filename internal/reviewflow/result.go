@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/fsutil"
 )
 
 // Revision describes the comparison a submission belongs to. It is also the
@@ -181,7 +182,7 @@ func WriteReady(path string, ready Ready) error {
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	if err := os.Rename(tmpName, path); err != nil {
+	if err := fsutil.ReplaceFile(tmpName, path); err != nil {
 		return fmt.Errorf("写 ready 文件失败: %w", err)
 	}
 	return nil

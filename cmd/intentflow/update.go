@@ -21,6 +21,7 @@ func runUpdate(args []string) error {
 	requested := fs.String("version", "", "安装指定版本，例如 v0.2.0")
 	force := fs.Bool("force", false, "同版本也重新安装")
 	repo := fs.String("repo", selfupdate.DefaultRepo, "release 所在仓库 owner/name")
+	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}

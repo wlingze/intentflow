@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/wlingze/intentflow/internal/fsutil"
 )
 
 // ErrPRNotFound means neither the pr-dir nor GitHub has this pull request.
@@ -333,5 +335,5 @@ func writeAtomic(target string, data []byte) error {
 	if err := os.Chmod(name, 0o644); err != nil {
 		return err
 	}
-	return os.Rename(name, target)
+	return fsutil.ReplaceFile(name, target)
 }
