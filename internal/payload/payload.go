@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/ignore"
 )
 
 // 单文件与整包上限。超过上限的文件只保留状态，不带正文，
@@ -33,11 +34,16 @@ func Build(beforeRoot, afterRoot, label string, renames map[string]string) (cont
 	if err != nil {
 		return contract.CodeBundle{}, err
 	}
+	return BuildChanges(label, before, after, renames), nil
+}
 
+// BuildChanges 用已经读出的改动内容组装 payload。调用方只提供改动路径，
+// 未改文件不参与，刷新成本只与改动数相关。
+func BuildChanges(label string, before, after, renames map[string]string) contract.CodeBundle {
 	merged := mergeEntries(before, after, renames)
 	entries := make([]deltaEntry, 0, len(merged))
 	for _, entry := range merged {
-		// 工作台只读改动文件；未变文件不进入 payload。
+		// 工作台只读改动文件；内容未变（例如只改了 mtime）不进入 payload。
 		if entry.oldPath == "" && entry.hasBefore && entry.hasAfter && entry.before == entry.after {
 			continue
 		}
@@ -77,7 +83,7 @@ func Build(beforeRoot, afterRoot, label string, renames map[string]string) (cont
 		}
 		bundle.Files = append(bundle.Files, file)
 	}
-	return bundle, nil
+	return bundle
 }
 
 // Fit turns already-classified files into a payload bundle: sort by path,
@@ -242,7 +248,7 @@ func readTree(root string) (map[string]string, error) {
 			return err
 		}
 		if d.IsDir() {
-			if p != root && skipDir(d.Name()) {
+			if p != root && ignore.Dir(d.Name()) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -268,18 +274,7 @@ func readTree(root string) (map[string]string, error) {
 	return out, nil
 }
 
-// skipDir 排除构建产物、依赖和版本库目录。
-func skipDir(name string) bool {
-	if strings.HasPrefix(name, ".") {
-		return true
-	}
-	switch name {
-	case "node_modules", "vendor", "dist", "out", "bin", "build", "target",
-		"__pycache__", ".next", ".venv", "venv":
-		return true
-	}
-	return false
-}
+// skipDir 已移到 internal/ignore，比较与轮询共用同一份规则。
 
 var languages = map[string]string{
 	".go":     "go",

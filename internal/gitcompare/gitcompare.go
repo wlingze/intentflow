@@ -20,6 +20,7 @@ import (
 	"strings"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/ignore"
 )
 
 // Repo 绑定一个可执行的 Git 仓库（普通仓库或 worktree 均可）。
@@ -275,11 +276,13 @@ func (r *Repo) StatusFiles() ([]string, error) {
 }
 
 type statusEntry struct {
-	code string
-	path string
+	code    string
+	path    string
+	oldPath string
 }
 
 // statusEntries 保留 XY 状态码；暂存与未暂存对同一路径是不同状态。
+// 被忽略目录下的路径直接丢弃，页面与轮询使用同一份范围。
 func (r *Repo) statusEntries() ([]statusEntry, error) {
 	out, err := git(r.Root, "status", "--porcelain=v1", "-z", "-uall")
 	if err != nil {
@@ -293,17 +296,79 @@ func (r *Repo) statusEntries() ([]statusEntry, error) {
 			continue
 		}
 		code := field[:2]
-		p, ok := r.relative(field[3:])
+		oldPath := ""
 		if code[0] == 'R' || code[0] == 'C' {
 			// -z 格式：新路径在前，原路径是下一条 NUL 分隔的记录。
-			i++
+			if i+1 < len(fields) {
+				i++
+				if oldRel, ok := r.relative(fields[i]); ok && !ignore.Path(oldRel) {
+					oldPath = oldRel
+				}
+			}
 		}
-		if !ok || p == "" {
+		p, ok := r.relative(field[3:])
+		if !ok || p == "" || ignore.Path(p) {
 			continue
 		}
-		entries = append(entries, statusEntry{code: code, path: p})
+		entries = append(entries, statusEntry{code: code, path: p, oldPath: oldPath})
 	}
 	return entries, nil
+}
+
+// WorktreeChange 是一个未提交改动；Code 保留 porcelain 的 XY 状态码。
+type WorktreeChange struct {
+	Code    string
+	Path    string
+	OldPath string
+}
+
+// WorktreeChanges 列出参与比较的未提交改动。
+func (r *Repo) WorktreeChanges() ([]WorktreeChange, error) {
+	entries, err := r.statusEntries()
+	if err != nil {
+		return nil, err
+	}
+	changes := make([]WorktreeChange, 0, len(entries))
+	for _, entry := range entries {
+		changes = append(changes, WorktreeChange{Code: entry.code, Path: entry.path, OldPath: entry.oldPath})
+	}
+	return changes, nil
+}
+
+// ReadWorktreeText 读取工作区里的文本文件。非普通文件、二进制或
+// 超过 limit 的文件返回 ok=false。
+func (r *Repo) ReadWorktreeText(p string, limit int64) (string, bool) {
+	full := filepath.Join(r.Worktree(), filepath.FromSlash(p))
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return "", false
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil || bytes.IndexByte(raw, 0) >= 0 {
+		return "", false
+	}
+	return string(raw), true
+}
+
+// ReadRefText 读取提交里的文本文件；语义与 ReadWorktreeText 相同。
+func (r *Repo) ReadRefText(ref, p string, limit int64) (string, bool) {
+	full := p
+	if r.Subdir != "" {
+		full = r.Subdir + "/" + p
+	}
+	size, err := git(r.Root, "cat-file", "-s", ref+":"+full)
+	if err != nil {
+		return "", false
+	}
+	n, err := strconv.ParseInt(strings.TrimSpace(size), 10, 64)
+	if err != nil || n > limit {
+		return "", false
+	}
+	raw, err := git(r.Root, "cat-file", "blob", ref+":"+full)
+	if err != nil || strings.IndexByte(raw, 0) >= 0 {
+		return "", false
+	}
+	return raw, true
 }
 
 // relative 把仓库根下的路径映射到 Subdir；返回 false 表示在子树之外。

@@ -585,17 +585,10 @@ func (a *app) newPayload(comparison model.Comparison, code contract.CodeBundle, 
 }
 
 func (a *app) buildRevision(id string) (*revision, error) {
-	tmp, err := os.MkdirTemp("", "intentflow-rev-*")
-	if err != nil {
-		return nil, err
-	}
-	// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
-	// 留到进程退出再删会让关闭服务卡在大仓库的清理上。
-	defer os.RemoveAll(tmp)
-	before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
 	base, head := a.baseSHA, a.headSHA
 	bl, al, note := "", "", ""
 	baseRef, headRef := a.baseRef, a.opt.head
+	var err error
 	switch {
 	case id == "range":
 		bl, al = shortSHA(base), shortSHA(head)
@@ -607,7 +600,6 @@ func (a *app) buildRevision(id string) (*revision, error) {
 			return nil, err
 		}
 		head, headRef = "WORKTREE", "WORKTREE"
-		after = a.repo.Worktree()
 		bl, al, note = shortSHA(base), "工作区", "HEAD → 工作区；包含未跟踪文件"
 	case strings.HasPrefix(id, "commit:"):
 		commit, err := a.repo.Show(strings.TrimPrefix(id, "commit:"))
@@ -627,33 +619,45 @@ func (a *app) buildRevision(id string) (*revision, error) {
 	default:
 		return nil, fmt.Errorf("未知 revision %q", id)
 	}
-	if base != "" {
-		if err := a.repo.ArchiveRef(base, before); err != nil {
-			return nil, err
-		}
-	} else if err := os.MkdirAll(before, 0o755); err != nil {
-		return nil, err
-	}
-	if head != "WORKTREE" {
-		if err := a.repo.ArchiveRef(head, after); err != nil {
-			return nil, err
-		}
-	}
 	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
 		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(baseRef), HeadRef: ptr(headRef),
 		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
-	renames, err := a.repo.Renames(base, head)
-	if err != nil {
-		return nil, err
-	}
 	fingerprint := ""
+	var code contract.CodeBundle
 	if id == "worktree" {
 		// 与下面读取的工作区尽量对应；期间再改动会在下次轮询重建。
 		fingerprint, _ = a.repo.WorktreeFingerprint()
-	}
-	code, err := payload.Build(before, after, bl+" → "+al, renames)
-	if err != nil {
-		return nil, err
+		code, err = a.worktreeCode(base, bl+" → "+al)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
+		// 留到进程退出再删会让关闭服务卡在大仓库的清理上。
+		tmp, err := os.MkdirTemp("", "intentflow-rev-*")
+		if err != nil {
+			return nil, err
+		}
+		defer os.RemoveAll(tmp)
+		before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
+		if base != "" {
+			if err := a.repo.ArchiveRef(base, before); err != nil {
+				return nil, err
+			}
+		} else if err := os.MkdirAll(before, 0o755); err != nil {
+			return nil, err
+		}
+		if err := a.repo.ArchiveRef(head, after); err != nil {
+			return nil, err
+		}
+		renames, err := a.repo.Renames(base, head)
+		if err != nil {
+			return nil, err
+		}
+		code, err = payload.Build(before, after, bl+" → "+al, renames)
+		if err != nil {
+			return nil, err
+		}
 	}
 	ctx := reviewctx.NewContext(a.repo.Root, a.branch, base, head, id, a.repo.Subdir, code)
 	p, err := a.newPayload(comparison, code, ctx)
@@ -664,6 +668,62 @@ func (a *app) buildRevision(id string) (*revision, error) {
 		a.worktreeFP = fingerprint
 	}
 	return &revision{id: id, data: p}, nil
+}
+
+// worktreeCode 只读取 git status 报出的改动路径，不再导出 HEAD 树或
+// 遍历整个工作区。重命名由 porcelain 的 R 记录与内容相同的删除/新增
+// 配对共同识别。
+func (a *app) worktreeCode(head, label string) (contract.CodeBundle, error) {
+	changes, err := a.repo.WorktreeChanges()
+	if err != nil {
+		return contract.CodeBundle{}, err
+	}
+	before := map[string]string{}
+	after := map[string]string{}
+	renames := map[string]string{}
+	for _, change := range changes {
+		sides := statusKind(change.Code)
+		if sides.before {
+			old := change.Path
+			if sides.rename && change.OldPath != "" {
+				old = change.OldPath
+			}
+			if text, ok := a.repo.ReadRefText(head, old, payload.MaxFileBytes); ok {
+				before[old] = text
+			}
+		}
+		if sides.after {
+			if text, ok := a.repo.ReadWorktreeText(change.Path, payload.MaxFileBytes); ok {
+				after[change.Path] = text
+			}
+		}
+		if sides.rename && change.OldPath != "" {
+			renames[change.OldPath] = change.Path
+		}
+	}
+	return payload.BuildChanges(label, before, after, renames), nil
+}
+
+// changeSides 表示 porcelain 状态码对应的读取需求。
+type changeSides struct {
+	before bool
+	after  bool
+	rename bool
+}
+
+// statusKind 把 porcelain 的 XY 码拆成前后两侧是否需要读取。
+func statusKind(code string) changeSides {
+	if code == "??" {
+		return changeSides{after: true}
+	}
+	sides := changeSides{before: true, after: true, rename: code[0] == 'R'}
+	if strings.ContainsAny(code, "AC") {
+		sides.before = false
+	}
+	if strings.Contains(code, "D") {
+		sides.after = false
+	}
+	return sides
 }
 
 func (a *app) load(id string) (contract.Payload, error) {
