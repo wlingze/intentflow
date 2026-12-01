@@ -175,3 +175,64 @@ func TestWorktreePayloadRefreshesAfterEdit(t *testing.T) {
 		t.Fatalf("payload kept the old worktree content:\n%s", p.Code.Files[0].After)
 	}
 }
+
+// newGitFixture 建一个带初始提交的仓库，供工作区刷新用例复用。
+func newGitFixture(t *testing.T) (string, func(...string)) {
+	t.Helper()
+	root := t.TempDir()
+	git := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", root}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q", "-b", "main")
+	git("config", "user.name", "fixture")
+	git("config", "user.email", "fixture@example.invalid")
+	writeFixture(t, root, "a.go", "package a\n")
+	git("add", ".")
+	git("commit", "-qm", "init")
+	return root, git
+}
+
+func writeFixture(t *testing.T, root, name, body string) {
+	t.Helper()
+	path := filepath.Join(root, name)
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// --head WORKTREE 明确要求看工作区：干净时也必须选中 worktree，
+// 否则后续编辑只更新脏点，页面不会重新拉 diff。
+func TestWorktreeModeStartsAtWorktreeWhenClean(t *testing.T) {
+	root, _ := newGitFixture(t)
+	a, err := newApp(options{target: root, head: "WORKTREE"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := a.payload()
+	if got := p.Session.Context.Revision; got != "worktree" {
+		t.Fatalf("clean start revision = %q, want worktree", got)
+	}
+	if len(p.Code.Files) != 0 {
+		t.Fatalf("clean worktree files = %d, want 0", len(p.Code.Files))
+	}
+	list, err := a.revisions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Current != "worktree" {
+		t.Fatalf("revisions.current = %q, want worktree", list.Current)
+	}
+
+	writeFixture(t, root, "b.go", "package a\n\nfunc b() {}\n")
+	p = a.payload()
+	if len(p.Code.Files) != 1 || p.Code.Files[0].Path != "b.go" || p.Code.Files[0].Status != contract.CodeStatusAdded {
+		t.Fatalf("files after add = %+v", p.Code.Files)
+	}
+}
