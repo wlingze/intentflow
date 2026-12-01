@@ -631,6 +631,13 @@ func (a *app) newPayload(comparison model.Comparison, code contract.CodeBundle, 
 }
 
 func (a *app) buildRevision(id string) (rev *revision, err error) {
+	if id == "worktree" {
+		state, err := a.repo.WorktreeState()
+		if err != nil {
+			return nil, err
+		}
+		return a.buildWorktreeRevision(state)
+	}
 	started := time.Now()
 	diag.Infof("revision 开始 id=%s base=%s head=%s", id, shortSHA(a.baseSHA), shortSHA(a.headSHA))
 	defer func() {
@@ -649,14 +656,6 @@ func (a *app) buildRevision(id string) (rev *revision, err error) {
 	case id == "range":
 		bl, al = shortSHA(base), shortSHA(head)
 		note = "提交范围；不含未提交改动"
-	case id == "worktree":
-		// Uncommitted changes are always relative to HEAD, not a custom --head.
-		base, err = a.repo.Resolve("HEAD")
-		if err != nil {
-			return nil, err
-		}
-		head, headRef = "WORKTREE", "WORKTREE"
-		bl, al, note = shortSHA(base), "工作区", "HEAD → 工作区；包含未跟踪文件"
 	case strings.HasPrefix(id, "commit:"):
 		commit, err := a.repo.Show(strings.TrimPrefix(id, "commit:"))
 		if err != nil {
@@ -678,83 +677,95 @@ func (a *app) buildRevision(id string) (rev *revision, err error) {
 	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
 		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(baseRef), HeadRef: ptr(headRef),
 		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
-	fingerprint := ""
-	var code contract.CodeBundle
-	if id == "worktree" {
-		// 与下面读取的工作区尽量对应；期间再改动会在下次轮询重建。
-		fingerprint, _ = a.repo.WorktreeFingerprint()
-		code, err = a.worktreeCode(base, bl+" → "+al)
-		if err != nil {
+	// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
+	// 留到进程退出再删会让关闭服务卡在大仓库的清理上。Windows 上杀毒
+	// 软件可能短暂占用文件，删除失败只告警，不影响已经生成的结果。
+	tmpBase := diag.TempBase()
+	if tmpBase != "" {
+		if err := os.MkdirAll(tmpBase, 0o755); err != nil {
+			return nil, fmt.Errorf("创建临时目录根 %s 失败: %w", tmpBase, err)
+		}
+	}
+	tmp, err := os.MkdirTemp(tmpBase, "intentflow-rev-*")
+	if err != nil {
+		return nil, fmt.Errorf("创建临时目录失败: %w", err)
+	}
+	defer func() {
+		cleanup := time.Now()
+		if removeErr := os.RemoveAll(tmp); removeErr != nil {
+			diag.Warnf("清理临时目录失败 tmp=%q err=%v", tmp, removeErr)
+		} else {
+			diag.Debugf("清理临时目录完成 tmp=%q elapsed=%s", tmp, time.Since(cleanup).Round(time.Millisecond))
+		}
+	}()
+	diag.Debugf("revision 临时目录 id=%s tmp=%q", id, tmp)
+	before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
+	if base != "" {
+		diag.Progress("archive", before, 0, 0)
+		if err := a.repo.ArchiveRef(base, before); err != nil {
 			return nil, err
 		}
-	} else {
-		// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
-		// 留到进程退出再删会让关闭服务卡在大仓库的清理上。Windows 上杀毒
-		// 软件可能短暂占用文件，删除失败只告警，不影响已经生成的结果。
-		tmpBase := diag.TempBase()
-		if tmpBase != "" {
-			if err := os.MkdirAll(tmpBase, 0o755); err != nil {
-				return nil, fmt.Errorf("创建临时目录根 %s 失败: %w", tmpBase, err)
-			}
-		}
-		tmp, err := os.MkdirTemp(tmpBase, "intentflow-rev-*")
-		if err != nil {
-			return nil, fmt.Errorf("创建临时目录失败: %w", err)
-		}
-		defer func() {
-			cleanup := time.Now()
-			if removeErr := os.RemoveAll(tmp); removeErr != nil {
-				diag.Warnf("清理临时目录失败 tmp=%q err=%v", tmp, removeErr)
-			} else {
-				diag.Debugf("清理临时目录完成 tmp=%q elapsed=%s", tmp, time.Since(cleanup).Round(time.Millisecond))
-			}
-		}()
-		diag.Debugf("revision 临时目录 id=%s tmp=%q", id, tmp)
-		before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
-		if base != "" {
-			diag.Progress("archive", before, 0, 0)
-			if err := a.repo.ArchiveRef(base, before); err != nil {
-				return nil, err
-			}
-		} else if err := os.MkdirAll(before, 0o755); err != nil {
-			return nil, err
-		}
-		diag.Progress("archive", after, 0, 0)
-		if err := a.repo.ArchiveRef(head, after); err != nil {
-			return nil, err
-		}
-		diag.Progress("renames", "", 0, 0)
-		renames, err := a.repo.Renames(base, head)
-		if err != nil {
-			return nil, err
-		}
-		code, err = payload.Build(before, after, bl+" → "+al, renames)
-		if err != nil {
-			return nil, err
-		}
+	} else if err := os.MkdirAll(before, 0o755); err != nil {
+		return nil, err
+	}
+	diag.Progress("archive", after, 0, 0)
+	if err := a.repo.ArchiveRef(head, after); err != nil {
+		return nil, err
+	}
+	diag.Progress("renames", "", 0, 0)
+	renames, err := a.repo.Renames(base, head)
+	if err != nil {
+		return nil, err
+	}
+	code, err := payload.Build(before, after, bl+" → "+al, renames)
+	if err != nil {
+		return nil, err
 	}
 	ctx := reviewctx.NewContext(a.repo.Root, a.branch, base, head, id, a.repo.Subdir, code)
 	p, err := a.newPayload(comparison, code, ctx)
 	if err != nil {
 		return nil, err
 	}
-	if id == "worktree" {
-		a.worktreeFP = fingerprint
-	}
 	return &revision{id: id, data: p}, nil
 }
 
-// worktreeCode 只读取 git status 报出的改动路径，不再导出 HEAD 树或
-// 遍历整个工作区。重命名由 porcelain 的 R 记录与内容相同的删除/新增
-// 配对共同识别。
-func (a *app) worktreeCode(head, label string) (contract.CodeBundle, error) {
-	changes, err := a.repo.WorktreeChanges()
+// buildWorktreeRevision 复用一次 WorktreeState：状态只读一次，正文只读
+// 改动路径。页面刷新与首次加载走同一个入口。
+func (a *app) buildWorktreeRevision(state gitcompare.WorktreeState) (rev *revision, err error) {
+	started := time.Now()
+	base := state.HEAD
+	bl, al, note := shortSHA(base), "工作区", "HEAD → 工作区；包含未跟踪文件"
+	diag.Infof("revision 开始 id=worktree base=%s", shortSHA(base))
+	defer func() {
+		if err != nil {
+			diag.Warnf("revision 失败 id=worktree elapsed=%s err=%v", time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		if rev != nil {
+			diag.Infof("revision 完成 id=worktree files=%d elapsed=%s", len(rev.data.Code.Files), time.Since(started).Round(time.Millisecond))
+		}
+	}()
+	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
+		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(a.baseRef), HeadRef: ptr("WORKTREE"),
+		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
+	code := a.worktreeCode(base, bl+" → "+al, state.Changes)
+	ctx := reviewctx.NewContext(a.repo.Root, a.branch, base, "WORKTREE", "worktree", a.repo.Subdir, code)
+	p, err := a.newPayload(comparison, code, ctx)
 	if err != nil {
-		return contract.CodeBundle{}, err
+		return nil, err
 	}
+	a.worktreeFP = state.Fingerprint
+	return &revision{id: "worktree", data: p}, nil
+}
+
+// worktreeCode 只读取 git status 报出的改动路径。before 侧用一个
+// cat-file --batch 读取，避免每个文件启动一个 git 进程。
+func (a *app) worktreeCode(head, label string, changes []gitcompare.WorktreeChange) contract.CodeBundle {
 	before := map[string]string{}
 	after := map[string]string{}
 	renames := map[string]string{}
+	beforePaths := make([]string, 0, len(changes))
+	seen := map[string]bool{}
 	for _, change := range changes {
 		sides := statusKind(change.Code)
 		if sides.before {
@@ -762,8 +773,9 @@ func (a *app) worktreeCode(head, label string) (contract.CodeBundle, error) {
 			if sides.rename && change.OldPath != "" {
 				old = change.OldPath
 			}
-			if text, ok := a.repo.ReadRefText(head, old, payload.MaxFileBytes); ok {
-				before[old] = text
+			if !seen[old] {
+				seen[old] = true
+				beforePaths = append(beforePaths, old)
 			}
 		}
 		if sides.after {
@@ -775,7 +787,10 @@ func (a *app) worktreeCode(head, label string) (contract.CodeBundle, error) {
 			renames[change.OldPath] = change.Path
 		}
 	}
-	return payload.BuildChanges(label, before, after, renames), nil
+	for path, text := range a.repo.ReadRefTexts(head, beforePaths, payload.MaxFileBytes) {
+		before[path] = text
+	}
+	return payload.BuildChanges(label, before, after, renames)
 }
 
 // changeSides 表示 porcelain 状态码对应的读取需求。
@@ -844,19 +859,19 @@ func (a *app) refreshWorktree(id string) error {
 	if !cached || id != "worktree" {
 		return nil
 	}
-	next, err := a.repo.WorktreeFingerprint()
-	if err != nil || next == previous {
+	state, err := a.repo.WorktreeState()
+	if err != nil || state.Fingerprint == previous {
 		return nil
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if next == a.worktreeFP {
+	if state.Fingerprint == a.worktreeFP {
 		return nil // 另一个请求已经重建
 	}
 	// 提交会让 HEAD 移动；连同其它 revision 的缓存一起失效。
 	if a.headIsWorktree || strings.EqualFold(a.opt.head, "HEAD") || a.opt.head == "." {
-		if head, err := a.repo.Resolve("HEAD"); err == nil && head != a.headSHA {
-			a.headSHA = head
+		if state.HEAD != "" && state.HEAD != a.headSHA {
+			a.headSHA = state.HEAD
 			for key := range a.cache {
 				if key != "worktree" {
 					delete(a.cache, key)
@@ -864,7 +879,7 @@ func (a *app) refreshWorktree(id string) error {
 			}
 		}
 	}
-	rev, err := a.buildRevision("worktree")
+	rev, err := a.buildWorktreeRevision(state)
 	if err != nil {
 		return err
 	}

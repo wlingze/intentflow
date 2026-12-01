@@ -72,7 +72,7 @@ func NewHandler(cfg Config) (http.Handler, error) {
 		return p
 	}
 	payloadHandler := func(w http.ResponseWriter, r *http.Request) {
-		p := cfg.Payload()
+		var p contract.Payload
 		if id := r.URL.Query().Get("revision"); id != "" {
 			if cfg.Load == nil {
 				writeError(w, 400, "当前比较不支持切换 revision")
@@ -84,6 +84,8 @@ func NewHandler(cfg Config) (http.Handler, error) {
 				return
 			}
 			p = next
+		} else {
+			p = cfg.Payload()
 		}
 		writeJSON(w, 200, withState(p))
 	}
