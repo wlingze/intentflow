@@ -384,3 +384,66 @@ func TestReadWorktreeAndRefText(t *testing.T) {
 		t.Fatal("missing ref file was read")
 	}
 }
+
+// 一次状态读取同时给出 HEAD、指纹与改动列表，刷新路径不再重复 git status。
+func TestWorktreeStateSharesOneStatusRead(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+	write(t, dir, "pkg/new.go", "package a\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := repo.WorktreeState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.HEAD == "" || state.Fingerprint == "" {
+		t.Fatalf("state = %+v", state)
+	}
+	if len(state.Changes) != 2 || state.Changes[0].Path != "a.go" || state.Changes[1].Path != "new.go" {
+		t.Fatalf("changes = %+v", state.Changes)
+	}
+	fingerprint, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fingerprint != state.Fingerprint {
+		t.Fatalf("fingerprint = %s, state = %s", fingerprint, state.Fingerprint)
+	}
+}
+
+// 多个 before 文件只启动一个 git 进程；缺失、二进制与超限文件跳过。
+func TestReadRefTextsBatches(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "pkg/b.go", "package b\n")
+	write(t, dir, "pkg/bin.dat", "a\x00b")
+	write(t, dir, "pkg/big.txt", "01234567890123456789")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts := repo.ReadRefTexts("HEAD", []string{"a.go", "b.go", "missing.go", "bin.dat", "big.txt"}, 12)
+	if texts["a.go"] != "v1\n" || texts["b.go"] != "package b\n" {
+		t.Fatalf("texts = %+v", texts)
+	}
+	for _, name := range []string{"missing.go", "bin.dat", "big.txt"} {
+		if _, ok := texts[name]; ok {
+			t.Fatalf("%s should be skipped: %+v", name, texts)
+		}
+	}
+	if got, ok := repo.ReadRefText("HEAD", "a.go", 1024); !ok || got != "v1\n" {
+		t.Fatalf("single read = %q ok=%v", got, ok)
+	}
+}

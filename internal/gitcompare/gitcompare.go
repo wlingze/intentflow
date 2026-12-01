@@ -8,6 +8,7 @@ package gitcompare
 
 import (
 	"archive/tar"
+	"bufio"
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -371,15 +372,46 @@ type WorktreeChange struct {
 
 // WorktreeChanges 列出参与比较的未提交改动。
 func (r *Repo) WorktreeChanges() ([]WorktreeChange, error) {
-	entries, err := r.statusEntries()
+	state, err := r.WorktreeState()
 	if err != nil {
 		return nil, err
 	}
+	return state.Changes, nil
+}
+
+// WorktreeState 是一次状态读取的结果：HEAD、指纹与改动列表。
+// 刷新 diff 和页面轮询共用这一次 git status。
+type WorktreeState struct {
+	HEAD        string
+	Fingerprint string
+	Changes     []WorktreeChange
+}
+
+// WorktreeState 读取 HEAD、porcelain 状态和每个改动路径的 stat。
+// 不读文件正文；同一路径再次保存也会改变 mtime，因此能发现内容编辑。
+func (r *Repo) WorktreeState() (WorktreeState, error) {
+	started := time.Now()
+	entries, err := r.statusEntries()
+	if err != nil {
+		return WorktreeState{}, err
+	}
+	head, _ := git(r.Root, "rev-parse", "HEAD")
+	head = strings.TrimSpace(head)
+	sum := sha256.New()
+	fmt.Fprintf(sum, "v1\nhead:%s\n", head)
 	changes := make([]WorktreeChange, 0, len(entries))
 	for _, entry := range entries {
 		changes = append(changes, WorktreeChange{Code: entry.code, Path: entry.path, OldPath: entry.oldPath})
+		fmt.Fprintf(sum, "%s path:%s\n", entry.code, entry.path)
+		info, err := os.Lstat(filepath.Join(r.Worktree(), filepath.FromSlash(entry.path)))
+		if err != nil {
+			fmt.Fprint(sum, "missing\n")
+			continue
+		}
+		fmt.Fprintf(sum, "%s %d %d\n", info.Mode(), info.Size(), info.ModTime().UnixNano())
 	}
-	return changes, nil
+	diag.ObserveOp("fingerprint", "worktree", time.Since(started))
+	return WorktreeState{HEAD: head, Fingerprint: hex.EncodeToString(sum.Sum(nil)), Changes: changes}, nil
 }
 
 // ReadWorktreeText 读取工作区里的文本文件。非普通文件、二进制或
@@ -399,23 +431,89 @@ func (r *Repo) ReadWorktreeText(p string, limit int64) (string, bool) {
 
 // ReadRefText 读取提交里的文本文件；语义与 ReadWorktreeText 相同。
 func (r *Repo) ReadRefText(ref, p string, limit int64) (string, bool) {
-	full := p
-	if r.Subdir != "" {
-		full = r.Subdir + "/" + p
+	text, ok := r.ReadRefTexts(ref, []string{p}, limit)[p]
+	return text, ok
+}
+
+// ReadRefTexts 用一个 git cat-file --batch 读取多个提交文件。
+// 缺失、二进制与超过 limit 的文件不出现在结果里；输出顺序与输入一致。
+func (r *Repo) ReadRefTexts(ref string, paths []string, limit int64) map[string]string {
+	out := make(map[string]string, len(paths))
+	type query struct{ rel, full string }
+	queries := make([]query, 0, len(paths))
+	for _, p := range paths {
+		if strings.ContainsAny(p, "\n\r") {
+			continue
+		}
+		full := p
+		if r.Subdir != "" {
+			full = r.Subdir + "/" + p
+		}
+		queries = append(queries, query{rel: p, full: ref + ":" + full})
 	}
-	size, err := git(r.Root, "cat-file", "-s", ref+":"+full)
+	if len(queries) == 0 {
+		return out
+	}
+	cmd := exec.Command("git", "-C", r.Root, "cat-file", "--batch")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return "", false
+		return out
 	}
-	n, err := strconv.ParseInt(strings.TrimSpace(size), 10, 64)
-	if err != nil || n > limit {
-		return "", false
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return out
 	}
-	raw, err := git(r.Root, "cat-file", "blob", ref+":"+full)
-	if err != nil || strings.IndexByte(raw, 0) >= 0 {
-		return "", false
+	if err := cmd.Start(); err != nil {
+		return out
 	}
-	return raw, true
+	go func() {
+		writer := bufio.NewWriter(stdin)
+		for _, q := range queries {
+			_, _ = writer.WriteString(q.full + "\n")
+		}
+		_ = writer.Flush()
+		_ = stdin.Close()
+	}()
+	reader := bufio.NewReader(stdout)
+	for _, q := range queries {
+		header, err := reader.ReadString('\n')
+		if err != nil {
+			_ = cmd.Process.Kill()
+			break
+		}
+		fields := strings.Fields(header)
+		if len(fields) < 3 || fields[len(fields)-1] == "missing" {
+			continue
+		}
+		size, err := strconv.ParseInt(fields[len(fields)-1], 10, 64)
+		if err != nil || fields[len(fields)-2] != "blob" {
+			// 非 blob 或坏头：仍要消费后面可能存在的正文。
+			if err == nil {
+				_, _ = io.CopyN(io.Discard, reader, size+1)
+			}
+			continue
+		}
+		if size > limit {
+			_, _ = io.CopyN(io.Discard, reader, size+1)
+			continue
+		}
+		raw := make([]byte, size)
+		if _, err := io.ReadFull(reader, raw); err != nil {
+			_ = cmd.Process.Kill()
+			break
+		}
+		if _, err := reader.Discard(1); err != nil { // 条目末尾的换行
+			_ = cmd.Process.Kill()
+			break
+		}
+		if bytes.IndexByte(raw, 0) < 0 {
+			out[q.rel] = string(raw)
+		}
+	}
+	_ = cmd.Wait()
+	return out
 }
 
 // relative 把仓库根下的路径映射到 Subdir；返回 false 表示在子树之外。
@@ -444,25 +542,11 @@ func (r *Repo) relative(p string) (string, bool) {
 // mtime），不读文件正文；对同一路径再次保存也会改变 mtime，所以能发现
 // 「状态码不变、内容已改」的编辑。
 func (r *Repo) WorktreeFingerprint() (string, error) {
-	started := time.Now()
-	files, err := r.statusEntries()
+	state, err := r.WorktreeState()
 	if err != nil {
 		return "", err
 	}
-	head, _ := git(r.Root, "rev-parse", "HEAD")
-	sum := sha256.New()
-	fmt.Fprintf(sum, "v1\nhead:%s\n", strings.TrimSpace(head))
-	for _, entry := range files {
-		fmt.Fprintf(sum, "%s path:%s\n", entry.code, entry.path)
-		info, err := os.Lstat(filepath.Join(r.Worktree(), filepath.FromSlash(entry.path)))
-		if err != nil {
-			fmt.Fprint(sum, "missing\n")
-			continue
-		}
-		fmt.Fprintf(sum, "%s %d %d\n", info.Mode(), info.Size(), info.ModTime().UnixNano())
-	}
-	diag.ObserveOp("fingerprint", "worktree", time.Since(started))
-	return hex.EncodeToString(sum.Sum(nil)), nil
+	return state.Fingerprint, nil
 }
 
 // HasParent 判断提交是否有第一父提交。
