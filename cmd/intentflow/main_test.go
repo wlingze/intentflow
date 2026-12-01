@@ -290,3 +290,12 @@ func TestWorktreePayloadReportsDeleteAndRename(t *testing.T) {
 		t.Fatalf("delete card = %+v", gone)
 	}
 }
+
+func TestOutsideDistinguishesDotDotPrefix(t *testing.T) {
+	if !outside("..") || !outside(".."+string(filepath.Separator)+"x") {
+		t.Fatal("parent paths must be outside")
+	}
+	if outside("..foo") || outside("pkg") || outside(".") {
+		t.Fatal("..foo is a legal filename, not a parent path")
+	}
+}

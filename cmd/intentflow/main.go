@@ -11,9 +11,11 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wlingze/intentflow/frontend"
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/emit"
 	"github.com/wlingze/intentflow/internal/export"
 	"github.com/wlingze/intentflow/internal/gitcompare"
@@ -26,6 +28,10 @@ import (
 )
 
 func main() {
+	logger := diag.Setup(os.Args[1:])
+	defer logger.Close()
+	wd, _ := os.Getwd()
+	diag.Infof("intentflow 启动 version=%s cwd=%q args=%q", version.String(), wd, os.Args[1:])
 	if err := run(os.Args[1:]); err != nil {
 		var status *exitStatus
 		if errors.As(err, &status) {
@@ -102,6 +108,12 @@ func usageTo(w io.Writer) {
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
   --repo         GitHub 仓库，owner/name
   --pr           GitHub PR 编号
+  --log-level    debug|info|warn；默认 info
+  --debug        等价于 --log-level debug
+  --log-file     日志文件；off 关闭；默认用户缓存目录
+  --no-log       只写 stderr，不写文件
+  --stuck-after  无进度告警阈值，默认 45s
+  --slow-file    单文件慢告警阈值，默认 2s
 
   update --check     只打印当前与最新版本；有新版本时退出码 2
   update --version   安装指定版本；--force 同版本也重装
@@ -136,6 +148,18 @@ func (o *options) register(fs *flag.FlagSet) {
 	fs.StringVar(&o.out, "out", "./intentflow-out", "Markdown 导出目录")
 	fs.StringVar(&o.patch, "patch", "", "补丁文件；- 表示 stdin")
 	fs.BoolVar(&o.verbose, "v", false, "打印进度")
+	registerLogging(fs)
+}
+
+// registerLogging 注册日志与看门狗参数。真正生效的值在 main 里由
+// diag.Setup 统一扫描，这里只负责让各个子命令接受这些参数并出现在 --help。
+func registerLogging(fs *flag.FlagSet) {
+	fs.String("log-level", "", "日志级别 debug|info|warn；默认 info（也可用 INTENTFLOW_LOG_LEVEL）")
+	fs.String("log-file", "", "日志文件；off 关闭；默认用户缓存目录下的 intentflow/logs/intentflow.log")
+	fs.Bool("debug", false, "等价于 --log-level debug")
+	fs.Bool("no-log", false, "不写日志文件，只写 stderr")
+	fs.Duration("stuck-after", 0, "超过该时长无进度就看门狗告警（默认 45s）")
+	fs.Duration("slow-file", 0, "单文件慢告警阈值（默认 2s）")
 }
 
 // isTerminal 判断标准输出是否接到终端，避免后台启动时弹出浏览器。
@@ -276,6 +300,7 @@ func runExport(args []string) error {
 	fs.StringVar(&repo, "repo", "patch", "来源仓库；例如 github.com/owner/repo")
 	fs.StringVar(&branch, "branch", "patch", "来源分支或 PR 标签")
 	force := fs.Bool("force", false, "输出目录非空时覆盖同名文件")
+	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -389,7 +414,17 @@ type app struct {
 	worktreeFP                        string
 }
 
-func newApp(opt options) (*app, error) {
+func newApp(opt options) (a *app, err error) {
+	started := time.Now()
+	diag.Progress("open", opt.target, 0, 0)
+	diag.Debugf("newApp 开始 target=%q before=%q after=%q base=%q head=%q", opt.target, opt.before, opt.after, opt.base, opt.head)
+	defer func() {
+		if err != nil {
+			diag.Warnf("应用初始化失败 elapsed=%s err=%v", time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		diag.Infof("应用初始化完成 elapsed=%s", time.Since(started).Round(time.Millisecond))
+	}()
 	if opt.mode != "" && opt.mode != "diff" {
 		return nil, fmt.Errorf("仅支持 --mode diff；当前版本不运行 SSA、扫描或 AI")
 	}
@@ -403,8 +438,7 @@ func newApp(opt options) (*app, error) {
 	if log == nil {
 		log = os.Stdout
 	}
-	a := &app{opt: opt, cache: map[string]*revision{}, log: log}
-	var err error
+	a = &app{opt: opt, cache: map[string]*revision{}, log: log}
 	if opt.before != "" || opt.after != "" {
 		if opt.before == "" || opt.after == "" {
 			return nil, fmt.Errorf("--before 与 --after 需要同时提供")
@@ -496,6 +530,7 @@ func newApp(opt options) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
+	diag.Debugf("工作区状态 dirty=%d head_is_worktree=%v", len(dirty), a.headIsWorktree)
 	id := "range"
 	// --head WORKTREE 明确要求看工作区：干净时也停在 worktree，
 	// 后续新增的改动才会被自动刷新到这一版。
@@ -584,11 +619,21 @@ func (a *app) newPayload(comparison model.Comparison, code contract.CodeBundle, 
 	}}, nil
 }
 
-func (a *app) buildRevision(id string) (*revision, error) {
+func (a *app) buildRevision(id string) (rev *revision, err error) {
+	started := time.Now()
+	diag.Infof("revision 开始 id=%s base=%s head=%s", id, shortSHA(a.baseSHA), shortSHA(a.headSHA))
+	defer func() {
+		if err != nil {
+			diag.Warnf("revision 失败 id=%s elapsed=%s err=%v", id, time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		if rev != nil {
+			diag.Infof("revision 完成 id=%s files=%d elapsed=%s", id, len(rev.data.Code.Files), time.Since(started).Round(time.Millisecond))
+		}
+	}()
 	base, head := a.baseSHA, a.headSHA
 	bl, al, note := "", "", ""
 	baseRef, headRef := a.baseRef, a.opt.head
-	var err error
 	switch {
 	case id == "range":
 		bl, al = shortSHA(base), shortSHA(head)
@@ -633,23 +678,41 @@ func (a *app) buildRevision(id string) (*revision, error) {
 		}
 	} else {
 		// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
-		// 留到进程退出再删会让关闭服务卡在大仓库的清理上。
-		tmp, err := os.MkdirTemp("", "intentflow-rev-*")
-		if err != nil {
-			return nil, err
+		// 留到进程退出再删会让关闭服务卡在大仓库的清理上。Windows 上杀毒
+		// 软件可能短暂占用文件，删除失败只告警，不影响已经生成的结果。
+		tmpBase := diag.TempBase()
+		if tmpBase != "" {
+			if err := os.MkdirAll(tmpBase, 0o755); err != nil {
+				return nil, fmt.Errorf("创建临时目录根 %s 失败: %w", tmpBase, err)
+			}
 		}
-		defer os.RemoveAll(tmp)
+		tmp, err := os.MkdirTemp(tmpBase, "intentflow-rev-*")
+		if err != nil {
+			return nil, fmt.Errorf("创建临时目录失败: %w", err)
+		}
+		defer func() {
+			cleanup := time.Now()
+			if removeErr := os.RemoveAll(tmp); removeErr != nil {
+				diag.Warnf("清理临时目录失败 tmp=%q err=%v", tmp, removeErr)
+			} else {
+				diag.Debugf("清理临时目录完成 tmp=%q elapsed=%s", tmp, time.Since(cleanup).Round(time.Millisecond))
+			}
+		}()
+		diag.Debugf("revision 临时目录 id=%s tmp=%q", id, tmp)
 		before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
 		if base != "" {
+			diag.Progress("archive", before, 0, 0)
 			if err := a.repo.ArchiveRef(base, before); err != nil {
 				return nil, err
 			}
 		} else if err := os.MkdirAll(before, 0o755); err != nil {
 			return nil, err
 		}
+		diag.Progress("archive", after, 0, 0)
 		if err := a.repo.ArchiveRef(head, after); err != nil {
 			return nil, err
 		}
+		diag.Progress("renames", "", 0, 0)
 		renames, err := a.repo.Renames(base, head)
 		if err != nil {
 			return nil, err
@@ -727,6 +790,8 @@ func statusKind(code string) changeSides {
 }
 
 func (a *app) load(id string) (contract.Payload, error) {
+	started := time.Now()
+	defer func() { diag.Debugf("load 完成 id=%q elapsed=%s", id, time.Since(started).Round(time.Millisecond)) }()
 	if err := a.refreshWorktree(id); err != nil {
 		return contract.Payload{}, err
 	}
@@ -978,15 +1043,21 @@ func openTarget(target string) (*gitcompare.Repo, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rel, err := filepath.Rel(r.Root, abs); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+	if rel, err := filepath.Rel(r.Root, abs); err == nil && rel != "." && !outside(rel) {
 		r.Subdir = filepath.ToSlash(rel)
 	}
 	return r, nil
 }
 
+// outside 判断 rel 是否指向父目录。不能用 HasPrefix(rel, "..")：
+// Windows 上 ..foo 是合法文件名，会被误判成父目录。
+func outside(rel string) bool {
+	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 func displayPath(abs string) string {
 	if wd, err := os.Getwd(); err == nil {
-		if rel, err := filepath.Rel(wd, abs); err == nil && !strings.HasPrefix(rel, "..") {
+		if rel, err := filepath.Rel(wd, abs); err == nil && !outside(rel) {
 			return rel
 		}
 	}

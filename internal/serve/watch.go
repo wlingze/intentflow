@@ -3,6 +3,8 @@ package serve
 import (
 	"sync"
 	"time"
+
+	"github.com/wlingze/intentflow/internal/diag"
 )
 
 // Watcher polls a cheap repository fingerprint and broadcasts settled changes.
@@ -87,6 +89,7 @@ func (w *Watcher) run() {
 	}
 	pending := ""
 	var since time.Time
+	lastErr, lastErrAt := "", time.Time{}
 	for {
 		select {
 		case <-w.stop:
@@ -100,6 +103,11 @@ func (w *Watcher) run() {
 		}
 		fp, err := w.fingerprint()
 		if err != nil {
+			// 同一错误一分钟内只报一次，避免轮询把日志刷满。
+			if err.Error() != lastErr || time.Since(lastErrAt) > time.Minute {
+				diag.Warnf("watcher: 计算工作区指纹失败 err=%v", err)
+				lastErr, lastErrAt = err.Error(), time.Now()
+			}
 			continue
 		}
 		if fp == last {
@@ -113,6 +121,7 @@ func (w *Watcher) run() {
 		if time.Since(since) < w.settle {
 			continue
 		}
+		diag.Debugf("watcher: 检测到工作区变化")
 		last = fp
 		pending = ""
 		w.mu.Lock()
