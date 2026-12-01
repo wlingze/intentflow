@@ -3,7 +3,8 @@ import { apiPath } from '../lib/api';
 import { pickRevision } from '../lib/revisions';
 import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 
-const DEBOUNCE_MS = 400;
+// 后端已做 400ms 去抖；页面只合并同一轮写入产生的多个事件。
+const DEBOUNCE_MS = 100;
 
 /**
  * Watches /api/events and refreshes the diff after a settled local edit.

@@ -28,9 +28,9 @@ type Watcher struct {
 func NewWatcher(fingerprint func() (string, error)) *Watcher {
 	return &Watcher{
 		fingerprint: fingerprint,
-		// 300–500ms 的去抖窗口：一次保存通常只写一轮，两次轮询
-		// 结果一致即可推送；页面侧再合并 400ms 内的多个事件。
-		interval: 400 * time.Millisecond,
+		// settle 保持 400ms；轮询间隔缩短到 250ms，让两次一致的结果
+		// 尽早推送。页面侧再合并 100ms 内的多个事件，最坏约 0.75s。
+		interval: 250 * time.Millisecond,
 		settle:   400 * time.Millisecond,
 		subs:     map[int]chan struct{}{},
 		stop:     make(chan struct{}),
