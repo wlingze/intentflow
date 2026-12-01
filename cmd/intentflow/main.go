@@ -497,7 +497,9 @@ func newApp(opt options) (*app, error) {
 		return nil, err
 	}
 	id := "range"
-	if len(dirty) > 0 && (a.headIsWorktree || a.baseSHA == a.headSHA) {
+	// --head WORKTREE 明确要求看工作区：干净时也停在 worktree，
+	// 后续新增的改动才会被自动刷新到这一版。
+	if a.headIsWorktree || (len(dirty) > 0 && a.baseSHA == a.headSHA) {
 		id = "worktree"
 	}
 	if _, err := a.load(id); err != nil {
