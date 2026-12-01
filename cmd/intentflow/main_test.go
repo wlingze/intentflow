@@ -236,3 +236,57 @@ func TestWorktreeModeStartsAtWorktreeWhenClean(t *testing.T) {
 		t.Fatalf("files after add = %+v", p.Code.Files)
 	}
 }
+
+// 未提交改动只取 git status 报出的路径：依赖和构建目录不能进 payload，
+// 否则每次保存都要遍历整个仓库。
+func TestWorktreePayloadSkipsIgnoredDirs(t *testing.T) {
+	root, _ := newGitFixture(t)
+	writeFixture(t, root, "node_modules/pkg/index.js", "module.exports = 1\n")
+	writeFixture(t, root, "build/out.go", "package out\n")
+	writeFixture(t, root, "dist/app.js", "console.log(1)\n")
+
+	a, err := newApp(options{target: root, head: "WORKTREE"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := a.payload()
+	if len(p.Code.Files) != 0 {
+		t.Fatalf("ignored files leaked into payload: %+v", p.Code.Files)
+	}
+	list, err := a.revisions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if list.Dirty {
+		t.Fatal("ignored dirs marked the worktree dirty")
+	}
+}
+
+// 删除与重命名都要进 diff；重命名保留旧路径，前端才能显示 R 卡片。
+func TestWorktreePayloadReportsDeleteAndRename(t *testing.T) {
+	root, git := newGitFixture(t)
+	writeFixture(t, root, "gone.go", "package a\n")
+	git("add", ".")
+	git("commit", "-qm", "add gone")
+	git("mv", "a.go", "renamed.go")
+	if err := os.Remove(filepath.Join(root, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+
+	a, err := newApp(options{target: root, head: "WORKTREE"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	byPath := map[string]contract.CodeFile{}
+	for _, file := range a.payload().Code.Files {
+		byPath[file.Path] = file
+	}
+	renamed, ok := byPath["renamed.go"]
+	if !ok || renamed.Status != contract.CodeStatusRenamed || renamed.OldPath == nil || *renamed.OldPath != "a.go" {
+		t.Fatalf("rename card = %+v (all %+v)", renamed, byPath)
+	}
+	gone, ok := byPath["gone.go"]
+	if !ok || gone.Status != contract.CodeStatusRemoved || gone.Before != "package a\n" {
+		t.Fatalf("delete card = %+v", gone)
+	}
+}

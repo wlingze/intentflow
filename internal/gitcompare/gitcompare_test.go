@@ -283,3 +283,104 @@ func TestStatusFilesUsesNewPathForRename(t *testing.T) {
 		t.Fatalf("status files = %v", files)
 	}
 }
+
+// 未提交改动保留状态码与重命名旧路径，供增量 payload 只读这些文件。
+func TestWorktreeChangesReportsStatusAndOldPath(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "pkg/gone.go", "bye\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	write(t, dir, "pkg/a.go", "v2\n")
+	write(t, dir, "pkg/new.go", "package a\n")
+	if err := os.Remove(filepath.Join(dir, "pkg/gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	run(t, dir, "mv", "pkg/a.go", "pkg/renamed.go")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := repo.WorktreeChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	byPath := map[string]WorktreeChange{}
+	for _, change := range changes {
+		byPath[change.Path] = change
+	}
+	if change := byPath["renamed.go"]; change.Code[0] != 'R' || change.OldPath != "a.go" {
+		t.Fatalf("rename change = %+v (all %+v)", change, changes)
+	}
+	if change := byPath["gone.go"]; change.Code != " D" {
+		t.Fatalf("delete change = %+v", change)
+	}
+	if change := byPath["new.go"]; change.Code != "??" {
+		t.Fatalf("untracked change = %+v", change)
+	}
+}
+
+// 忽略目录里的新增既不进改动列表，也不改变轮询指纹。
+func TestWorktreeChangesSkipsIgnoredDirs(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "pkg/node_modules/x.js", "x\n")
+	write(t, dir, "pkg/build/out.go", "package out\n")
+	changes, err := repo.WorktreeChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 0 {
+		t.Fatalf("ignored changes = %+v", changes)
+	}
+	after, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatal("ignored files changed the fingerprint")
+	}
+}
+
+// 前后两侧的读取要跳过二进制与超限文件，避免把整块内容塞进 payload。
+func TestReadWorktreeAndRefText(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := repo.ReadRefText("HEAD", "a.go", 1024); !ok || got != "v1\n" {
+		t.Fatalf("HEAD a.go = %q ok=%v", got, ok)
+	}
+	if got, ok := repo.ReadWorktreeText("a.go", 1024); !ok || got != "v2\n" {
+		t.Fatalf("worktree a.go = %q ok=%v", got, ok)
+	}
+	write(t, dir, "pkg/bin.dat", "a\x00b")
+	if _, ok := repo.ReadWorktreeText("bin.dat", 1024); ok {
+		t.Fatal("binary file was read as text")
+	}
+	if _, ok := repo.ReadRefText("HEAD", "bin.dat", 1024); ok {
+		t.Fatal("missing ref file was read")
+	}
+}

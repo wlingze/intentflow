@@ -6,12 +6,16 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"os/exec"
+	"path/filepath"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/gitcompare"
 )
 
 func testWatcher(value *atomic.Value) *Watcher {
@@ -212,5 +216,60 @@ func TestEventsStreamEndsOnShutdown(t *testing.T) {
 	case <-done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("SSE stream stayed open after shutdown")
+	}
+}
+
+// 真实仓库上的忽略规则：依赖/构建目录的新增不推送，受控文件改动才推送。
+func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
+	dir := t.TempDir()
+	runGit := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	writeFile := func(name, body string) {
+		t.Helper()
+		path := filepath.Join(dir, name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runGit("init", "-q", "-b", "main")
+	runGit("config", "user.name", "fixture")
+	runGit("config", "user.email", "fixture@example.invalid")
+	writeFile("a.go", "package a\n")
+	runGit("add", ".")
+	runGit("commit", "-qm", "init")
+
+	repo, err := gitcompare.Open(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := NewWatcher(repo.WorktreeFingerprint)
+	w.interval = 10 * time.Millisecond
+	w.settle = 20 * time.Millisecond
+	defer w.Stop()
+	changes, unsubscribe := w.Subscribe()
+	defer unsubscribe()
+	waitBaseline(t, w)
+
+	writeFile("node_modules/pkg/index.js", "ignore\n")
+	writeFile("build/out.go", "package out\n")
+	select {
+	case <-changes:
+		t.Fatal("ignored directory change emitted an event")
+	case <-time.After(200 * time.Millisecond):
+	}
+
+	writeFile("a.go", "package a\n\nfunc edited() {}\n")
+	select {
+	case <-changes:
+	case <-time.After(2 * time.Second):
+		t.Fatal("tracked edit did not emit an event")
 	}
 }
