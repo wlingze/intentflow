@@ -95,6 +95,7 @@ func runGithubOpen(args []string) error {
 		Payload:     func() contract.Payload { return payload },
 		Revisions:   func() (contract.RevisionList, error) { return revisions, nil },
 		OpenBrowser: !*noOpen && isTerminal(os.Stdout),
+		Update:      newUpdateChecker().Status,
 	})
 }
 

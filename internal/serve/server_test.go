@@ -16,6 +16,7 @@ import (
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/reviewctx"
 	"github.com/wlingze/intentflow/internal/reviewflow"
+	"github.com/wlingze/intentflow/internal/updatecheck"
 )
 
 func newTestHandler(t *testing.T) http.Handler {
@@ -233,5 +234,40 @@ func TestSubmissionRequiresComparison(t *testing.T) {
 	w := postSubmission(t, h, `{"action":"submit","comparison_id":"","verdict":"approve","comments":[]}`)
 	if w.Code != http.StatusConflict {
 		t.Fatalf("empty comparison = %d", w.Code)
+	}
+}
+
+// 只读接口把后台检查结果交给页面；静态导出没有该接口。
+func TestUpdateEndpoint(t *testing.T) {
+	h, err := NewHandler(Config{
+		DistFS:  fstest.MapFS{"index.html": {Data: []byte("embedded frontend")}},
+		Payload: func() contract.Payload { return contract.Payload{} },
+		Update: func() updatecheck.Status {
+			return updatecheck.Status{Current: "v0.2.0", Latest: "v0.3.0", Available: true, URL: "https://example.test/v0.3.0", CheckedAt: "2026-12-01T12:00:00Z"}
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{"/api/update", "/api/update.json"} {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, path, nil))
+		if w.Code != http.StatusOK {
+			t.Fatalf("%s = %d %s", path, w.Code, w.Body)
+		}
+		var got updatecheck.Status
+		if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+		if !got.Available || got.Latest != "v0.3.0" || got.Current != "v0.2.0" {
+			t.Fatalf("%s = %+v", path, got)
+		}
+	}
+
+	plain := newTestHandler(t)
+	w := httptest.NewRecorder()
+	plain.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/api/update", nil))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("static /api/update = %d, want 404", w.Code)
 	}
 }
