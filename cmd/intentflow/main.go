@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -24,6 +25,7 @@ import (
 	"github.com/wlingze/intentflow/internal/prdiff"
 	"github.com/wlingze/intentflow/internal/reviewctx"
 	"github.com/wlingze/intentflow/internal/serve"
+	"github.com/wlingze/intentflow/internal/updatecheck"
 	"github.com/wlingze/intentflow/internal/version"
 )
 
@@ -212,6 +214,7 @@ func runServe(args []string) error {
 		Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
 		Payload: a.payload, Revisions: a.revisions, Load: a.load,
 		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
+		Update: newUpdateChecker().Status,
 	}
 	if !a.folder {
 		cfg.Watcher = serve.NewWatcher(a.worktreeFingerprint)
@@ -284,7 +287,15 @@ func servePatch(path string, labels patchLabels, run serveRunOptions) error {
 		Payload:     func() contract.Payload { return payload },
 		Revisions:   func() (contract.RevisionList, error) { return revisions, nil },
 		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
+		Update: newUpdateChecker().Status,
 	})
+}
+
+// newUpdateChecker 启动后台版本检查；构造与缓存读取都不阻塞监听。
+func newUpdateChecker() *updatecheck.Checker {
+	checker := updatecheck.New(updatecheck.Options{Current: version.Version})
+	checker.Start(context.Background())
+	return checker
 }
 
 func runExport(args []string) error {

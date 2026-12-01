@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { apiPath, shutdownServer } from './api';
+import { apiPath, fetchUpdateStatus, shutdownServer } from './api';
 
 describe('apiPath', () => {
   it('stays relative so static and PR-prefixed pages share one client', () => {
@@ -26,5 +26,19 @@ describe('shutdownServer', () => {
     }));
     vi.stubGlobal('fetch', fetchMock);
     await expect(shutdownServer()).rejects.toThrow('只允许同源页面或本机请求关闭服务');
+  });
+});
+
+describe('fetchUpdateStatus', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('reads the relative update endpoint without caching', async () => {
+    const body = {current: 'v0.2.0', latest: 'v0.3.0', available: true, url: 'https://example.test', checked_at: '2026-12-01T12:00:00Z'};
+    const fetchMock = vi.fn(async () => new Response(JSON.stringify(body), {
+      status: 200, headers: {'Content-Type': 'application/json'},
+    }));
+    vi.stubGlobal('fetch', fetchMock);
+    await expect(fetchUpdateStatus()).resolves.toEqual(body);
+    expect(fetchMock).toHaveBeenCalledWith('api/update.json', {cache: 'no-store'});
   });
 });

@@ -104,6 +104,14 @@ func comparePre(a, b []string) int {
 	return 0
 }
 
+// Newer 报告 latest 是否比 current 更新。任一方无法解析按「未知」处理：
+// latest 不可解析时返回 false；current 不可解析时接受 latest。
+func Newer(current, latest string) bool {
+	cur, curErr := parseVersion(current)
+	next, nextErr := parseVersion(latest)
+	return nextErr == nil && (curErr != nil || next.Compare(cur) > 0)
+}
+
 // normalizeTag 把 --version 的输入补成发布 tag 的形式。
 func normalizeTag(s string) (string, error) {
 	s = strings.TrimSpace(s)

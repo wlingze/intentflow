@@ -50,3 +50,12 @@ export interface PersistedReview {
 
 export type DiffLayout = 'split' | 'unified';
 export type CodeMode = 'diff' | 'search';
+
+/** 服务端只读的版本状态；静态导出没有该接口。 */
+export interface UpdateStatus {
+  current: string;
+  latest?: string;
+  available: boolean;
+  url?: string;
+  checked_at?: string;
+}

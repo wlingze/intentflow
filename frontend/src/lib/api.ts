@@ -1,4 +1,4 @@
-import type { Payload, ReviewSession, ReviewSubmission, RevisionList } from '../types';
+import type { Payload, ReviewSession, ReviewSubmission, RevisionList, UpdateStatus } from '../types';
 
 export type ReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES';
 
@@ -30,6 +30,11 @@ export async function fetchPayload(revision?: string): Promise<Payload> {
 
 export async function fetchRevisions(): Promise<RevisionList> {
   return jsonResponse<RevisionList>(await fetch(apiPath('revisions.json'), { cache: 'no-store' }));
+}
+
+/** 启动更新检查的结果；静态导出没有该接口，调用方按失败静默处理。 */
+export async function fetchUpdateStatus(): Promise<UpdateStatus> {
+  return jsonResponse<UpdateStatus>(await fetch(apiPath('update.json'), { cache: 'no-store' }));
 }
 
 // 服务端先写完 200 再关闭监听；网络在响应后断开属于成功路径。

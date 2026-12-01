@@ -30,8 +30,9 @@ type Asset struct {
 
 // Release 只保留本命令需要的字段。
 type Release struct {
-	Tag    string  `json:"tag_name"`
-	Assets []Asset `json:"assets"`
+	Tag     string  `json:"tag_name"`
+	HTMLURL string  `json:"html_url"`
+	Assets  []Asset `json:"assets"`
 }
 
 // Asset 按名字找资产。
@@ -52,6 +53,11 @@ type GitHub struct {
 	Repo      string // owner/name
 	Token     string
 	UserAgent string
+}
+
+// NewReleases 返回带环境凭据的 GitHub release 客户端。
+func NewReleases(repo, current string) Releases {
+	return &GitHub{Repo: repo, Token: tokenFromEnv(), UserAgent: "intentflow/" + current}
 }
 
 // Release 实现 Releases。

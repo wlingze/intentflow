@@ -116,6 +116,7 @@ func reviewCommand(parent context.Context, args []string, stdout, stderr io.Writ
 			Out:         logOut,
 			Log:         logOut,
 			OpenBrowser: !*noOpen && isTerminal(os.Stdout),
+			Update:      newUpdateChecker().Status,
 		})
 	}()
 

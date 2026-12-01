@@ -6,6 +6,7 @@ import { FileTree } from './components/FileTree';
 import { RightPanel } from './components/RightPanel';
 import { SearchPanel } from './components/SearchPanel';
 import { SymbolPanel } from './components/SymbolPanel';
+import { UpdateBanner } from './components/UpdateBanner';
 import { Toast } from './components/Toast';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import styles from './App.module.css';
@@ -105,6 +106,7 @@ export function App() {
   if (error || !payload) return <div className={styles.splash} role="alert"><span className={styles.mark}>if</span><h1>无法打开工作台</h1><p className={styles.error}>{error ?? 'payload 为空'}</p><p>请重新打开工作台或刷新页面。</p></div>;
   return <div ref={shell} className={styles.shell} data-right={panels.right} data-resizing={dragging || leftDragging} style={{ '--review-width': `${width}px`, '--left-width': `${leftWidth}px` } as CSSProperties}>
     <div className={styles.workspace}>
+      <UpdateBanner />
       <TopBar onSearch={() => setSearchOpen(true)} />
       <main className={styles.main} inert={!!revisionLoading}>
         {panels.files && <aside id="file-sidebar" className={styles.left} aria-label="文件导航">

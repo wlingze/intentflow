@@ -21,6 +21,7 @@ import (
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/reviewflow"
+	"github.com/wlingze/intentflow/internal/updatecheck"
 )
 
 // Config 描述一个只读的 diff 工作台。评审状态由浏览器保存，服务端不落盘。
@@ -48,6 +49,8 @@ type Config struct {
 	Shutdown *Shutdown
 	// Watcher 非空时 /api/events 推送工作区变化，页面据此刷新 diff。
 	Watcher *Watcher
+	// Update 非空时 /api/update 返回最新版本状态；静态导出没有该接口。
+	Update func() updatecheck.Status
 }
 
 func NewHandler(cfg Config) (http.Handler, error) {
@@ -142,6 +145,13 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	})
 	if cfg.Shutdown != nil {
 		mux.HandleFunc("POST /api/shutdown", shutdownHandler(cfg.Shutdown))
+	}
+	if cfg.Update != nil {
+		updateHandler := func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, 200, cfg.Update())
+		}
+		mux.HandleFunc("GET /api/update", updateHandler)
+		mux.HandleFunc("GET /api/update.json", updateHandler)
 	}
 	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
 		serveEvents(w, r, cfg)
