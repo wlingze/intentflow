@@ -113,19 +113,22 @@ intentflow
 终端打印地址并自动打开浏览器，默认 `http://127.0.0.1:<随机端口>/`。
 加 `--no-open` 只打印地址。
 
-日志默认 info 级，同时写 stderr 和用户缓存目录
-（Windows 是 `%LOCALAPPDATA%\intentflow\logs\intentflow.log`）：
+诊断默认关闭，不写 stderr，也不创建日志文件。需要排查时显式开启：
 
 ```bash
-intentflow --log-level debug                 # 阶段耗时、逐文件读取、git 命令
-intentflow --log-level warn --no-log         # 只看告警，不落文件
-intentflow --log-file ./intentflow.log       # 指定文件
-intentflow --stuck-after 30s                 # 无进度告警阈值
-intentflow --slow-file 2s                    # 单文件慢告警阈值
+INTENTFLOW_DIAG=debug intentflow              # 推荐：环境变量开启 debug
+intentflow --log-level warn --no-log           # 只看告警，不落文件
+intentflow --log-file ./intentflow.log         # 指定文件
+intentflow --log-level info --stuck-after 30s  # 无进度告警阈值
+intentflow --log-level info --slow-file 2s     # 单文件慢告警阈值
 ```
 
-也可以用环境变量 `INTENTFLOW_LOG_LEVEL`、`INTENTFLOW_LOG_FILE`、
-`INTENTFLOW_STUCK_AFTER`、`INTENTFLOW_SLOW_FILE`、`INTENTFLOW_TMPDIR`。
+开启后默认写到用户缓存目录
+（Windows 是 `%LOCALAPPDATA%\intentflow\logs\intentflow.log`）。
+单文件 8 MiB 轮转，只保留一代旧文件，单条最多 2048 字节。
+`INTENTFLOW_LOG_LEVEL` 是旧名字；新代码优先读 `INTENTFLOW_DIAG`。
+`INTENTFLOW_STUCK_AFTER`、`INTENTFLOW_SLOW_FILE`、`INTENTFLOW_TMPDIR`
+仍可用，但前两个不会单独开启诊断。
 超过阈值没有进度时，看门狗会输出当前阶段、文件、已处理数量和 goroutine 堆栈。
 
 常用范围：

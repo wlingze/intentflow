@@ -110,12 +110,12 @@ func usageTo(w io.Writer) {
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
   --repo         GitHub 仓库，owner/name
   --pr           GitHub PR 编号
-  --log-level    debug|info|warn；默认 info
-  --debug        等价于 --log-level debug
-  --log-file     日志文件；off 关闭；默认用户缓存目录
-  --no-log       只写 stderr，不写文件
-  --stuck-after  无进度告警阈值，默认 45s
-  --slow-file    单文件慢告警阈值，默认 2s
+  --log-level    显式开启诊断并设置 debug|info|warn；默认关闭
+  --debug        显式开启 debug 诊断
+  --log-file     显式开启诊断并写文件；off 关闭文件
+  --no-log       诊断只写 stderr，不写文件
+  --stuck-after  无进度告警阈值，默认 45s；需先开启诊断
+  --slow-file    单文件慢告警阈值，默认 2s；需先开启诊断
 
   update --check     只打印当前与最新版本；有新版本时退出码 2
   update --version   安装指定版本；--force 同版本也重装
@@ -156,12 +156,12 @@ func (o *options) register(fs *flag.FlagSet) {
 // registerLogging 注册日志与看门狗参数。真正生效的值在 main 里由
 // diag.Setup 统一扫描，这里只负责让各个子命令接受这些参数并出现在 --help。
 func registerLogging(fs *flag.FlagSet) {
-	fs.String("log-level", "", "日志级别 debug|info|warn；默认 info（也可用 INTENTFLOW_LOG_LEVEL）")
-	fs.String("log-file", "", "日志文件；off 关闭；默认用户缓存目录下的 intentflow/logs/intentflow.log")
-	fs.Bool("debug", false, "等价于 --log-level debug")
-	fs.Bool("no-log", false, "不写日志文件，只写 stderr")
-	fs.Duration("stuck-after", 0, "超过该时长无进度就看门狗告警（默认 45s）")
-	fs.Duration("slow-file", 0, "单文件慢告警阈值（默认 2s）")
+	fs.String("log-level", "", "显式开启诊断并设置 debug|info|warn；默认关闭（也可用 INTENTFLOW_DIAG）")
+	fs.String("log-file", "", "显式开启诊断并写文件；off 关闭文件；默认用户缓存目录")
+	fs.Bool("debug", false, "显式开启 debug 级诊断")
+	fs.Bool("no-log", false, "诊断只写 stderr，不写文件；需配合 --log-level")
+	fs.Duration("stuck-after", 0, "超过该时长无进度就看门狗告警（默认 45s）；需先开启诊断")
+	fs.Duration("slow-file", 0, "单文件慢告警阈值（默认 2s）；需先开启诊断")
 }
 
 // isTerminal 判断标准输出是否接到终端，避免后台启动时弹出浏览器。
