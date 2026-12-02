@@ -41,6 +41,8 @@ export function DiffStage() {
   const end = Math.min(files.length, Math.max(start + 2, lowerBound(scrollTop + viewport + 900) + 1));
   // 文件树跳转的目标必须出现在本窗口，即使估算高度把 scrollTop 放到了它前面。
   const targetIndex = code.reveal ? files.findIndex((file) => file.path === code.reveal?.file) : -1;
+  // 首文件和跳转目标的正文不能等可见性回调；其余卡片仍按距离挂载。
+  const eagerPath = files[targetIndex >= 0 ? targetIndex : 0]?.path;
   const renderStart = targetIndex >= 0 && targetIndex < start ? Math.max(0, targetIndex - 1) : start;
   const renderEnd = targetIndex >= 0 && targetIndex >= end ? Math.min(files.length, targetIndex + 2) : end;
   const windowFiles = files.slice(renderStart, renderEnd);
@@ -188,7 +190,7 @@ export function DiffStage() {
               stat={stats.get(file.path) ?? EMPTY_STAT}
               comments={comments}
               reviewedHunks={reviewedHunks}
-              mounted={code.mounted.includes(file.path)}
+              mounted={file.path === eagerPath || code.mounted.includes(file.path)}
               visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
