@@ -181,9 +181,9 @@ intentflow --rebase                     # 先 rebase 到基线，冲突自动回
 - **Markdown**：`复制` 直接进剪贴板，`保存文件` 存成 `.md`。
 - **JSON**：`复制` 或 `保存文件`，含完整结构，适合程序读取。
 
-仓库自带 `skills/intentflow/SKILL.md`：代理读到这份 skill 后，自己起
-`intentflow --no-open --base <分支>`、等你评审完、再按粘贴或 `review.md`
-的路径逐条改。不开 skill 也能用，把 Markdown 粘贴给代理即可。每条评论带文件路径、左右侧、行号，
+仓库自带 `skills/intentflow/SKILL.md`：代理读到这份 skill 后，会后台起
+`intentflow review --wait --json --base <分支>`，把 URL 给你，等你提交后读 JSON 逐条改。
+不开 skill 也能用，把 Markdown 粘贴给代理即可。每条评论带文件路径、左右侧、行号，
 引用的代码一并附上：
 
 ```markdown
@@ -309,7 +309,7 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 - 默认只监听 `127.0.0.1`；`--ready-file` 写 URL、端口和 session。
 
 完整字段、状态和页面关闭检测见 [docs/11-agent-review.md](docs/11-agent-review.md)。
-可直接复制给 agent 的步骤在 [skills/intentflow-review/SKILL.md](skills/intentflow-review/SKILL.md)。
+可直接复制给 agent 的步骤在 [skills/intentflow/SKILL.md](skills/intentflow/SKILL.md)。
 
 ## 截图
 
@@ -455,8 +455,7 @@ frontend/             React + TypeScript + Vite
 chrome/               Tampermonkey 用户脚本（纯 JS + 打包后的前端）
 examples/demo-go/     单文件 demo
 docs/                 设计文档
-skills/intentflow/    给代理用的普通 skill
-skills/intentflow-review/  agent 阻塞审阅循环
+skills/intentflow/     给 agent 的审阅步骤：安装 → 后台启动 → 解析结果
 website/              静态官网（GitHub Pages）
 ```
 

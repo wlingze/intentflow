@@ -1,6 +1,6 @@
 # Agent 命令行审阅模式：协议与设计
 
-配套 skill：[`skills/intentflow-review/SKILL.md`](../skills/intentflow-review/SKILL.md)。
+配套 skill：[`skills/intentflow/SKILL.md`](../skills/intentflow/SKILL.md)。
 本文是协议；skill 是 agent 的可复制步骤。
 
 `intentflow review` 把工作台变成一个**阻塞式审阅请求**：
