@@ -121,7 +121,7 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 		}
 		tag = t
 	}
-	// An explicit install already has its tag; its asset response verifies it.
+	// 指定 tag 的安装已确定版本；资产响应会再核对一次。
 	rel := Release{Tag: tag}
 	var warning error
 	if tag == "" {
@@ -143,7 +143,7 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 	next, nextErr := parseVersion(rel.Tag)
 	res.Available = nextErr == nil && (curErr != nil || next.Compare(cur) > 0)
 	if warning != nil {
-		// Never replace a binary based only on a stale latest pointer.
+		// 不按过期的 latest 指针替换程序。
 		fmt.Fprintf(u.Out, "%v；使用缓存版本 %s（当前 %s），未安装更新\n", warning, rel.Tag, u.Current)
 		return res, nil
 	}
@@ -177,6 +177,9 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 	rel, err := u.Releases.Release(ctx, rel.Tag)
 	if err != nil {
 		return res, err
+	}
+	if rel.Warning != nil {
+		fmt.Fprintln(u.Out, rel.Warning)
 	}
 	asset, err := u.platformAsset(rel)
 	if err != nil {

@@ -11,8 +11,7 @@ import (
 	"github.com/wlingze/intentflow/internal/fsutil"
 )
 
-// VersionCache is shared by the CLI and the startup banner. The zero value
-// uses the user's cache directory and a six-hour TTL.
+// VersionCache 由命令行与启动横幅共用。零值使用用户缓存目录与 6 小时 TTL。
 type VersionCache struct {
 	Path     string
 	Interval time.Duration
@@ -23,7 +22,7 @@ type VersionInfo struct {
 	Latest    string    `json:"latest,omitempty"`
 	URL       string    `json:"url,omitempty"`
 	CheckedAt time.Time `json:"checked_at"`
-	Warning   error     `json:"-"` // a stale result, not a successful revalidation
+	Warning   error     `json:"-"` // 保留上次版本时的失败原因，不是本次刷新成功
 }
 
 type versionEntry struct {
@@ -41,11 +40,12 @@ func repoCacheDir(repo string) string {
 	if repo != DefaultRepo {
 		return filepath.Join(dir, "repos", filepath.FromSlash(repo))
 	}
-	return dir // keep reading existing startup-banner caches
+	// 官方仓库继续用 intentflow/，这样已有的启动横幅缓存还能命中。
+	return dir
 }
 
-// Latest keeps the last successful version on error. Only background checks
-// honor backoff for ordinary network errors; both callers honor rate limits.
+// Latest 出错时保留上次成功的版本。普通网络错误只让后台检查进入退避；
+// 限流对两者都生效，因为重试会继续消耗配额。
 func (c VersionCache) Latest(ctx context.Context, repo string, lookup func(context.Context, string) (Release, error), background bool) (VersionInfo, error) {
 	if c.Path == "" {
 		if dir := repoCacheDir(repo); dir != "" {
@@ -59,7 +59,7 @@ func (c VersionCache) Latest(ctx context.Context, repo string, lookup func(conte
 		c.Now = time.Now
 	}
 	var e versionEntry
-	if !readCache(c.Path, &e) || (e.Latest != "" && !validReleaseTag(e.Latest)) {
+	if !readCache(c.Path, &e) || (e.Latest != "" && checkReleaseTag(e.Latest) != nil) {
 		e = versionEntry{}
 	}
 	now := c.Now()
@@ -89,6 +89,7 @@ func (c VersionCache) Latest(ctx context.Context, repo string, lookup func(conte
 			e.CheckedAt = now
 		}
 		if !errors.Is(err, context.Canceled) {
+			// 失败也按同一间隔退避；限流则等到配额重置。
 			e.RetryAt = now.Add(c.Interval)
 			e.Limit = nil
 			if errors.As(err, &e.Limit) && e.Limit.Reset.After(now) {
@@ -106,7 +107,7 @@ func (c VersionCache) Latest(ctx context.Context, repo string, lookup func(conte
 	return info, nil
 }
 
-// Cache I/O is best effort. Readers see either complete version of the file.
+// 缓存读写都是尽力而为；读取方只会看到完整的一版内容。
 func readCache(path string, v any) bool {
 	if path == "" {
 		return false

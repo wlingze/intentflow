@@ -102,6 +102,7 @@ intentflow update --repo me/fork   # 从 fork 的 release 升级
 - 普通检查读 GitHub 的公开 release 重定向，不用 REST API 配额。只有实际安装才按 tag 查询资产。
 - CLI 与启动横幅共用 6 小时版本缓存。官方仓库的文件在用户缓存目录的 `intentflow/update-check.json`；fork 的缓存相互独立。
 - 刷新失败时保留上次的版本，不根据过期信息安装。遇到限流时显示 GitHub 返回的配额重置时间。启动横幅始终在后台检查。
+- 安装时用 `ETag` 重新验证同一 tag 的资产清单。API 限流时复用该 tag 的清单；没有清单时尝试该 tag 的公开下载地址。两种路径都必须通过 SHA-256 校验。
 - `GITHUB_TOKEN`（或 `GH_TOKEN`）只随资产元数据请求发给 API，不发给 release 页面或资产下载地址。
 
 ## 用法
