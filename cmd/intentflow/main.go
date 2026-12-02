@@ -3,6 +3,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -11,9 +12,11 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/wlingze/intentflow/frontend"
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
 	"github.com/wlingze/intentflow/internal/emit"
 	"github.com/wlingze/intentflow/internal/export"
 	"github.com/wlingze/intentflow/internal/gitcompare"
@@ -22,10 +25,15 @@ import (
 	"github.com/wlingze/intentflow/internal/prdiff"
 	"github.com/wlingze/intentflow/internal/reviewctx"
 	"github.com/wlingze/intentflow/internal/serve"
+	"github.com/wlingze/intentflow/internal/updatecheck"
 	"github.com/wlingze/intentflow/internal/version"
 )
 
 func main() {
+	logger := diag.Setup(os.Args[1:])
+	defer logger.Close()
+	wd, _ := os.Getwd()
+	diag.Infof("intentflow 启动 version=%s cwd=%q args=%q", version.String(), wd, os.Args[1:])
 	if err := run(os.Args[1:]); err != nil {
 		var status *exitStatus
 		if errors.As(err, &status) {
@@ -60,6 +68,8 @@ func run(args []string) error {
 		return runExport(args)
 	case "github":
 		return runGithub(args)
+	case "review":
+		return runReview(args)
 	case "update":
 		return runUpdate(args)
 	default:
@@ -81,9 +91,11 @@ func usageTo(w io.Writer) {
   intentflow export --diff <patch> --out <dir> [--repo owner/repo] [--branch ref]
   intentflow serve --pr-dir <dir> [--no-github]
   intentflow github [open] --repo owner/name --pr N
+  intentflow review --wait --json --base main
   intentflow update [--check] [--version v0.2.0] [--force] [--repo owner/name]
   intentflow version
 
+  review         阻塞式审阅：页面提交后 stdout 输出一份 JSON
   --mode diff    默认且唯一模式；不运行 SSA、扫描或 AI
   --no-open      不自动打开浏览器
   --base         基线；默认对 main/master/origin/main/origin/master 取最近 merge-base
@@ -98,6 +110,12 @@ func usageTo(w io.Writer) {
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
   --repo         GitHub 仓库，owner/name
   --pr           GitHub PR 编号
+  --log-level    显式开启诊断并设置 debug|info|warn；默认关闭
+  --debug        显式开启 debug 诊断
+  --log-file     显式开启诊断并写文件；off 关闭文件
+  --no-log       诊断只写 stderr，不写文件
+  --stuck-after  无进度告警阈值，默认 45s；需先开启诊断
+  --slow-file    单文件慢告警阈值，默认 2s；需先开启诊断
 
   update --check     只打印当前与最新版本；有新版本时退出码 2
   update --version   安装指定版本；--force 同版本也重装
@@ -106,6 +124,7 @@ func usageTo(w io.Writer) {
 }
 
 type options struct {
+	log                                io.Writer
 	target, language, base, head, mode string
 	before, after                      string
 	beforeLabel, afterLabel            string
@@ -131,6 +150,18 @@ func (o *options) register(fs *flag.FlagSet) {
 	fs.StringVar(&o.out, "out", "./intentflow-out", "Markdown 导出目录")
 	fs.StringVar(&o.patch, "patch", "", "补丁文件；- 表示 stdin")
 	fs.BoolVar(&o.verbose, "v", false, "打印进度")
+	registerLogging(fs)
+}
+
+// registerLogging 注册日志与看门狗参数。真正生效的值在 main 里由
+// diag.Setup 统一扫描，这里只负责让各个子命令接受这些参数并出现在 --help。
+func registerLogging(fs *flag.FlagSet) {
+	fs.String("log-level", "", "显式开启诊断并设置 debug|info|warn；默认关闭（也可用 INTENTFLOW_DIAG）")
+	fs.String("log-file", "", "显式开启诊断并写文件；off 关闭文件；默认用户缓存目录")
+	fs.Bool("debug", false, "显式开启 debug 级诊断")
+	fs.Bool("no-log", false, "诊断只写 stderr，不写文件；需配合 --log-level")
+	fs.Duration("stuck-after", 0, "超过该时长无进度就看门狗告警（默认 45s）；需先开启诊断")
+	fs.Duration("slow-file", 0, "单文件慢告警阈值（默认 2s）；需先开启诊断")
 }
 
 // isTerminal 判断标准输出是否接到终端，避免后台启动时弹出浏览器。
@@ -169,7 +200,7 @@ func runServe(args []string) error {
 		}
 		return serve.ListenPR(serve.PRConfig{
 			Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
-			Source: source, OpenBrowser: run.open,
+			Source: source, OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
 		})
 	}
 	if opt.patch != "" {
@@ -179,12 +210,16 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer a.close()
-	return serve.Listen(serve.Config{
+	cfg := serve.Config{
 		Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
 		Payload: a.payload, Revisions: a.revisions, Load: a.load,
-		OpenBrowser: run.open,
-	})
+		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
+		Update: newUpdateChecker().Status,
+	}
+	if !a.folder {
+		cfg.Watcher = serve.NewWatcher(a.worktreeFingerprint)
+	}
+	return serve.Listen(cfg)
 }
 
 func runDiff(args []string) error {
@@ -214,7 +249,6 @@ func runDiff(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer a.close()
 	p := a.payload()
 	path, err := emit.JSON(&p.Review, opt.out)
 	if err == nil {
@@ -252,8 +286,16 @@ func servePatch(path string, labels patchLabels, run serveRunOptions) error {
 		Host: run.host, Port: run.port, DistDir: run.dist, DistFS: frontend.Dist(),
 		Payload:     func() contract.Payload { return payload },
 		Revisions:   func() (contract.RevisionList, error) { return revisions, nil },
-		OpenBrowser: run.open,
+		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
+		Update: newUpdateChecker().Status,
 	})
+}
+
+// newUpdateChecker 启动后台版本检查；构造与缓存读取都不阻塞监听。
+func newUpdateChecker() *updatecheck.Checker {
+	checker := updatecheck.New(updatecheck.Options{Current: version.Version})
+	checker.Start(context.Background())
+	return checker
 }
 
 func runExport(args []string) error {
@@ -269,6 +311,7 @@ func runExport(args []string) error {
 	fs.StringVar(&repo, "repo", "patch", "来源仓库；例如 github.com/owner/repo")
 	fs.StringVar(&branch, "branch", "patch", "来源分支或 PR 标签")
 	force := fs.Bool("force", false, "输出目录非空时覆盖同名文件")
+	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -313,7 +356,7 @@ func runExport(args []string) error {
 	return nil
 }
 
-const maxPatchBytes = 32 << 20
+const maxPatchBytes = 64 << 20
 
 func readPatch(path string) ([]byte, error) {
 	if path == "-" {
@@ -370,6 +413,7 @@ type revision struct {
 
 type app struct {
 	mu                                sync.Mutex
+	log                               io.Writer
 	opt                               options
 	repo                              *gitcompare.Repo
 	branch, baseRef, baseSHA, headSHA string
@@ -378,10 +422,20 @@ type app struct {
 	folder                            bool
 	current                           *revision
 	cache                             map[string]*revision
-	dirs                              []string
+	worktreeFP                        string
 }
 
-func newApp(opt options) (*app, error) {
+func newApp(opt options) (a *app, err error) {
+	started := time.Now()
+	diag.Progress("open", opt.target, 0, 0)
+	diag.Debugf("newApp 开始 target=%q before=%q after=%q base=%q head=%q", opt.target, opt.before, opt.after, opt.base, opt.head)
+	defer func() {
+		if err != nil {
+			diag.Warnf("应用初始化失败 elapsed=%s err=%v", time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		diag.Infof("应用初始化完成 elapsed=%s", time.Since(started).Round(time.Millisecond))
+	}()
 	if opt.mode != "" && opt.mode != "diff" {
 		return nil, fmt.Errorf("仅支持 --mode diff；当前版本不运行 SSA、扫描或 AI")
 	}
@@ -391,8 +445,11 @@ func newApp(opt options) (*app, error) {
 	if opt.rebase && (opt.before != "" || opt.after != "") {
 		return nil, fmt.Errorf("--rebase 只适用于 Git 比较；目录比较请去掉该参数")
 	}
-	a := &app{opt: opt, cache: map[string]*revision{}}
-	var err error
+	log := opt.log
+	if log == nil {
+		log = os.Stdout
+	}
+	a = &app{opt: opt, cache: map[string]*revision{}, log: log}
 	if opt.before != "" || opt.after != "" {
 		if opt.before == "" || opt.after == "" {
 			return nil, fmt.Errorf("--before 与 --after 需要同时提供")
@@ -484,12 +541,14 @@ func newApp(opt options) (*app, error) {
 	if err != nil {
 		return nil, err
 	}
+	diag.Debugf("工作区状态 dirty=%d head_is_worktree=%v", len(dirty), a.headIsWorktree)
 	id := "range"
-	if len(dirty) > 0 && (a.headIsWorktree || a.baseSHA == a.headSHA) {
+	// --head WORKTREE 明确要求看工作区：干净时也停在 worktree，
+	// 后续新增的改动才会被自动刷新到这一版。
+	if a.headIsWorktree || (len(dirty) > 0 && a.baseSHA == a.headSHA) {
 		id = "worktree"
 	}
 	if _, err := a.load(id); err != nil {
-		a.close()
 		return nil, err
 	}
 	return a, nil
@@ -503,7 +562,7 @@ func (a *app) tryRebase(base baseInfo) error {
 		return nil
 	}
 	if !a.headIsWorktree && !strings.EqualFold(a.opt.head, "HEAD") && a.opt.head != "." {
-		fmt.Printf("· --rebase：--head %s 不是当前分支，跳过\n", a.opt.head)
+		fmt.Fprintf(a.log, "· --rebase：--head %s 不是当前分支，跳过\n", a.opt.head)
 		return nil
 	}
 	tip := base.UpstreamSHA
@@ -511,7 +570,7 @@ func (a *app) tryRebase(base baseInfo) error {
 		tip = base.SHA
 	}
 	if tip != "" && a.repo.IsAncestor(tip, a.headSHA) {
-		fmt.Printf("· --rebase：HEAD 已包含 %s，跳过\n", target)
+		fmt.Fprintf(a.log, "· --rebase：HEAD 已包含 %s，跳过\n", target)
 		return nil
 	}
 	dirty, err := a.repo.StatusFiles()
@@ -519,7 +578,7 @@ func (a *app) tryRebase(base baseInfo) error {
 		return err
 	}
 	if len(dirty) > 0 {
-		fmt.Printf("· --rebase：工作区有 %d 个未提交改动，跳过（不会自动 stash）\n", len(dirty))
+		fmt.Fprintf(a.log, "· --rebase：工作区有 %d 个未提交改动，跳过（不会自动 stash）\n", len(dirty))
 		return nil
 	}
 	res, err := a.repo.Rebase(target)
@@ -528,12 +587,12 @@ func (a *app) tryRebase(base baseInfo) error {
 	}
 	if !res.Rebased {
 		if res.Conflict {
-			fmt.Printf("· --rebase 冲突，已自动 git rebase --abort；继续用 merge-base 基线\n")
+			fmt.Fprintln(a.log, "· --rebase 冲突，已自动 git rebase --abort；继续用 merge-base 基线")
 		} else {
-			fmt.Printf("· --rebase 未执行：%s；继续用 merge-base 基线\n", res.Detail)
+			fmt.Fprintf(a.log, "· --rebase 未执行：%s；继续用 merge-base 基线\n", res.Detail)
 		}
 	} else {
-		fmt.Printf("· --rebase：已 rebase 到 %s\n", target)
+		fmt.Fprintf(a.log, "· --rebase：已 rebase 到 %s\n", target)
 	}
 	head, err := a.repo.Resolve("HEAD")
 	if err != nil {
@@ -545,19 +604,19 @@ func (a *app) tryRebase(base baseInfo) error {
 
 func (a *app) printBase() {
 	b := a.base
-	fmt.Printf("· 分支 %s；基线 %s（%s，领先 %d 个提交）\n", a.branch, b.label(), shortSHA(b.SHA), b.Ahead)
+	fmt.Fprintf(a.log, "· 分支 %s；基线 %s（%s，领先 %d 个提交）\n", a.branch, b.label(), shortSHA(b.SHA), b.Ahead)
 	if b.Upstream == "" {
 		return
 	}
 	switch {
 	case b.Behind > 0 && !b.Contains:
-		fmt.Printf("  落后 %s %d 个提交，建议 rebase\n", b.Upstream, b.Behind)
+		fmt.Fprintf(a.log, "  落后 %s %d 个提交，建议 rebase\n", b.Upstream, b.Behind)
 	case b.Behind > 0:
-		fmt.Printf("  基线与 %s 相差 %d 个提交\n", b.Upstream, b.Behind)
+		fmt.Fprintf(a.log, "  基线与 %s 相差 %d 个提交\n", b.Upstream, b.Behind)
 	case !b.Contains:
-		fmt.Printf("  未包含 %s 最新提交，建议 rebase\n", b.Upstream)
+		fmt.Fprintf(a.log, "  未包含 %s 最新提交，建议 rebase\n", b.Upstream)
 	default:
-		fmt.Printf("  已包含 %s 最新提交\n", b.Upstream)
+		fmt.Fprintf(a.log, "  已包含 %s 最新提交\n", b.Upstream)
 	}
 }
 
@@ -571,13 +630,25 @@ func (a *app) newPayload(comparison model.Comparison, code contract.CodeBundle, 
 	}}, nil
 }
 
-func (a *app) buildRevision(id string) (*revision, error) {
-	tmp, err := os.MkdirTemp("", "intentflow-rev-*")
-	if err != nil {
-		return nil, err
+func (a *app) buildRevision(id string) (rev *revision, err error) {
+	if id == "worktree" {
+		state, err := a.repo.WorktreeState()
+		if err != nil {
+			return nil, err
+		}
+		return a.buildWorktreeRevision(state)
 	}
-	a.dirs = append(a.dirs, tmp)
-	before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
+	started := time.Now()
+	diag.Infof("revision 开始 id=%s base=%s head=%s", id, shortSHA(a.baseSHA), shortSHA(a.headSHA))
+	defer func() {
+		if err != nil {
+			diag.Warnf("revision 失败 id=%s elapsed=%s err=%v", id, time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		if rev != nil {
+			diag.Infof("revision 完成 id=%s files=%d elapsed=%s", id, len(rev.data.Code.Files), time.Since(started).Round(time.Millisecond))
+		}
+	}()
 	base, head := a.baseSHA, a.headSHA
 	bl, al, note := "", "", ""
 	baseRef, headRef := a.baseRef, a.opt.head
@@ -585,15 +656,6 @@ func (a *app) buildRevision(id string) (*revision, error) {
 	case id == "range":
 		bl, al = shortSHA(base), shortSHA(head)
 		note = "提交范围；不含未提交改动"
-	case id == "worktree":
-		// Uncommitted changes are always relative to HEAD, not a custom --head.
-		base, err = a.repo.Resolve("HEAD")
-		if err != nil {
-			return nil, err
-		}
-		head, headRef = "WORKTREE", "WORKTREE"
-		after = a.repo.Worktree()
-		bl, al, note = shortSHA(base), "工作区", "HEAD → 工作区；包含未跟踪文件"
 	case strings.HasPrefix(id, "commit:"):
 		commit, err := a.repo.Show(strings.TrimPrefix(id, "commit:"))
 		if err != nil {
@@ -612,21 +674,45 @@ func (a *app) buildRevision(id string) (*revision, error) {
 	default:
 		return nil, fmt.Errorf("未知 revision %q", id)
 	}
+	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
+		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(baseRef), HeadRef: ptr(headRef),
+		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
+	// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
+	// 留到进程退出再删会让关闭服务卡在大仓库的清理上。Windows 上杀毒
+	// 软件可能短暂占用文件，删除失败只告警，不影响已经生成的结果。
+	tmpBase := diag.TempBase()
+	if tmpBase != "" {
+		if err := os.MkdirAll(tmpBase, 0o755); err != nil {
+			return nil, fmt.Errorf("创建临时目录根 %s 失败: %w", tmpBase, err)
+		}
+	}
+	tmp, err := os.MkdirTemp(tmpBase, "intentflow-rev-*")
+	if err != nil {
+		return nil, fmt.Errorf("创建临时目录失败: %w", err)
+	}
+	defer func() {
+		cleanup := time.Now()
+		if removeErr := os.RemoveAll(tmp); removeErr != nil {
+			diag.Warnf("清理临时目录失败 tmp=%q err=%v", tmp, removeErr)
+		} else {
+			diag.Debugf("清理临时目录完成 tmp=%q elapsed=%s", tmp, time.Since(cleanup).Round(time.Millisecond))
+		}
+	}()
+	diag.Debugf("revision 临时目录 id=%s tmp=%q", id, tmp)
+	before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
 	if base != "" {
+		diag.Progress("archive", before, 0, 0)
 		if err := a.repo.ArchiveRef(base, before); err != nil {
 			return nil, err
 		}
 	} else if err := os.MkdirAll(before, 0o755); err != nil {
 		return nil, err
 	}
-	if head != "WORKTREE" {
-		if err := a.repo.ArchiveRef(head, after); err != nil {
-			return nil, err
-		}
+	diag.Progress("archive", after, 0, 0)
+	if err := a.repo.ArchiveRef(head, after); err != nil {
+		return nil, err
 	}
-	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
-		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(baseRef), HeadRef: ptr(headRef),
-		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
+	diag.Progress("renames", "", 0, 0)
 	renames, err := a.repo.Renames(base, head)
 	if err != nil {
 		return nil, err
@@ -643,7 +729,98 @@ func (a *app) buildRevision(id string) (*revision, error) {
 	return &revision{id: id, data: p}, nil
 }
 
+// buildWorktreeRevision 复用一次 WorktreeState：状态只读一次，正文只读
+// 改动路径。页面刷新与首次加载走同一个入口。
+func (a *app) buildWorktreeRevision(state gitcompare.WorktreeState) (rev *revision, err error) {
+	started := time.Now()
+	base := state.HEAD
+	bl, al, note := shortSHA(base), "工作区", "HEAD → 工作区；包含未跟踪文件"
+	diag.Infof("revision 开始 id=worktree base=%s", shortSHA(base))
+	defer func() {
+		if err != nil {
+			diag.Warnf("revision 失败 id=worktree elapsed=%s err=%v", time.Since(started).Round(time.Millisecond), err)
+			return
+		}
+		if rev != nil {
+			diag.Infof("revision 完成 id=worktree files=%d elapsed=%s", len(rev.data.Code.Files), time.Since(started).Round(time.Millisecond))
+		}
+	}()
+	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
+		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(a.baseRef), HeadRef: ptr("WORKTREE"),
+		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
+	code := a.worktreeCode(base, bl+" → "+al, state.Changes)
+	ctx := reviewctx.NewContext(a.repo.Root, a.branch, base, "WORKTREE", "worktree", a.repo.Subdir, code)
+	p, err := a.newPayload(comparison, code, ctx)
+	if err != nil {
+		return nil, err
+	}
+	a.worktreeFP = state.Fingerprint
+	return &revision{id: "worktree", data: p}, nil
+}
+
+// worktreeCode 只读取 git status 报出的改动路径。before 侧用一个
+// cat-file --batch 读取，避免每个文件启动一个 git 进程。
+func (a *app) worktreeCode(head, label string, changes []gitcompare.WorktreeChange) contract.CodeBundle {
+	before := map[string]string{}
+	after := map[string]string{}
+	renames := map[string]string{}
+	beforePaths := make([]string, 0, len(changes))
+	seen := map[string]bool{}
+	for _, change := range changes {
+		sides := statusKind(change.Code)
+		if sides.before {
+			old := change.Path
+			if sides.rename && change.OldPath != "" {
+				old = change.OldPath
+			}
+			if !seen[old] {
+				seen[old] = true
+				beforePaths = append(beforePaths, old)
+			}
+		}
+		if sides.after {
+			if text, ok := a.repo.ReadWorktreeText(change.Path, payload.MaxFileBytes); ok {
+				after[change.Path] = text
+			}
+		}
+		if sides.rename && change.OldPath != "" {
+			renames[change.OldPath] = change.Path
+		}
+	}
+	for path, text := range a.repo.ReadRefTexts(head, beforePaths, payload.MaxFileBytes) {
+		before[path] = text
+	}
+	return payload.BuildChanges(label, before, after, renames)
+}
+
+// changeSides 表示 porcelain 状态码对应的读取需求。
+type changeSides struct {
+	before bool
+	after  bool
+	rename bool
+}
+
+// statusKind 把 porcelain 的 XY 码拆成前后两侧是否需要读取。
+func statusKind(code string) changeSides {
+	if code == "??" {
+		return changeSides{after: true}
+	}
+	sides := changeSides{before: true, after: true, rename: code[0] == 'R'}
+	if strings.ContainsAny(code, "AC") {
+		sides.before = false
+	}
+	if strings.Contains(code, "D") {
+		sides.after = false
+	}
+	return sides
+}
+
 func (a *app) load(id string) (contract.Payload, error) {
+	started := time.Now()
+	defer func() { diag.Debugf("load 完成 id=%q elapsed=%s", id, time.Since(started).Round(time.Millisecond)) }()
+	if err := a.refreshWorktree(id); err != nil {
+		return contract.Payload{}, err
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if id == "" && a.current != nil {
@@ -665,7 +842,64 @@ func (a *app) load(id string) (contract.Payload, error) {
 	return rev.data, nil
 }
 
+// refreshWorktree 在读取未提交改动前重算指纹；变了就重建缓存。
+// 指纹命令在锁外运行，避免 git 子进程拖住其他请求。
+func (a *app) refreshWorktree(id string) error {
+	a.mu.Lock()
+	if a.folder || a.repo == nil {
+		a.mu.Unlock()
+		return nil
+	}
+	if id == "" && a.current != nil {
+		id = a.current.id
+	}
+	_, cached := a.cache[id]
+	previous := a.worktreeFP
+	a.mu.Unlock()
+	if !cached || id != "worktree" {
+		return nil
+	}
+	state, err := a.repo.WorktreeState()
+	if err != nil || state.Fingerprint == previous {
+		return nil
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if state.Fingerprint == a.worktreeFP {
+		return nil // 另一个请求已经重建
+	}
+	// 提交会让 HEAD 移动；连同其它 revision 的缓存一起失效。
+	if a.headIsWorktree || strings.EqualFold(a.opt.head, "HEAD") || a.opt.head == "." {
+		if state.HEAD != "" && state.HEAD != a.headSHA {
+			a.headSHA = state.HEAD
+			for key := range a.cache {
+				if key != "worktree" {
+					delete(a.cache, key)
+				}
+			}
+		}
+	}
+	rev, err := a.buildWorktreeRevision(state)
+	if err != nil {
+		return err
+	}
+	a.cache["worktree"] = rev
+	if a.current != nil && a.current.id == "worktree" {
+		a.current = rev
+	}
+	return nil
+}
+
+// worktreeFingerprint 是 Watcher 的轮询源；目录比较没有 Git，不监听。
+func (a *app) worktreeFingerprint() (string, error) {
+	if a.folder || a.repo == nil {
+		return "", nil
+	}
+	return a.repo.WorktreeFingerprint()
+}
+
 func (a *app) payload() contract.Payload {
+	_ = a.refreshWorktree("")
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	return a.current.data
@@ -703,18 +937,12 @@ func (a *app) revisions() (contract.RevisionList, error) {
 }
 
 func (a *app) printCompare(p contract.Payload) {
-	fmt.Printf("· 比较 %s → %s，%d 个改动文件\n", p.Review.Before, p.Review.After, len(p.Code.Files))
+	fmt.Fprintf(a.log, "· 比较 %s → %s，%d 个改动文件\n", p.Review.Before, p.Review.After, len(p.Code.Files))
 	if p.Code.Truncated {
-		fmt.Printf("  注意：%d 个文件超出体积上限，未携带正文\n", len(p.Code.Skipped))
+		fmt.Fprintf(a.log, "  注意：%d 个文件超出体积上限，未携带正文\n", len(p.Code.Skipped))
 	}
 	if p.Session.UpdatedAt != "" {
-		fmt.Printf("· 已恢复 session %s：%d 条评论\n", p.Session.Context.SessionId, len(p.Session.Comments))
-	}
-}
-
-func (a *app) close() {
-	for _, dir := range a.dirs {
-		_ = os.RemoveAll(dir)
+		fmt.Fprintf(a.log, "· 已恢复 session %s：%d 条评论\n", p.Session.Context.SessionId, len(p.Session.Comments))
 	}
 }
 
@@ -841,15 +1069,21 @@ func openTarget(target string) (*gitcompare.Repo, error) {
 	if err != nil {
 		return nil, err
 	}
-	if rel, err := filepath.Rel(r.Root, abs); err == nil && rel != "." && !strings.HasPrefix(rel, "..") {
+	if rel, err := filepath.Rel(r.Root, abs); err == nil && rel != "." && !outside(rel) {
 		r.Subdir = filepath.ToSlash(rel)
 	}
 	return r, nil
 }
 
+// outside 判断 rel 是否指向父目录。不能用 HasPrefix(rel, "..")：
+// Windows 上 ..foo 是合法文件名，会被误判成父目录。
+func outside(rel string) bool {
+	return rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator))
+}
+
 func displayPath(abs string) string {
 	if wd, err := os.Getwd(); err == nil {
-		if rel, err := filepath.Rel(wd, abs); err == nil && !strings.HasPrefix(rel, "..") {
+		if rel, err := filepath.Rel(wd, abs); err == nil && !outside(rel) {
 			return rel
 		}
 	}

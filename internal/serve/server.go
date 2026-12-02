@@ -3,6 +3,7 @@ package serve
 
 import (
 	"compress/gzip"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -13,10 +14,14 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"runtime"
 	"strings"
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/diag"
+	"github.com/wlingze/intentflow/internal/reviewflow"
+	"github.com/wlingze/intentflow/internal/updatecheck"
 )
 
 // Config 描述一个只读的 diff 工作台。评审状态由浏览器保存，服务端不落盘。
@@ -30,6 +35,22 @@ type Config struct {
 	Load      func(string) (contract.Payload, error)
 	// OpenBrowser 在终端里启动时自动打开工作台；无图形环境时静默跳过。
 	OpenBrowser bool
+	// Submission 非空时启用审阅提交：页面可提交一次，SSE 跟踪在线页面。
+	Submission *reviewflow.Waiter
+	// Ready 在监听成功后调用，用于写 ready 文件。
+	Ready func(urls []string, port int)
+	// Stop 关闭时优雅停止 HTTP 服务。
+	Stop <-chan struct{}
+	// Out 接收人类日志；默认 os.Stdout。JSON 模式传 stderr。
+	Out io.Writer
+	// Log 接收 /api 访问日志；默认与 Out 相同。
+	Log io.Writer
+	// Shutdown 非空时页面可以 POST /api/shutdown 优雅停止服务。
+	Shutdown *Shutdown
+	// Watcher 非空时 /api/events 推送工作区变化，页面据此刷新 diff。
+	Watcher *Watcher
+	// Update 非空时 /api/update 返回最新版本状态；静态导出没有该接口。
+	Update func() updatecheck.Status
 }
 
 func NewHandler(cfg Config) (http.Handler, error) {
@@ -41,8 +62,17 @@ func NewHandler(cfg Config) (http.Handler, error) {
 		return nil, fmt.Errorf("二进制里没有前端产物；先运行 scripts/build.sh")
 	}
 	mux := http.NewServeMux()
+	withState := func(p contract.Payload) contract.Payload {
+		p.Submission = contract.SubmissionState{Enabled: cfg.Submission != nil}
+		// 页面根据 capabilities 决定显不显示「关闭服务」，以及要不要连 SSE。
+		// 静态导出没有这些能力，字段为 nil。
+		if cfg.Shutdown != nil || cfg.Watcher != nil {
+			p.Capabilities = &contract.Capabilities{Shutdown: cfg.Shutdown != nil, Watch: cfg.Watcher != nil}
+		}
+		return p
+	}
 	payloadHandler := func(w http.ResponseWriter, r *http.Request) {
-		p := cfg.Payload()
+		var p contract.Payload
 		if id := r.URL.Query().Get("revision"); id != "" {
 			if cfg.Load == nil {
 				writeError(w, 400, "当前比较不支持切换 revision")
@@ -54,8 +84,10 @@ func NewHandler(cfg Config) (http.Handler, error) {
 				return
 			}
 			p = next
+		} else {
+			p = cfg.Payload()
 		}
-		writeJSON(w, 200, p)
+		writeJSON(w, 200, withState(p))
 	}
 	// The .json names are what a static export writes next to index.html.
 	mux.HandleFunc("GET /api/payload", payloadHandler)
@@ -74,8 +106,126 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	}
 	mux.HandleFunc("GET /api/revisions", revisionsHandler)
 	mux.HandleFunc("GET /api/revisions.json", revisionsHandler)
+	mux.HandleFunc("POST /api/submission", func(w http.ResponseWriter, r *http.Request) {
+		if cfg.Submission == nil {
+			writeError(w, 404, "当前工作台不接受提交；用 intentflow review --wait 启动")
+			return
+		}
+		var req contract.ReviewSubmission
+		if err := decode(w, r, &req); err != nil {
+			writeError(w, 400, err.Error())
+			return
+		}
+		current := cfg.Payload().Session.Context
+		if req.ComparisonId == "" || req.ComparisonId != current.ComparisonId {
+			writeError(w, 409, "比较范围已变化，请刷新页面后再提交")
+			return
+		}
+		switch req.Action {
+		case contract.Cancel:
+			if !cfg.Submission.Cancel(reviewflow.ReasonUser, "用户取消了审阅") {
+				writeError(w, 409, "本次审阅已结束")
+				return
+			}
+			writeJSON(w, 200, contract.SubmissionResponse{Status: contract.Cancelled})
+			flush(w)
+		case contract.Submit:
+			sub, err := reviewflow.FromRequest(req)
+			if err != nil {
+				writeError(w, 400, err.Error())
+				return
+			}
+			if !cfg.Submission.Submit(sub) {
+				writeError(w, 409, "本次审阅已结束")
+				return
+			}
+			writeJSON(w, 200, contract.SubmissionResponse{Status: contract.Submitted})
+			flush(w)
+		default:
+			writeError(w, 400, fmt.Sprintf("未知 action %q", req.Action))
+		}
+	})
+	if cfg.Shutdown != nil {
+		mux.HandleFunc("POST /api/shutdown", shutdownHandler(cfg.Shutdown))
+	}
+	if cfg.Update != nil {
+		updateHandler := func(w http.ResponseWriter, r *http.Request) {
+			writeJSON(w, 200, cfg.Update())
+		}
+		mux.HandleFunc("GET /api/update", updateHandler)
+		mux.HandleFunc("GET /api/update.json", updateHandler)
+	}
+	mux.HandleFunc("GET /api/events", func(w http.ResponseWriter, r *http.Request) {
+		serveEvents(w, r, cfg)
+	})
 	mux.Handle("/", spaHandler(dist))
 	return gzipMiddleware(mux), nil
+}
+
+// serveEvents 同时服务两件事：审阅模式的页面在线状态，以及本地工作区
+// 变化。SSE 不能被 gzip 包，否则事件会卡在压缩缓冲区里；gzipMiddleware
+// 对这条路径直接放行。
+func serveEvents(w http.ResponseWriter, r *http.Request, cfg Config) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, 500, "当前连接不支持流式响应")
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	w.WriteHeader(200)
+	_, _ = io.WriteString(w, "retry: 1000\n\n")
+	flusher.Flush()
+
+	var submissionDone <-chan struct{}
+	if cfg.Submission != nil {
+		cfg.Submission.ClientConnected()
+		defer cfg.Submission.ClientDisconnected()
+		submissionDone = cfg.Submission.Done()
+	}
+	var changes <-chan struct{}
+	if cfg.Watcher != nil {
+		var unsubscribe func()
+		changes, unsubscribe = cfg.Watcher.Subscribe()
+		defer unsubscribe()
+	}
+	// net/http only notices a dead SSE client on the next write. CloseNotify
+	// fires on the socket close, so a closed tab cancels promptly.
+	var closed <-chan bool
+	if notifier, ok := w.(http.CloseNotifier); ok {
+		closed = notifier.CloseNotify()
+	}
+	// 审阅模式用短心跳维持页面在线；普通模式只保活连接。
+	interval := 15 * time.Second
+	if cfg.Submission != nil {
+		interval = 2 * time.Second
+	}
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-closed:
+			return
+		case <-submissionDone:
+			return
+		case <-cfg.Shutdown.Done():
+			return
+		case <-ticker.C:
+			if _, err := io.WriteString(w, ": ping\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-changes:
+			if _, err := io.WriteString(w, "event: repo-changed\ndata: {\"type\":\"repo-changed\"}\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		}
+	}
 }
 
 // 12 MB 的 payload 会拖慢局域网首屏；JSON 与静态文本用 gzip 传输。
@@ -114,9 +264,22 @@ func (g *gzipResponseWriter) Write(data []byte) (int, error) {
 	return g.writer.Write(data)
 }
 
+// Flush 让一次性响应（submission、shutdown）在服务关闭前写完。
+func (g *gzipResponseWriter) Flush() {
+	if !g.wrote {
+		g.WriteHeader(http.StatusOK)
+	}
+	if !g.plain {
+		_ = g.writer.Flush()
+	}
+	if flusher, ok := g.ResponseWriter.(http.Flusher); ok {
+		flusher.Flush()
+	}
+}
+
 func gzipMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodHead || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		if r.Method == http.MethodHead || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") || r.URL.Path == "/api/events" {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -146,12 +309,22 @@ func Listen(cfg Config) error {
 	if err != nil {
 		return err
 	}
-	return listen(cfg.Host, cfg.Port, cfg.OpenBrowser, handler, "review 工作台")
+	// 服务返回后不再有页面订阅；显式结束轮询协程。
+	if cfg.Watcher != nil {
+		defer cfg.Watcher.Stop()
+	}
+	return listenServe(cfg.Host, cfg.Port, cfg.OpenBrowser, handler, "review 工作台", cfg.Out, cfg.Log, cfg.Ready, cfg.Stop, cfg.Shutdown)
 }
 
 // listen shares socket, URL and browser handling between one-diff and
 // multi-PR modes.
-func listen(host string, port int, open bool, handler http.Handler, title string) error {
+func listen(host string, port int, open bool, handler http.Handler, title string, shutdown *Shutdown) error {
+	return listenServe(host, port, open, handler, title, nil, nil, nil, nil, shutdown)
+}
+
+func listenServe(host string, port int, open bool, handler http.Handler, title string, out, logOut io.Writer, ready func([]string, int), stop <-chan struct{}, shutdown *Shutdown) error {
+	// 解析已完成，服务进入空闲等待；看门狗不应把「没有请求」当成卡住。
+	diag.Idle("serve")
 	if host == "" {
 		host = "0.0.0.0"
 	}
@@ -160,15 +333,56 @@ func listen(host string, port int, open bool, handler http.Handler, title string
 		return fmt.Errorf("监听失败: %w", err)
 	}
 	actual := ln.Addr().(*net.TCPAddr).Port
-	fmt.Println(title + ":")
-	for _, url := range accessURLs(host, actual) {
-		fmt.Println("  " + url)
+	urls := accessURLs(host, actual)
+	if out == nil {
+		out = os.Stdout
 	}
-	fmt.Println("端口:", actual)
+	fmt.Fprintln(out, title+":")
+	for _, url := range urls {
+		fmt.Fprintln(out, "  "+url)
+	}
+	fmt.Fprintln(out, "端口:", actual)
+	if logOut == nil {
+		logOut = out
+	}
+	server := &http.Server{Handler: logRequests(handler, logOut)}
+	served := make(chan error, 1)
+	go func() { served <- server.Serve(ln) }()
+	if ready != nil {
+		ready(urls, actual)
+	}
 	if open {
-		go openBrowser(accessURLs(host, actual)[0])
+		go openBrowser(urls[0])
 	}
-	return http.Serve(ln, logRequests(handler))
+	// 主动关闭时先停止接收新连接，再等处理中的请求结束。超时后强制
+	// Close，保证命令一定能返回，不会被长连接拖住。
+	drain := func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := server.Shutdown(ctx); err != nil {
+			_ = server.Close()
+		}
+		return normalizeServeError(<-served)
+	}
+	select {
+	case err := <-served:
+		return normalizeServeError(err)
+	case <-stop:
+		err := drain()
+		fmt.Fprintln(out, "· 服务已关闭")
+		return err
+	case <-shutdown.Done():
+		err := drain()
+		fmt.Fprintln(out, "· 服务已关闭")
+		return err
+	}
+}
+
+func normalizeServeError(err error) error {
+	if errors.Is(err, http.ErrServerClosed) {
+		return nil
+	}
+	return err
 }
 
 func accessURLs(host string, port int) []string {
@@ -206,19 +420,35 @@ func localIPv4() []string {
 	return out
 }
 
-// openBrowser 打开默认浏览器。只在本地有图形会话时调用。
+// openBrowser 打开默认浏览器。
+//
+// Windows 上没有 DISPLAY，之前的实现直接 return，用户看不到页面，
+// 很容易以为「解析卡住」。这里按 GOOS 选择系统启动器。
 func openBrowser(url string) {
-	if os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
+	name, args, ok := browserCommand(runtime.GOOS, url)
+	if !ok {
+		diag.Debugf("没有可用的浏览器启动器 os=%s", runtime.GOOS)
 		return
 	}
-	for _, name := range []string{"xdg-open", "open"} {
-		if _, err := exec.LookPath(name); err != nil {
-			continue
-		}
-		cmd := exec.Command(name, url)
-		cmd.Stdout, cmd.Stderr = nil, nil
-		_ = cmd.Start()
+	cmd := exec.Command(name, args...)
+	cmd.Stdout, cmd.Stderr = nil, nil
+	if err := cmd.Start(); err != nil {
+		diag.Warnf("启动浏览器失败 os=%s name=%s err=%v", runtime.GOOS, name, err)
 		return
+	}
+	go func() { _ = cmd.Wait() }()
+	diag.Debugf("已请求打开浏览器 os=%s name=%s url=%s", runtime.GOOS, name, url)
+}
+
+// browserCommand 把平台映射成启动器。纯函数，便于测试。
+func browserCommand(goos, url string) (string, []string, bool) {
+	switch goos {
+	case "windows":
+		return "rundll32.exe", []string{"url.dll,FileProtocolHandler", url}, true
+	case "darwin":
+		return "open", []string{url}, true
+	default:
+		return "xdg-open", []string{url}, true
 	}
 }
 
@@ -264,12 +494,15 @@ func serveIndex(w http.ResponseWriter, r *http.Request, dist fs.FS) {
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	_, _ = w.Write(raw)
 }
-func logRequests(next http.Handler) http.Handler {
+func logRequests(next http.Handler, out io.Writer) http.Handler {
+	if out == nil {
+		out = os.Stdout
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		next.ServeHTTP(w, r)
 		if strings.HasPrefix(r.URL.Path, "/api/") {
-			fmt.Printf("  %s %s %s\n", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
+			fmt.Fprintf(out, "  %s %s %s\n", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
 		}
 	})
 }
@@ -281,4 +514,10 @@ func writeJSON(w http.ResponseWriter, status int, v any) {
 }
 func writeError(w http.ResponseWriter, status int, message string) {
 	writeJSON(w, status, map[string]string{"error": message})
+}
+
+func flush(w http.ResponseWriter) {
+	if flusher, ok := w.(http.Flusher); ok {
+		flusher.Flush()
+	}
 }

@@ -186,3 +186,264 @@ func TestRenamesDetectsMovedAndEditedFile(t *testing.T) {
 		t.Fatalf("renames = %v", renames)
 	}
 }
+
+// 页面轮询用指纹：任何编辑、暂存或提交都必须改变它。
+func TestWorktreeFingerprintTracksLocalChanges(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fingerprint := func() string {
+		t.Helper()
+		fp, err := repo.WorktreeFingerprint()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return fp
+	}
+	clean := fingerprint()
+
+	// 同一路径再次保存：size 不变，只有 mtime 变。
+	write(t, dir, "pkg/a.go", "v2\n")
+	edited := fingerprint()
+	if edited == clean {
+		t.Fatal("edit did not change the fingerprint")
+	}
+
+	run(t, dir, "add", "pkg/a.go")
+	staged := fingerprint()
+	if staged == edited || staged == clean {
+		t.Fatalf("staging did not change the fingerprint: clean=%s edited=%s staged=%s", clean, edited, staged)
+	}
+
+	run(t, dir, "commit", "-qm", "v2")
+	committed := fingerprint()
+	if committed == staged || committed == clean {
+		t.Fatalf("commit did not change the fingerprint: clean=%s staged=%s committed=%s", clean, staged, committed)
+	}
+
+	write(t, dir, "pkg/new.go", "package a\n")
+	untracked := fingerprint()
+	if untracked == committed {
+		t.Fatal("untracked file did not change the fingerprint")
+	}
+}
+
+// 子目录比较只关心子树；兄弟目录的编辑不应触发刷新。
+func TestWorktreeFingerprintIgnoresOutsideSubdir(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "other/b.go", "b1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "other/b.go", "b2 changed\n")
+	after, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatal("edit outside the subdir changed the fingerprint")
+	}
+}
+
+// -z 状态解析：重命名取新路径，状态码保留在指纹里。
+func TestStatusFilesUsesNewPathForRename(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/old.go", "package a\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	run(t, dir, "mv", "pkg/old.go", "pkg/new.go")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := repo.StatusFiles()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || files[0] != "new.go" {
+		t.Fatalf("status files = %v", files)
+	}
+}
+
+// 未提交改动保留状态码与重命名旧路径，供增量 payload 只读这些文件。
+func TestWorktreeChangesReportsStatusAndOldPath(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "pkg/gone.go", "bye\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	write(t, dir, "pkg/a.go", "v2\n")
+	write(t, dir, "pkg/new.go", "package a\n")
+	if err := os.Remove(filepath.Join(dir, "pkg/gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	run(t, dir, "mv", "pkg/a.go", "pkg/renamed.go")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changes, err := repo.WorktreeChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	byPath := map[string]WorktreeChange{}
+	for _, change := range changes {
+		byPath[change.Path] = change
+	}
+	if change := byPath["renamed.go"]; change.Code[0] != 'R' || change.OldPath != "a.go" {
+		t.Fatalf("rename change = %+v (all %+v)", change, changes)
+	}
+	if change := byPath["gone.go"]; change.Code != " D" {
+		t.Fatalf("delete change = %+v", change)
+	}
+	if change := byPath["new.go"]; change.Code != "??" {
+		t.Fatalf("untracked change = %+v", change)
+	}
+}
+
+// 忽略目录里的新增既不进改动列表，也不改变轮询指纹。
+func TestWorktreeChangesSkipsIgnoredDirs(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(t, dir, "pkg/node_modules/x.js", "x\n")
+	write(t, dir, "pkg/build/out.go", "package out\n")
+	changes, err := repo.WorktreeChanges()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changes) != 0 {
+		t.Fatalf("ignored changes = %+v", changes)
+	}
+	after, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if after != before {
+		t.Fatal("ignored files changed the fingerprint")
+	}
+}
+
+// 前后两侧的读取要跳过二进制与超限文件，避免把整块内容塞进 payload。
+func TestReadWorktreeAndRefText(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, ok := repo.ReadRefText("HEAD", "a.go", 1024); !ok || got != "v1\n" {
+		t.Fatalf("HEAD a.go = %q ok=%v", got, ok)
+	}
+	if got, ok := repo.ReadWorktreeText("a.go", 1024); !ok || got != "v2\n" {
+		t.Fatalf("worktree a.go = %q ok=%v", got, ok)
+	}
+	write(t, dir, "pkg/bin.dat", "a\x00b")
+	if _, ok := repo.ReadWorktreeText("bin.dat", 1024); ok {
+		t.Fatal("binary file was read as text")
+	}
+	if _, ok := repo.ReadRefText("HEAD", "bin.dat", 1024); ok {
+		t.Fatal("missing ref file was read")
+	}
+}
+
+// 一次状态读取同时给出 HEAD、指纹与改动列表，刷新路径不再重复 git status。
+func TestWorktreeStateSharesOneStatusRead(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+	write(t, dir, "pkg/new.go", "package a\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	state, err := repo.WorktreeState()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.HEAD == "" || state.Fingerprint == "" {
+		t.Fatalf("state = %+v", state)
+	}
+	if len(state.Changes) != 2 || state.Changes[0].Path != "a.go" || state.Changes[1].Path != "new.go" {
+		t.Fatalf("changes = %+v", state.Changes)
+	}
+	fingerprint, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fingerprint != state.Fingerprint {
+		t.Fatalf("fingerprint = %s, state = %s", fingerprint, state.Fingerprint)
+	}
+}
+
+// 多个 before 文件只启动一个 git 进程；缺失、二进制与超限文件跳过。
+func TestReadRefTextsBatches(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, "pkg/b.go", "package b\n")
+	write(t, dir, "pkg/bin.dat", "a\x00b")
+	write(t, dir, "pkg/big.txt", "01234567890123456789")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "init")
+	write(t, dir, "pkg/a.go", "v2\n")
+
+	repo, err := Open(dir, "pkg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	texts := repo.ReadRefTexts("HEAD", []string{"a.go", "b.go", "missing.go", "bin.dat", "big.txt"}, 12)
+	if texts["a.go"] != "v1\n" || texts["b.go"] != "package b\n" {
+		t.Fatalf("texts = %+v", texts)
+	}
+	for _, name := range []string{"missing.go", "bin.dat", "big.txt"} {
+		if _, ok := texts[name]; ok {
+			t.Fatalf("%s should be skipped: %+v", name, texts)
+		}
+	}
+	if got, ok := repo.ReadRefText("HEAD", "a.go", 1024); !ok || got != "v1\n" {
+		t.Fatalf("single read = %q ok=%v", got, ok)
+	}
+}

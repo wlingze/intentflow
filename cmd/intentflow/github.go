@@ -40,6 +40,7 @@ func runGithubOpen(args []string) error {
 	port := fs.Int("port", 0, "HTTP 端口；0 自动分配")
 	dist := fs.String("dist", "", "覆盖内嵌前端")
 	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
+	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -94,6 +95,7 @@ func runGithubOpen(args []string) error {
 		Payload:     func() contract.Payload { return payload },
 		Revisions:   func() (contract.RevisionList, error) { return revisions, nil },
 		OpenBrowser: !*noOpen && isTerminal(os.Stdout),
+		Update:      newUpdateChecker().Status,
 	})
 }
 

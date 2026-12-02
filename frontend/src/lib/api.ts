@@ -1,4 +1,4 @@
-import type { Payload, ReviewSession, RevisionList } from '../types';
+import type { Payload, ReviewSession, ReviewSubmission, RevisionList, UpdateStatus } from '../types';
 
 export type ReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES';
 
@@ -34,4 +34,28 @@ export async function fetchRevisions(): Promise<RevisionList> {
   return jsonResponse<RevisionList>(await fetch(apiPath('revisions.json'), { cache: 'no-store' }));
 }
 
+/** 启动更新检查的结果；静态导出没有该接口，调用方按失败静默处理。 */
+export async function fetchUpdateStatus(): Promise<UpdateStatus> {
+  return jsonResponse<UpdateStatus>(await fetch(apiPath('update.json'), { cache: 'no-store' }));
+}
+
+// 服务端先写完 200 再关闭监听；网络在响应后断开属于成功路径。
+export async function shutdownServer(): Promise<void> {
+  await jsonResponse<{ status: string }>(await fetch(apiPath('shutdown'), {
+    method: 'POST',
+    cache: 'no-store',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+  }));
+}
+
 export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions };
+
+export async function submitReview(request: ReviewSubmission): Promise<{ status: string }> {
+  return jsonResponse<{ status: string }>(await fetch(apiPath('submission'), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(request),
+    signal: AbortSignal.timeout(30000),
+  }));
+}
