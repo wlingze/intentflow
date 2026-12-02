@@ -60,10 +60,7 @@
 .hunkHead { min-height: 26px; padding: 3px 10px; background: var(--blue-soft); color: var(--dim); font: 11px/20px var(--mono); }
 .clean { padding: 12px; color: var(--dim); font: 12px var(--sans); }
 .hunkHead { display: flex; align-items: center; gap: 10px; }
-.hunkCheck { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--faint); font: 10px/1 var(--sans); }
-.hunkCheck input { width: 12px; height: 12px; margin: 0; }
 .hunkDone { color: var(--faint); }
-.hunkDone .hunkCheck { color: var(--green); }
 .pasteError { margin: 4px 0 0; color: var(--red); font-size: 11px; }
 .inlineThread { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }
 .inlineComment { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }

@@ -37,4 +37,12 @@ describe.each(['split', 'unified'] as const)('diff 首帧 (%s)', (layout) => {
     expect(html.includes('data-file="first.txt"')).toBe(true);
     expect(html.includes('>second line 80<')).toBe(false);
   });
+
+  it('保留改动块标题，每个文件只在卡头显示已查看勾选', () => {
+    const html = renderStage(layout);
+    expect(html.includes('data-hunk-head')).toBe(true);
+    const headers = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/g) ?? [];
+    expect(headers.filter((head) => head.includes('type="checkbox"') && head.includes('已查看'))).toHaveLength(files.length);
+    expect(html.match(/type="checkbox"/g)).toHaveLength(files.length);
+  });
 });

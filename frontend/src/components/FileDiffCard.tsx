@@ -274,7 +274,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   const pathComments = useMemo(() => comments.filter((entry) => entry.quote?.file === file.path), [comments, file.path]);
   const pathReviewed = useMemo(() => reviewedHunks.filter((key) => key.startsWith(`${file.path}@`)), [reviewedHunks, file.path]);
   const onViewed = () => dispatch({ type: 'viewed/toggle', entry: `${file.path}#${digest}` });
-  const onHunkToggle = (key: string) => dispatch({ type: 'hunk/toggle', key });
   const onHunkReplace = (keys: string[]) => dispatch({ type: 'hunk/replace', file: file.path, keys });
   const onWord = (next: string) => dispatch({ type: 'code/word', word: next === word ? '' : next });
   const sections = useMemo(() => (showBody ? diffSections(rows, hunks, expanded) : []), [rows, hunks, expanded, showBody]);
@@ -608,17 +607,6 @@ export const FileDiffCard = memo(function FileDiffCard({
           const done = viewed || reviewedSet.has(fullKey);
           return <div key={index} data-virtual-row={index} data-hunk-head className={cx(styles.hunkHead, done && styles.hunkDone)}>
             <span>{item.text}</span>
-            <label className={styles.hunkCheck} title="标记这段改动已查看；全部标记后文件自动折叠">
-              <input type="checkbox" checked={done} aria-label={`已查看 ${item.text}`} onChange={() => {
-                if (viewed) {
-                  onViewed();
-                  onHunkReplace(hunkKeys.filter((entry) => entry !== fullKey));
-                } else {
-                  onHunkToggle(fullKey);
-                }
-              }} />
-              <span>已查看</span>
-            </label>
           </div>;
         }
         const lines = itemLines(item);
