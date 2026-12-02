@@ -125,7 +125,7 @@ func (c *Checker) Run(ctx context.Context) {
 	}
 	checkCtx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	rel, err := c.releases.Release(checkCtx, "")
+	rel, err := c.releases.Lookup(checkCtx, "")
 	now := c.now()
 	if err != nil {
 		// 失败也记录时间：6 小时内不再重试，避免每次启动都打扰 GitHub。

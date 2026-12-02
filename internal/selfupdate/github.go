@@ -12,14 +12,10 @@ import (
 	"unicode"
 )
 
-// HTTPClient 是 *http.Client 里本包用到的部分，测试可以替换。
-type HTTPClient interface {
-	Do(*http.Request) (*http.Response, error)
-}
-
-// Releases 抽象 releases API。tag 为空表示查最新发布。
+// Releases separates public version discovery from installation metadata.
 type Releases interface {
-	Release(ctx context.Context, tag string) (Release, error)
+	Lookup(ctx context.Context, tag string) (Release, error)  // empty tag means latest
+	Release(ctx context.Context, tag string) (Release, error) // assets for this exact tag
 }
 
 // Asset 是 release 里的一个可下载文件。
@@ -45,10 +41,11 @@ func (r Release) Asset(name string) (Asset, bool) {
 	return Asset{}, false
 }
 
-// GitHub 通过 REST API 读取 release。
+// GitHub reads public release pages and uses REST only for installation metadata.
 // Token 只发给 API；资产下载走公开地址，不带凭据。
 type GitHub struct {
-	HTTP      HTTPClient
+	HTTP      *http.Client
+	Web       string // 默认 https://github.com
 	API       string // 默认 https://api.github.com
 	Repo      string // owner/name
 	Token     string
@@ -69,10 +66,10 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	if base == "" {
 		base = "https://api.github.com"
 	}
-	endpoint := base + "/repos/" + g.Repo + "/releases/latest"
-	if tag != "" {
-		endpoint = base + "/repos/" + g.Repo + "/releases/tags/" + url.PathEscape(tag)
+	if tag == "" {
+		return Release{}, fmt.Errorf("查询发布资产需要指定 tag")
 	}
+	endpoint := base + "/repos/" + g.Repo + "/releases/tags/" + url.PathEscape(tag)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
@@ -104,13 +101,13 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	if err := json.Unmarshal(body, &rel); err != nil {
 		return Release{}, fmt.Errorf("解析 GitHub API 响应失败：%w", err)
 	}
-	if rel.Tag == "" {
-		return Release{}, fmt.Errorf("GitHub API 没有返回 tag_name")
+	if rel.Tag != tag {
+		return Release{}, fmt.Errorf("GitHub API 返回的 tag %q 与请求的 %q 不符", rel.Tag, tag)
 	}
 	return rel, nil
 }
 
-func (g *GitHub) httpClient() HTTPClient {
+func (g *GitHub) httpClient() *http.Client {
 	if g.HTTP != nil {
 		return g.HTTP
 	}
@@ -146,7 +143,7 @@ func apiError(resp *http.Response, repo, tag string) error {
 
 // defaultHTTPClient 走环境变量里的 HTTPS 代理，并给大资产留足时间。
 // http.ProxyFromEnvironment 会读取 HTTPS_PROXY / HTTP_PROXY / NO_PROXY。
-func defaultHTTPClient() HTTPClient {
+func defaultHTTPClient() *http.Client {
 	transport := http.DefaultTransport.(*http.Transport).Clone()
 	transport.Proxy = http.ProxyFromEnvironment
 	return &http.Client{Timeout: 15 * time.Minute, Transport: transport}
@@ -159,6 +156,9 @@ func validateRepo(repo string) error {
 		return fmt.Errorf("仓库 %q 需要 owner/name 形式", repo)
 	}
 	for _, part := range parts {
+		if part == "." || part == ".." {
+			return fmt.Errorf("仓库 %q 需要 owner/name 形式", repo)
+		}
 		for _, r := range part {
 			if r == '-' || r == '_' || r == '.' || unicode.IsLetter(r) || unicode.IsDigit(r) {
 				continue

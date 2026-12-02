@@ -5,7 +5,6 @@ import (
 	"context"
 	"errors"
 	"io"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -14,16 +13,12 @@ import (
 
 type stubReleases struct{ tag string }
 
-func (s stubReleases) Release(context.Context, string) (selfupdate.Release, error) {
-	return selfupdate.Release{Tag: s.tag, Assets: []selfupdate.Asset{{Name: stubAssetName(s.tag), URL: "http://example.invalid/asset"}}}, nil
+func (s stubReleases) Lookup(context.Context, string) (selfupdate.Release, error) {
+	return selfupdate.Release{Tag: s.tag}, nil
 }
 
-func stubAssetName(tag string) string {
-	ext := ".tar.gz"
-	if runtime.GOOS == "windows" {
-		ext = ".zip"
-	}
-	return "intentflow_" + strings.TrimPrefix(tag, "v") + "_" + runtime.GOOS + "_" + runtime.GOARCH + ext
+func (s stubReleases) Release(context.Context, string) (selfupdate.Release, error) {
+	panic("--check requested installation metadata")
 }
 
 func withUpdater(t *testing.T, u *selfupdate.Updater) {

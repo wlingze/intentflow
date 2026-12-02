@@ -52,7 +52,7 @@ type Updater struct {
 	GOARCH    string
 	Exe       string // 被替换的文件；留空取 os.Executable()
 	Out       io.Writer
-	HTTP      HTTPClient
+	HTTP      *http.Client
 	Releases  Releases
 }
 
@@ -120,9 +120,14 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 		}
 		tag = t
 	}
-	rel, err := u.Releases.Release(ctx, tag)
-	if err != nil {
-		return Result{}, err
+	// An explicit install already has its tag; its asset response verifies it.
+	rel := Release{Tag: tag}
+	if tag == "" || u.Check {
+		var err error
+		rel, err = u.Releases.Lookup(ctx, tag)
+		if err != nil {
+			return Result{}, err
+		}
 	}
 	res := Result{Current: u.Current, Latest: rel.Tag}
 
@@ -132,7 +137,7 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 
 	if u.Check {
 		if res.Available {
-			if _, err := u.platformAsset(rel); err != nil {
+			if _, err := assetName(rel.Tag, u.GOOS, u.GOARCH); err != nil {
 				return res, err
 			}
 		}
@@ -156,6 +161,10 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 		}
 	}
 
+	rel, err := u.Releases.Release(ctx, rel.Tag)
+	if err != nil {
+		return res, err
+	}
 	asset, err := u.platformAsset(rel)
 	if err != nil {
 		return res, err
