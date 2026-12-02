@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type PointerEvent, type RefObject } from 'react';
+import { useEffect, useRef, type PointerEvent, type RefObject } from 'react';
 import type { Side } from '../types';
 import styles from './FileDiffCard.module.css';
 
@@ -6,7 +6,7 @@ import styles from './FileDiffCard.module.css';
 export function DiffHorizontalScroll({ root, split, refresh }: { root: RefObject<HTMLElement | null>; split: boolean; refresh: string }) {
   const offsets = useRef({ before: 0, after: 0 });
   const drag = useRef<{ x: number; offset: number; rail: HTMLElement } | null>(null);
-  useLayoutEffect(() => {
+  useEffect(() => {
     const element = root.current;
     if (!element) return;
     const paint = (side: Side) => {
@@ -24,9 +24,12 @@ export function DiffHorizontalScroll({ root, split, refresh }: { root: RefObject
       const rail = element.querySelector<HTMLElement>(`[data-diff-rail="${side}"]`);
       if (rail && Math.abs(rail.scrollLeft - offset) > 0.5) rail.scrollLeft = offset;
       offsets.current[side] = offset;
-      element.querySelectorAll<HTMLElement>(`[data-scroll-side="${side}"]`).forEach((cell) => {
-        if (Math.abs(cell.scrollLeft - offset) > 0.5) cell.scrollLeft = offset;
-      });
+      // 初始偏移为 0 时所有单元格都是 0，不必逐个查询/赋值。
+      if (offset !== 0) {
+        element.querySelectorAll<HTMLElement>(`[data-scroll-side="${side}"]`).forEach((cell) => {
+          if (Math.abs(cell.scrollLeft - offset) > 0.5) cell.scrollLeft = offset;
+        });
+      }
       paint(side);
     };
     const onScroll = (event: Event) => {
@@ -41,10 +44,14 @@ export function DiffHorizontalScroll({ root, split, refresh }: { root: RefObject
         sync(side, x);
       }
     });
-    for (const side of ['before', 'after'] as const) sync(side, offsets.current[side]);
+    // 放到绘制后再同步，避免 63 张卡片在首屏 commit 阶段各自强制布局。
+    let frame = requestAnimationFrame(() => {
+      frame = 0;
+      for (const side of ['before', 'after'] as const) sync(side, offsets.current[side]);
+    });
     resize.observe(element);
     element.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    return () => { resize.disconnect(); element.removeEventListener('scroll', onScroll, true); };
+    return () => { if (frame) cancelAnimationFrame(frame); resize.disconnect(); element.removeEventListener('scroll', onScroll, true); };
   }, [root, split, refresh]);
 
   const start = (event: PointerEvent<HTMLDivElement>) => {

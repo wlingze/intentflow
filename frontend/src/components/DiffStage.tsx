@@ -1,9 +1,10 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
+import { fileDiff } from '../lib/fileDiff';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };
@@ -17,6 +18,46 @@ export function DiffStage() {
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
   const scroller = useRef<HTMLDivElement>(null);
   const visible = useRef<string[]>([]);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewport, setViewport] = useState(800);
+
+  const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
+  // 文件级窗口：只挂视口附近 ±1 屏的卡片，其余用等高占位。
+  const offsets = useMemo(() => {
+    const out = [0];
+    for (const file of files) {
+      const diff = fileDiff(file);
+      out.push(out[out.length - 1] + Math.max(120, diff.rows.length * 22 + diff.hunks.length * 26 + 54));
+    }
+    return out;
+  }, [files]);
+  const totalHeight = offsets[files.length] ?? 0;
+  const lowerBound = (value: number) => {
+    let lo = 0; let hi = files.length;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (offsets[mid + 1] <= value) lo = mid + 1; else hi = mid; }
+    return lo;
+  };
+  const start = Math.max(0, lowerBound(Math.max(0, scrollTop - 700)) - 1);
+  const end = Math.min(files.length, Math.max(start + 2, lowerBound(scrollTop + viewport + 900) + 1));
+  // 文件树跳转的目标必须出现在本窗口，即使估算高度把 scrollTop 放到了它前面。
+  const targetIndex = code.reveal ? files.findIndex((file) => file.path === code.reveal?.file) : -1;
+  const renderStart = targetIndex >= 0 && targetIndex < start ? Math.max(0, targetIndex - 1) : start;
+  const renderEnd = targetIndex >= 0 && targetIndex >= end ? Math.min(files.length, targetIndex + 2) : end;
+  const windowFiles = files.slice(renderStart, renderEnd);
+
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => { frame = 0; setScrollTop(root.scrollTop); setViewport(root.clientHeight || 800); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    const resize = new ResizeObserver(update);
+    resize.observe(root);
+    return () => { if (frame) cancelAnimationFrame(frame); root.removeEventListener('scroll', onScroll); resize.disconnect(); };
+  }, []);
 
   // 一个观察器管全部卡片：屏内文件给文件树用（灰色），近处文件挂载正文。
   // 每张卡片各自建观察器时，上千文件会让回调迟到十几秒。
@@ -58,7 +99,7 @@ export function DiffStage() {
         else near.delete(path);
       }
       schedule();
-    }, { root, rootMargin: '2000px 0px' });
+    }, { root, rootMargin: '600px 0px' });
     for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) {
       onScreenObserver.observe(element);
       nearObserver.observe(element);
@@ -69,17 +110,25 @@ export function DiffStage() {
       if (frame) cancelAnimationFrame(frame);
       visible.current = [];
     };
-  }, [files, dispatch]);
+  }, [files, renderStart, renderEnd, dispatch]);
 
-  // 跳转第一步：不管有没有行号，都先把目标卡片滚进视口。行级定位由卡片
-  // 在挂载后自己完成；卡片不在视口附近时正文不挂载，所以必须由这里先滚。
+  // 跳转第一步：先把目标文件滚进窗口。卡片还没渲染时直接按估算高度设置 scrollTop。
   useEffect(() => {
     if (!code.reveal) return;
+    const index = files.findIndex((file) => file.path === code.reveal?.file);
+    if (index >= 0) {
+      const top = offsets[index] ?? 0;
+      const root = scroller.current;
+      if (root && Math.abs(root.scrollTop - top) > 4) {
+        root.scrollTop = top;
+        setScrollTop(top);
+      }
+    }
     const target = scroller.current?.querySelector<HTMLElement>(`[data-file="${cssEscape(code.reveal.file)}"]`);
     target?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }, [code.reveal, code.revealToken]);
+  }, [code.reveal, code.revealToken, files, offsets]);
 
-  const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
+  useEffect(() => { if (files.length) { try { performance.mark('if:render-done'); } catch { /* 无 Performance API */ } } }, [files.length]);
 
   return (
     <section className={styles.stage} aria-label="代码改动">
@@ -127,7 +176,8 @@ export function DiffStage() {
               <span>确认基线正确，或先修改代码。</span>
             </div>
           )}
-          {files.map((file) => (
+          {renderStart > 0 && <div aria-hidden style={{ height: offsets[renderStart] }} />}
+          {windowFiles.map((file) => (
             <FileDiffCard
               key={file.path}
               file={file}
@@ -139,12 +189,14 @@ export function DiffStage() {
               comments={comments}
               reviewedHunks={reviewedHunks}
               mounted={code.mounted.includes(file.path)}
+              visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
               targetSide={code.reveal?.file === file.path ? code.side : undefined}
               word={code.word}
             />
           ))}
+          {renderEnd < files.length && <div aria-hidden style={{ height: Math.max(0, totalHeight - offsets[renderEnd]) }} />}
           {files.length > 0 && (
             <footer className={styles.tail}>
               已显示 {files.length} 个文件。每段折叠区可上下各展开 5 行。

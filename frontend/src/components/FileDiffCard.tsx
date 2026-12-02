@@ -37,6 +37,8 @@ interface Props {
   targetSide?: Side;
   /** Rows are mounted only for cards near the viewport; the rest keep a spacer. */
   mounted: boolean;
+  /** 横向滚动条只在屏内卡片挂载，避免每张卡各自强制布局。 */
+  visible?: boolean;
   defaultOpen?: boolean;
   revealToken?: number;
   word: string;
@@ -228,6 +230,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   targetLine,
   targetSide = 'after',
   mounted = false,
+  visible = false,
   defaultOpen = true,
   revealToken,
   word,
@@ -264,7 +267,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   // body only paints the rows near the viewport, so every card keeps its real
   // height. Collapsing a body on scroll would move everything below it.
   const showBody = open && mounted;
-  const diff = fileDiff(file);
+  const diff = useMemo(() => fileDiff(file), [file]);
   const rows = diff.rows;
   const hunks = diff.hunks;
 
@@ -274,14 +277,16 @@ export const FileDiffCard = memo(function FileDiffCard({
   const onHunkToggle = (key: string) => dispatch({ type: 'hunk/toggle', key });
   const onHunkReplace = (keys: string[]) => dispatch({ type: 'hunk/replace', file: file.path, keys });
   const onWord = (next: string) => dispatch({ type: 'code/word', word: next === word ? '' : next });
-  const sections = useMemo(() => diffSections(rows, hunks, expanded), [rows, hunks, expanded]);
+  const sections = useMemo(() => (showBody ? diffSections(rows, hunks, expanded) : []), [rows, hunks, expanded, showBody]);
   // 行内改动：同一对增删行里真实变化的词，与 GitHub 一致。只在卡片真正
   // 挂载时计算，首屏不为一千多个文件付这笔钱。
-  const marks = useMemo(() => (showBody ? inlineMarks(splitPairs(rows)) : NO_MARKS), [rows, showBody]);
+  // 大文件先不跑全量词级 diff 和整份文件着色；这两步会在挂载瞬间产生长任务。
+  const heavy = rows.length > 400;
+  const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(rows)) : NO_MARKS), [rows, showBody, heavy]);
   // 整份文件解析一次，diff 行和展开后的全文都按同一份 token 状态着色。
-  const painters = useMemo(() => showBody
+  const painters = useMemo(() => showBody && !heavy
     ? { before: linePainter(file.before ?? '', file.language), after: linePainter(file.after ?? '', file.language) }
-    : null, [showBody, file]);
+    : null, [showBody, heavy, file]);
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const section of sections) {
@@ -307,10 +312,16 @@ export const FileDiffCard = memo(function FileDiffCard({
   const identity = useMemo(() => ({ items, wrap }), [items, wrap]);
   // Exact height of the whole body: non-wrapped rows have fixed heights, so
   // the spacer matches the real body pixel for pixel.
-  const totalHeight = useMemo(() => items.reduce((sum, item) => {
-    const lines = itemLines(item);
-    return sum + estimateItem(item, wrap, 900, lines.after?.text ?? lines.before?.text ?? '');
-  }, 0), [items, wrap]);
+  const totalHeight = useMemo(() => {
+    if (!showBody) {
+      // 未挂载正文也要占位，否则滚动条只到已挂载的几张卡。
+      return Math.max(80, rows.length * 22 + hunks.length * 26 + 16);
+    }
+    return items.reduce((sum, item) => {
+      const lines = itemLines(item);
+      return sum + estimateItem(item, wrap, 900, lines.after?.text ?? lines.before?.text ?? '');
+    }, 0);
+  }, [items, wrap, showBody, rows.length, hunks.length]);
   const estimateAt = useMemo(() => (index: number) => {
     const item = items[index];
     const lines = itemLines(item);
@@ -636,6 +647,6 @@ export const FileDiffCard = memo(function FileDiffCard({
       })}
       <div aria-hidden style={{ height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) }} />
     </div>}
-    {open && !wrap && items.length > 0 && <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />}
+    {open && !wrap && items.length > 0 && visible && <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />}
   </section>;
 });
