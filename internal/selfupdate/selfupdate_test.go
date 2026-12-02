@@ -39,6 +39,12 @@ func newTestRelease(t *testing.T, tag string, archives map[string][]byte) *testR
 	t.Helper()
 	tr := &testRelease{tag: tag, archives: archives}
 	mux := http.NewServeMux()
+	mux.HandleFunc("/acme/intentflow/releases/latest", func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "" {
+			t.Error("token sent on public lookup")
+		}
+		http.Redirect(w, r, "/acme/intentflow/releases/tag/"+tag, http.StatusFound)
+	})
 	mux.HandleFunc("/repos/acme/intentflow/releases/", tr.handleRelease)
 	mux.HandleFunc("/dl/", tr.handleDownload)
 	tr.srv = httptest.NewServer(mux)
@@ -123,7 +129,7 @@ func (tr *testRelease) updater(t *testing.T, exe string) *Updater {
 		Exe:      exe,
 		Out:      io.Discard,
 		HTTP:     client,
-		Releases: &GitHub{HTTP: client, API: tr.srv.URL, Repo: "acme/intentflow"},
+		Releases: &GitHub{HTTP: client, API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow"},
 	}
 }
 
@@ -252,8 +258,8 @@ func TestAlreadyLatestDoesNothing(t *testing.T) {
 	if res.Updated || res.Available {
 		t.Fatalf("result = %+v", res)
 	}
-	if _, _, _, downloads := tr.stats(); downloads != 0 {
-		t.Fatalf("downloaded %d files for an up-to-date install", downloads)
+	if paths, _, _, downloads := tr.stats(); downloads != 0 || len(paths) != 0 {
+		t.Fatalf("up-to-date install requested API %v, downloads %d", paths, downloads)
 	}
 	if got := readExe(t, exe); got != "old-binary" {
 		t.Fatalf("binary changed to %q", got)
@@ -325,8 +331,8 @@ func TestCheckOnlyDoesNotDownload(t *testing.T) {
 	if !res.Available || res.Updated {
 		t.Fatalf("result = %+v", res)
 	}
-	if _, _, _, downloads := tr.stats(); downloads != 0 {
-		t.Fatalf("--check downloaded %d files", downloads)
+	if paths, _, _, downloads := tr.stats(); downloads != 0 || len(paths) != 0 {
+		t.Fatalf("--check requested API %v, downloads %d", paths, downloads)
 	}
 	if got := readExe(t, exe); got != "old-binary" {
 		t.Fatalf("--check changed the binary to %q", got)
@@ -514,7 +520,7 @@ func TestTokenGoesToAPIOnly(t *testing.T) {
 	var out bytes.Buffer
 	u := tr.updater(t, exe)
 	u.Token = "s3cr3t"
-	u.Releases = &GitHub{HTTP: tr.srv.Client(), API: tr.srv.URL, Repo: "acme/intentflow", Token: "s3cr3t"}
+	u.Releases = &GitHub{HTTP: tr.srv.Client(), API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow", Token: "s3cr3t"}
 	u.Out = &out
 
 	if _, err := u.Run(context.Background()); err != nil {
@@ -535,10 +541,7 @@ func TestTokenGoesToAPIOnly(t *testing.T) {
 }
 
 func TestDefaultClientKeepsProxySupport(t *testing.T) {
-	client, ok := defaultHTTPClient().(*http.Client)
-	if !ok {
-		t.Fatal("defaultHTTPClient is not an *http.Client")
-	}
+	client := defaultHTTPClient()
 	transport, ok := client.Transport.(*http.Transport)
 	if !ok {
 		t.Fatalf("transport = %T", client.Transport)

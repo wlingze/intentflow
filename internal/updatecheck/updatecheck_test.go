@@ -20,7 +20,11 @@ type fakeReleases struct {
 	block   time.Duration
 }
 
-func (f *fakeReleases) Release(ctx context.Context, _ string) (selfupdate.Release, error) {
+func (f *fakeReleases) Release(context.Context, string) (selfupdate.Release, error) {
+	panic("banner requested installation metadata")
+}
+
+func (f *fakeReleases) Lookup(ctx context.Context, _ string) (selfupdate.Release, error) {
 	f.mu.Lock()
 	f.calls++
 	f.mu.Unlock()
