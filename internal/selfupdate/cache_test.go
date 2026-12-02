@@ -3,9 +3,11 @@ package selfupdate
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -58,6 +60,12 @@ func TestLatestCacheTTLAndRateLimit(t *testing.T) {
 			now = start.Add(6 * time.Hour)
 			if i := check(true); calls != 2 || i.Warning == nil || !i.CheckedAt.Equal(start) {
 				t.Fatalf("expired: %+v calls=%d", i, calls)
+			}
+			if b, err := os.ReadFile(cache.Path); err == nil {
+				var saved versionEntry
+				if json.Unmarshal(b, &saved) != nil || saved.Limit == nil || !saved.RetryAt.Equal(reset) {
+					t.Fatalf("cached rate limit: %s", b)
+				}
 			}
 			var out bytes.Buffer
 			u := Updater{Repo: repo, Current: "0.9.0", Releases: g, Out: &out, Cache: cache}

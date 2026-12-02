@@ -1,5 +1,5 @@
-// Package updatecheck presents the shared release check to the workbench.
-// Network and disk I/O run in the background; failures are not shown in the UI.
+// Package updatecheck 把共用的版本检查交给工作台。
+// 网络与磁盘读写都在后台执行；失败不显示到界面。
 package updatecheck
 
 import (
@@ -47,7 +47,7 @@ type Checker struct {
 	status   Status
 }
 
-// New only configures the checker. Start does the actual I/O.
+// New 只构造检查器；实际读写在 Start 之后的后台协程里。
 func New(opts Options) *Checker {
 	if opts.Current == "" {
 		opts.Current = version.Version
@@ -89,7 +89,7 @@ func (c *Checker) Run(ctx context.Context) {
 	}
 }
 
-// Status never waits for the release check to finish.
+// Status 从不等待版本检查结束。
 func (c *Checker) Status() Status {
 	c.mu.Lock()
 	defer c.mu.Unlock()

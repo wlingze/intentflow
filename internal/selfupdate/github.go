@@ -3,20 +3,22 @@ package selfupdate
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
 	"unicode"
 )
 
-// Releases separates public version discovery from installation metadata.
+// Releases 把版本发现与安装元数据分开。
 type Releases interface {
-	Lookup(ctx context.Context, tag string) (Release, error)  // empty tag means latest
-	Release(ctx context.Context, tag string) (Release, error) // assets for this exact tag
+	Lookup(ctx context.Context, tag string) (Release, error)  // tag 为空表示查最新发布
+	Release(ctx context.Context, tag string) (Release, error) // 指定 tag 的资产列表
 }
 
 // Asset 是 release 里的一个可下载文件。
@@ -30,10 +32,16 @@ type Release struct {
 	Tag     string  `json:"tag_name"`
 	HTMLURL string  `json:"html_url"`
 	Assets  []Asset `json:"assets"`
+	Warning error   `json:"-"`
+	// 仅在限流且没有缓存清单时设置。下载仍需资产存在并通过校验和验证。
+	downloadBase string
 }
 
 // Asset 按名字找资产。
 func (r Release) Asset(name string) (Asset, bool) {
+	if r.downloadBase != "" {
+		return Asset{Name: name, URL: r.downloadBase + url.PathEscape(name)}, true
+	}
 	for _, a := range r.Assets {
 		if a.Name == name {
 			return a, true
@@ -42,7 +50,7 @@ func (r Release) Asset(name string) (Asset, bool) {
 	return Asset{}, false
 }
 
-// GitHub reads public release pages and uses REST only for installation metadata.
+// GitHub 只用公开 release 页面发现版本，REST 只服务安装元数据。
 // Token 只发给 API；资产下载走公开地址，不带凭据。
 type GitHub struct {
 	HTTP      *http.Client
@@ -51,6 +59,7 @@ type GitHub struct {
 	Repo      string // owner/name
 	Token     string
 	UserAgent string
+	cacheDir  string // 测试用；否则按 Repo 隔离
 }
 
 // NewReleases 返回带环境凭据的 GitHub release 客户端。
@@ -58,7 +67,12 @@ func NewReleases(repo, current string) Releases {
 	return &GitHub{Repo: repo, Token: tokenFromEnv(), UserAgent: "intentflow/" + current}
 }
 
-// Release 实现 Releases。
+type assetMetadata struct {
+	ETag    string  `json:"etag"`
+	Release Release `json:"release"`
+}
+
+// Release 读取一个不变 tag 的安装清单。
 func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	if err := validateRepo(g.Repo); err != nil {
 		return Release{}, err
@@ -67,9 +81,19 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	if base == "" {
 		base = "https://api.github.com"
 	}
-	if tag == "" {
-		return Release{}, fmt.Errorf("查询发布资产需要指定 tag")
+	if err := checkReleaseTag(tag); err != nil {
+		return Release{}, err
 	}
+	dir := g.cacheDir
+	if dir == "" {
+		dir = repoCacheDir(g.Repo)
+	}
+	var path string
+	if dir != "" {
+		path = filepath.Join(dir, "assets", url.PathEscape(tag)+".json")
+	}
+	var cached assetMetadata
+	haveBody := readCache(path, &cached) && cached.Release.Tag == tag
 	endpoint := base + "/repos/" + g.Repo + "/releases/tags/" + url.PathEscape(tag)
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
@@ -78,6 +102,9 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("X-GitHub-Api-Version", "2022-11-28")
+	if haveBody && cached.ETag != "" {
+		req.Header.Set("If-None-Match", cached.ETag)
+	}
 	req.Header.Set("User-Agent", g.userAgent())
 	if g.Token != "" {
 		req.Header.Set("Authorization", "Bearer "+g.Token)
@@ -88,8 +115,23 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 		return Release{}, fmt.Errorf("请求 GitHub API 失败：%w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode == http.StatusNotModified {
+		if !haveBody || cached.ETag == "" {
+			return Release{}, fmt.Errorf("GitHub 返回 HTTP 304，但没有可复用的资产清单")
+		}
+		return cached.Release, nil
+	}
 	if resp.StatusCode != http.StatusOK {
-		return Release{}, apiError(resp, g.Repo, tag)
+		err := apiError(resp, g.Repo, tag)
+		var limit *rateLimitError
+		if !errors.As(err, &limit) {
+			return Release{}, err
+		}
+		if haveBody {
+			cached.Release.Warning = fmt.Errorf("%w；使用缓存的资产清单", err)
+			return cached.Release, nil
+		}
+		return Release{Tag: tag, downloadBase: g.releaseRoot() + "download/" + url.PathEscape(tag) + "/", Warning: fmt.Errorf("%w；从指定 tag 的公开地址下载并校验", err)}, nil
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxAPIBytes+1))
 	if err != nil {
@@ -105,6 +147,7 @@ func (g *GitHub) Release(ctx context.Context, tag string) (Release, error) {
 	if rel.Tag != tag {
 		return Release{}, fmt.Errorf("GitHub API 返回的 tag %q 与请求的 %q 不符", rel.Tag, tag)
 	}
+	writeCache(path, assetMetadata{ETag: resp.Header.Get("ETag"), Release: rel})
 	return rel, nil
 }
 

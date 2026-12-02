@@ -130,7 +130,7 @@ func (tr *testRelease) updater(t *testing.T, exe string) *Updater {
 		Exe:      exe,
 		Out:      io.Discard,
 		HTTP:     client,
-		Releases: &GitHub{HTTP: client, API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow"},
+		Releases: &GitHub{HTTP: client, API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow", cacheDir: t.TempDir()},
 	}
 }
 
@@ -521,7 +521,7 @@ func TestTokenGoesToAPIOnly(t *testing.T) {
 	var out bytes.Buffer
 	u := tr.updater(t, exe)
 	u.Token = "s3cr3t"
-	u.Releases = &GitHub{HTTP: tr.srv.Client(), API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow", Token: "s3cr3t"}
+	u.Releases = &GitHub{HTTP: tr.srv.Client(), API: tr.srv.URL, Web: tr.srv.URL, Repo: "acme/intentflow", Token: "s3cr3t", cacheDir: t.TempDir()}
 	u.Out = &out
 
 	if _, err := u.Run(context.Background()); err != nil {
