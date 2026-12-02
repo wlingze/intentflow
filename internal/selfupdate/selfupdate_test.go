@@ -123,6 +123,7 @@ func (tr *testRelease) updater(t *testing.T, exe string) *Updater {
 	client := tr.srv.Client()
 	return &Updater{
 		Repo:     "acme/intentflow",
+		Cache:    VersionCache{Path: filepath.Join(t.TempDir(), "update-check.json")},
 		Current:  "0.1.0",
 		GOOS:     "linux",
 		GOARCH:   "amd64",

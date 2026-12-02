@@ -54,6 +54,7 @@ type Updater struct {
 	Out       io.Writer
 	HTTP      *http.Client
 	Releases  Releases
+	Cache     VersionCache
 }
 
 // New 返回带默认值的更新器，CLI 直接改字段即可。
@@ -122,7 +123,14 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 	}
 	// An explicit install already has its tag; its asset response verifies it.
 	rel := Release{Tag: tag}
-	if tag == "" || u.Check {
+	var warning error
+	if tag == "" {
+		info, err := u.Cache.Latest(ctx, u.Repo, u.Releases.Lookup, false)
+		if err != nil {
+			return Result{}, err
+		}
+		rel.Tag, warning = info.Latest, info.Warning
+	} else if u.Check {
 		var err error
 		rel, err = u.Releases.Lookup(ctx, tag)
 		if err != nil {
@@ -134,6 +142,11 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 	cur, curErr := parseVersion(u.Current)
 	next, nextErr := parseVersion(rel.Tag)
 	res.Available = nextErr == nil && (curErr != nil || next.Compare(cur) > 0)
+	if warning != nil {
+		// Never replace a binary based only on a stale latest pointer.
+		fmt.Fprintf(u.Out, "%v；使用缓存版本 %s（当前 %s），未安装更新\n", warning, rel.Tag, u.Current)
+		return res, nil
+	}
 
 	if u.Check {
 		if res.Available {

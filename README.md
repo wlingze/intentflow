@@ -99,7 +99,10 @@ intentflow update --repo me/fork   # 从 fork 的 release 升级
 - 完成后打印旧版本 → 新版本。
 - `--check` 退出码：已是最新 `0`，有新版本 `2`，出错 `1`。
 - 代理走环境变量 `HTTPS_PROXY` / `HTTP_PROXY` / `NO_PROXY`。
-- 设置 `GITHUB_TOKEN`（或 `GH_TOKEN`）可避免 API 限流；token 只发给 API，不打印。
+- 普通检查读 GitHub 的公开 release 重定向，不用 REST API 配额。只有实际安装才按 tag 查询资产。
+- CLI 与启动横幅共用 6 小时版本缓存。官方仓库的文件在用户缓存目录的 `intentflow/update-check.json`；fork 的缓存相互独立。
+- 刷新失败时保留上次的版本，不根据过期信息安装。遇到限流时显示 GitHub 返回的配额重置时间。启动横幅始终在后台检查。
+- `GITHUB_TOKEN`（或 `GH_TOKEN`）只随资产元数据请求发给 API，不发给 release 页面或资产下载地址。
 
 ## 用法
 
