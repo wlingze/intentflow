@@ -12,7 +12,7 @@ const header = `// ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
 // @version      ${version}
-// @description  在 GitHub PR 的 tab 栏追加 intentflow：页面会话读取 diff 与评论，网页表单提交 review。
+// @description  在 GitHub PR 的 tab 栏追加 intentflow：页面会话读取 diff 与评论，页面写接口提交 review。
 // @match        https://github.com/*/*/pull/*
 // @grant        GM_xmlhttpRequest
 // @grant        GM_deleteValue

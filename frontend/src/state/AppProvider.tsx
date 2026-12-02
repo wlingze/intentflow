@@ -23,6 +23,7 @@ export interface AppState {
   payload: Payload | null;
   loading: boolean;
   error: string | null;
+  loadAttempt: number;
   revisions: RevisionList | null;
   revisionId: string;
   revisionLoading: string | null;
@@ -45,6 +46,7 @@ export interface AppState {
 export type Action =
   | { type: 'payload/loaded'; payload: Payload; id?: string }
   | { type: 'payload/error'; error: string }
+  | { type: 'payload/retry' }
   | { type: 'revisions/loaded'; revisions: RevisionList }
   | { type: 'revision/loading'; id: string }
   | { type: 'revision/error'; error: string }
@@ -75,7 +77,7 @@ export type Action =
 function initialState(): AppState {
   const prefs = loadPrefs();
   return {
-    payload: null, loading: true, error: null, revisions: null, revisionId: '', revisionLoading: null,
+    payload: null, loading: true, error: null, loadAttempt: 0, revisions: null, revisionId: '', revisionLoading: null,
     panels: { files: prefs.files, right: prefs.right }, drawer: null,
     comments: [], viewed: [], reviewedHunks: [], editVersion: 0, savedVersion: 0,
     saveStatus: 'saved', saveError: '',
@@ -129,6 +131,7 @@ function reducer(state: AppState, action: Action): AppState {
       };
     }
     case 'payload/error': return { ...state, loading: false, error: action.error };
+    case 'payload/retry': return { ...state, loading: true, error: null, loadAttempt: state.loadAttempt + 1 };
     case 'revisions/loaded': return { ...state, revisions: action.revisions };
     case 'revision/loading': return { ...state, revisionLoading: action.id };
     case 'revision/error': return { ...state, revisionLoading: null };
@@ -200,7 +203,7 @@ export function AppProvider({ children, source = httpSource }: { children: React
       .catch((error: unknown) => { if (!cancelled) dispatch({ type: 'payload/error', error: error instanceof Error ? error.message : String(error) }); });
     source.fetchRevisions().then((revisions) => { if (!cancelled) dispatch({ type: 'revisions/loaded', revisions }); }).catch(() => undefined);
     return () => { cancelled = true; };
-  }, [source]);
+  }, [source, state.loadAttempt]);
 
   // 离开工作台时也保留最后一次编辑，不用等 400ms 自动保存。
   const latest = useRef(state);
