@@ -9,6 +9,8 @@ export interface WorkbenchSource {
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
+  /** 关闭工作台时取消未完成的请求。 */
+  dispose?: () => void;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as
