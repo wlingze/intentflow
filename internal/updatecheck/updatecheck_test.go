@@ -148,6 +148,41 @@ func TestRunFailureIsSilentAndThrottled(t *testing.T) {
 	}
 }
 
+type blockingLookup struct {
+	fakeReleases
+	entered, done chan struct{}
+}
+
+func (f *blockingLookup) Lookup(ctx context.Context, _ string) (selfupdate.Release, error) {
+	close(f.entered)
+	<-ctx.Done()
+	close(f.done)
+	return selfupdate.Release{}, ctx.Err()
+}
+
+func TestStartAndStatusNeverWaitForNetwork(t *testing.T) {
+	f := &blockingLookup{entered: make(chan struct{}), done: make(chan struct{})}
+	checker, _ := testChecker(t, Options{Releases: f, Timeout: 5 * time.Second})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	started := make(chan Status, 1)
+	go func() { checker.Start(ctx); <-f.entered; checker.Start(ctx); started <- checker.Status() }()
+	select {
+	case s := <-started:
+		if s.Available || s.Latest != "" {
+			t.Fatal(s)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("startup/status waited for GitHub")
+	}
+	cancel()
+	select {
+	case <-f.done:
+	case <-time.After(time.Second):
+		t.Fatal("lookup ignored cancellation")
+	}
+}
+
 func TestRunTimesOut(t *testing.T) {
 	checker, _ := testChecker(t, Options{
 		Timeout:  50 * time.Millisecond,

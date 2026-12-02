@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -23,6 +24,7 @@ func (s stubReleases) Release(context.Context, string) (selfupdate.Release, erro
 
 func withUpdater(t *testing.T, u *selfupdate.Updater) {
 	t.Helper()
+	u.Cache.Path = filepath.Join(t.TempDir(), "update-check.json")
 	old := newUpdater
 	t.Cleanup(func() { newUpdater = old })
 	newUpdater = func() *selfupdate.Updater { return u }

@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 	"unicode"
@@ -121,6 +122,19 @@ func (g *GitHub) userAgent() string {
 	return "intentflow"
 }
 
+type rateLimitError struct {
+	Code  int       `json:"code"`
+	Reset time.Time `json:"reset,omitzero"`
+}
+
+func (e *rateLimitError) Error() string {
+	msg := fmt.Sprintf("GitHub 限流（HTTP %d）", e.Code)
+	if !e.Reset.IsZero() {
+		msg += "；配额重置时间 " + e.Reset.UTC().Format(time.RFC3339)
+	}
+	return msg
+}
+
 // apiError 把状态码翻译成可执行的提示，避免把整段 JSON 抛给用户。
 func apiError(resp *http.Response, repo, tag string) error {
 	switch resp.StatusCode {
@@ -132,10 +146,18 @@ func apiError(resp *http.Response, repo, tag string) error {
 	case http.StatusUnauthorized:
 		return fmt.Errorf("GitHub 拒绝了凭据：检查 GITHUB_TOKEN 是否有效")
 	case http.StatusForbidden, http.StatusTooManyRequests:
-		if resp.Header.Get("X-RateLimit-Remaining") == "0" || resp.StatusCode == http.StatusTooManyRequests {
-			return fmt.Errorf("GitHub API 限流；设置 GITHUB_TOKEN 可提高限额（HTTP %d）", resp.StatusCode)
+		var reset time.Time
+		if sec, err := strconv.ParseInt(resp.Header.Get("X-RateLimit-Reset"), 10, 64); err == nil && sec > 0 {
+			reset = time.Unix(sec, 0).UTC()
 		}
-		return fmt.Errorf("GitHub API 拒绝请求（HTTP %d）", resp.StatusCode)
+		remaining := resp.Header.Get("X-RateLimit-Remaining")
+		if resp.StatusCode == http.StatusTooManyRequests || remaining == "0" || resp.Header.Get("Retry-After") != "" || (remaining == "" && !reset.IsZero()) {
+			return &rateLimitError{Code: resp.StatusCode, Reset: reset}
+		}
+		if !reset.IsZero() {
+			return fmt.Errorf("GitHub 拒绝请求（HTTP %d）；配额重置时间 %s", resp.StatusCode, reset.Format(time.RFC3339))
+		}
+		return fmt.Errorf("GitHub 拒绝请求（HTTP %d）", resp.StatusCode)
 	default:
 		return fmt.Errorf("GitHub API 返回 HTTP %d", resp.StatusCode)
 	}
