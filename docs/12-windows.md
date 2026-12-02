@@ -11,7 +11,8 @@
 
 ## 日志
 
-默认开启 info 级日志，同时写 stderr 和用户缓存目录：
+诊断默认关闭：不写 stderr，也不创建日志文件。只有显式设置环境变量或参数
+才会开启。开启后默认同时写 stderr 和用户缓存目录：
 
 ```
 %LOCALAPPDATA%\intentflow\logs\intentflow.log
@@ -21,24 +22,25 @@
 
 | 参数 | 环境变量 | 默认 | 说明 |
 | --- | --- | --- | --- |
-| `--log-level debug\|info\|warn` | `INTENTFLOW_LOG_LEVEL` | `info` | 日志级别 |
-| `--log-file <路径>` | `INTENTFLOW_LOG_FILE` | 用户缓存目录 | 写 `off` 关闭文件日志 |
-| `--debug` | - | - | 等价 `--log-level debug` |
-| `--no-log` | - | - | 只写 stderr，不写文件 |
-| `--stuck-after <时长>` | `INTENTFLOW_STUCK_AFTER` | `45s` | 超过该时长没有进度就告警 |
-| `--slow-file <时长>` | `INTENTFLOW_SLOW_FILE` | `2s` | 单文件处理超过该时长打 warn |
+| - | `INTENTFLOW_DIAG` | `off` | `debug`/`info`/`warn` 开启；`off` 关闭 |
+| `--log-level debug\|info\|warn` | `INTENTFLOW_LOG_LEVEL`（旧名） | 关闭 | 显式开启并设级别 |
+| `--log-file <路径>` | `INTENTFLOW_LOG_FILE` | 用户缓存目录 | 显式开启；写 `off` 关闭文件 |
+| `--debug` | - | 关闭 | 显式开启 debug |
+| `--no-log` | - | - | 只写 stderr，不写文件；需配合级别开关 |
+| `--stuck-after <时长>` | `INTENTFLOW_STUCK_AFTER` | `45s` | 超过该时长没有进度就告警；不单独开启 |
+| `--slow-file <时长>` | `INTENTFLOW_SLOW_FILE` | `2s` | 单文件处理超过该时长打 warn；不单独开启 |
 | - | `INTENTFLOW_TMPDIR` | 系统临时目录 | 解析临时目录的根 |
 
-日志文件按 8 MiB 轮转一份（`.1`），不会无限增长。单条日志最多 2048 字节，
-goroutine 堆栈也按行截断，避免一次写爆磁盘。
+日志文件在写入过程中按 8 MiB 轮转，只保留一份 `.1`，最多约 16 MiB。
+单条日志最多 2048 字节，goroutine 堆栈也按长度截断。
 
 打开 debug 并复现问题：
 
 ```powershell
-intentflow --log-level debug --stuck-after 15s
+$env:INTENTFLOW_DIAG="debug"
+intentflow --stuck-after 15s
 # 或
-$env:INTENTFLOW_LOG_LEVEL="debug"
-intentflow
+intentflow --log-level debug --stuck-after 15s
 ```
 
 跑完后收集：
@@ -48,6 +50,8 @@ notepad "$env:LOCALAPPDATA\intentflow\logs\intentflow.log"
 ```
 
 ### 日志会记录什么
+
+以下内容只在诊断显式开启后记录；默认不产生日志文件。
 
 - 阶段耗时：`archive`、`walk`、`parse`、`hash`、`diff`、`payload`、`revision`。
 - 每条 git 命令的参数和耗时（debug），失败时带 stderr（截断）。
@@ -59,7 +63,8 @@ notepad "$env:LOCALAPPDATA\intentflow\logs\intentflow.log"
 
 ### 卡住看门狗示例
 
-真实 Windows 运行，故意让 `git archive` 停 8 秒，`--stuck-after 2s`：
+真实 Windows 运行，故意让 `git archive` 停 8 秒，
+`--log-level info --stuck-after 2s`：
 
 ```
 2026-12-01T17:15:08.727+08:00 WARN 看门狗: 2s 无进度 stage=archive file="C:\Users\admin\AppData\Local\Temp\intentflow-rev-881939190\before" done=0 total=0
