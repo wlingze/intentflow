@@ -1,4 +1,4 @@
-import type { Payload, ReviewSession, ReviewSubmission, RevisionList, UpdateStatus } from '../types';
+import type { Payload, RangeSource, ReviewSession, ReviewSubmission, RevisionList, Thread, ThreadComment, ThreadsPayload, UpdateStatus } from '../types';
 
 export type ReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES';
 
@@ -31,7 +31,13 @@ export interface WorkbenchSource {
   releaseNotes?: (tag: string) => Promise<string | null>;
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
-  publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
+  /** GitHub 页面声明的可提交结论；缺省表示未知，不禁用。 */
+  allowedEvents?: ReviewEvent[];
+  publishReview?: (document: ReviewSession, event: ReviewEvent, body: string) => Promise<string>;
+  /** GitHub 已有评论线程；没有该能力时右侧栏只显示本地待提交意见。 */
+  threads?: ThreadsSource;
+  /** 提交范围切换；只有油猴宿主提供。 */
+  range?: RangeSource;
   /** 发布成功后结束工作台；失败时保留现场。 */
   exit?: () => void;
   /** 独立页面模式：返回 GitHub 原页面。 */
@@ -42,6 +48,13 @@ export interface WorkbenchSource {
   subscribe?: (listener: (payload: Payload, update?: SourceUpdate) => void) => () => void;
   /** 读取文件完整内容：GitHub 走 head/base 的 raw，独立页用本地 payload。 */
   fetchFile?: (path: string) => Promise<string>;
+}
+
+/** GitHub 已有评论线程的数据源。回复/Resolve 缺省表示只读。 */
+export interface ThreadsSource {
+  fetch: (fresh?: boolean) => Promise<ThreadsPayload>;
+  reply?: (thread: Thread, body: string) => Promise<ThreadComment | void>;
+  resolve?: (thread: Thread, resolved: boolean) => Promise<void>;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as

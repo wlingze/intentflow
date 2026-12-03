@@ -318,6 +318,30 @@ test('submitReview uses the new page JSON endpoints when a fetch nonce is presen
   assert.deepEqual(result.ids, [{ kind: 'inline', id: '55' }, { kind: 'review', id: '77' }]);
 });
 
+test('submitReview sends the native event spelling for request changes', async () => {
+  const calls = [];
+  const fetchImpl = async (path, options) => {
+    calls.push({ path, body: JSON.parse(options.body) });
+    return jsonResponse(path, JSON.stringify({ message: 'ok' }));
+  };
+  await submitReview({ owner: 'o', repo: 'r', number: 7 }, {
+    body: 'please change', event: 'REQUEST_CHANGES', comments: [],
+  }, { context: { headOid: 'h1', baseOid: 'b1', nonce: 'n' }, fetchImpl });
+  assert.deepEqual(calls[0].body, { body: 'please change', event: 'request changes', headSha: 'h1' });
+});
+
+test('submitReview allows an empty approve review and keeps GitHub errors verbatim', async () => {
+  const calls = [];
+  const fetchImpl = async (path, options) => {
+    calls.push(JSON.parse(options.body));
+    return jsonResponse(path, '{"error":"Invalid event"}', { status: 422, statusText: 'Unprocessable Content' });
+  };
+  await assert.rejects(submitReview({ owner: 'o', repo: 'r', number: 7 }, {
+    body: '', event: 'APPROVE', comments: [],
+  }, { context: { headOid: 'h1', baseOid: 'b1', nonce: 'n' }, fetchImpl }), /Invalid event/);
+  assert.deepEqual(calls[0], { body: '', event: 'approve', headSha: 'h1' });
+});
+
 test('submitReview maps a multiline range into positioning start fields', async () => {
   let body;
   const fetchImpl = async (path, options) => {
@@ -376,13 +400,18 @@ test('submitReview refuses to post without a token', async () => {
   }), /没有找到 GitHub 表单令牌/);
 });
 
-test('the userscript source never reads api.github.com', () => {
+test('only threads.js reads api.github.com, and it declares the GM connect', () => {
   const dir = new URL('./', import.meta.url);
   const sources = readdirSync(dir).filter((name) => name.endsWith('.js') && !name.endsWith('.test.js'));
   for (const name of sources) {
     const text = readFileSync(new URL(name, dir), 'utf8');
+    if (name === 'threads.js') {
+      // 已有评论走 REST；私有仓库或限流时退回页面快照。
+      assert.ok(text.includes('api.github.com'), 'threads.js should read the REST API');
+      continue;
+    }
     assert.equal(text.includes('api.github.com'), false, `${name} still reads api.github.com`);
   }
   const build = readFileSync(new URL('../scripts/build.mjs', import.meta.url), 'utf8');
-  assert.equal(build.includes('api.github.com'), false, 'userscript header must not connect to api.github.com');
+  assert.ok(/@connect\s+api\.github\.com/.test(build), 'userscript header must allow api.github.com');
 });

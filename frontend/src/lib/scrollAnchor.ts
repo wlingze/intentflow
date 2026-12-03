@@ -2,23 +2,22 @@ import type { CodeFile } from '../types';
 
 /** 收起一张文件卡后，视口要停在哪里。 */
 export interface CollapseAnchor {
-  /** 要对齐到原卡头顶部的文件；没有下一个文件时为 null。 */
+  /** 被收起、且要对齐到工具条下方的文件；未知文件为 null。 */
   path: string | null;
-  /** 目标文件下标；没有下一个文件时为 -1。 */
+  /** 目标文件下标；未知文件为 -1。 */
   index: number;
   /** 收起的是最后一个文件：列表滚到底部并提示。 */
   bottom: boolean;
 }
 
 /**
- * 收起当前文件后停在「下一个文件的开头」。
- * 下一个文件不存在时滚到底部，不把视口留在半张卡中间。
+ * 收起当前文件后，把这张卡自己的标题钉到工具条下方。
+ * 最后一个文件没有后续内容，滚到底部并提示，避免把视口留在半张卡中间。
  */
 export function collapseAnchor(files: Pick<CodeFile, 'path'>[], path: string): CollapseAnchor {
   const index = files.findIndex((file) => file.path === path);
   if (index < 0) return { path: null, index: -1, bottom: false };
-  const next = files[index + 1];
-  return next ? { path: next.path, index: index + 1, bottom: false } : { path: null, index: -1, bottom: true };
+  return { path, index, bottom: index === files.length - 1 };
 }
 
 /**

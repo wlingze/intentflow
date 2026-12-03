@@ -35,3 +35,14 @@ export function escapeHtml(text: string): string {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
+
+/** 线程卡片用的相对时间；超过 30 天回落到日期。 */
+export function relativeTime(timestamp: number, now = Date.now()): string {
+  if (!timestamp) return '';
+  const seconds = Math.max(0, Math.round((now - timestamp) / 1000));
+  if (seconds < 45) return '刚刚';
+  if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} 分钟前`;
+  if (seconds < 86400) return `${Math.round(seconds / 3600)} 小时前`;
+  if (seconds < 30 * 86400) return `${Math.round(seconds / 86400)} 天前`;
+  return new Date(timestamp).toLocaleDateString('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' });
+}

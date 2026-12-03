@@ -54,7 +54,7 @@
   color-scheme: dark;
 }
 
-:root[data-theme="light"], :host([data-theme="light"]) {
+:root[data-theme="light"], :host([data-theme="light"]), #root[data-theme="light"] {
   --bg: #ffffff;
   --bg-soft: #f6f8fa;
   --panel: #ffffff;
