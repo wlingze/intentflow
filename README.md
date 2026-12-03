@@ -112,6 +112,23 @@ intentflow update --repo me/fork   # 从 fork 的 release 升级
 - 安装时用 `ETag` 重新验证同一 tag 的资产清单。API 限流时复用该 tag 的清单；没有清单时尝试该 tag 的公开下载地址。两种路径都必须通过 SHA-256 校验。
 - `GITHUB_TOKEN`（或 `GH_TOKEN`）只随资产元数据请求发给 API，不发给 release 页面或资产下载地址。
 
+## 发布链路
+
+CLI 与油猴脚本是两条独立链路，互不发布对方的资产。
+
+| 产物 | 工作流 | 触发 | 版本号 | 下载地址 |
+| --- | --- | --- | --- | --- |
+| CLI | `release.yml` | tag `v<版本>` | tag | `releases/latest` |
+| 油猴脚本 | `userscript.yml` | master 上 `chrome/**`、`frontend/**` 等变更 | `chrome/package.json` + CI run number | `releases/download/userscript/intentflow.user.js` |
+
+- CLI：`git tag v0.4.0 && git push origin v0.4.0`。日期后缀的 nightly tag
+  （如 `v0.4.1-nightly.20261203`）发布为 prerelease，不占 Latest。
+- 脚本：合并到 master 后自动发布，也可手动 `gh workflow run userscript.yml`。
+  每次删除并重建固定 tag `userscript` 的 release，再把同一份文件提交到
+  `website/` 并部署 Pages。版本形如 `0.4.37.123`。
+
+细节见 [docs/10-release.md](docs/10-release.md)。
+
 ## 用法
 
 ### 1. 启动

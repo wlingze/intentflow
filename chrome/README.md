@@ -5,10 +5,16 @@
 
 ## 安装
 
-1. Chrome 安装 Tampermonkey。
-2. 新建脚本，粘贴 `dist/intentflow.user.js` 的全部内容并保存。
+1. Chrome 安装 Tampermonkey 或 Violentmonkey。
+2. 打开稳定安装地址，在扩展的中转页确认安装：
+
+   ```text
+   https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
+   ```
+
+   也可以从官网安装：<https://wlingze.github.io/intentflow/intentflow.user.js>。
 3. 打开任意 `https://github.com/<owner>/<repo>/pull/<number>` 页面。
-4. 点右下角 `intentflow`，工作台全屏打开。
+4. 点 tab 栏的 `intentflow`，工作台全屏打开。
 
 也可以直接访问 `.../pull/<number>#intentflow`。
 
@@ -39,8 +45,8 @@ React 树、CSS、主题、快捷键和评论状态。
 
 脚本请求：
 
-- `GM_xmlhttpRequest`：抓 `github.com/...pull/N.diff`、调用 `api.github.com`
-  读取公开 PR 元数据与已有评论。请求携带浏览器会话，私有仓库也能读。
+- `GM_xmlhttpRequest`：抓 `github.com/...pull/N.diff` 与 `page_data/*` JSON，
+  读取 PR 元数据、diff 和已有评论。不使用 `api.github.com`。请求携带浏览器会话，私有仓库也能读。
 - `GM_deleteValue`：删除旧版本存过的 PAT。
 - `GM_registerMenuCommand`：打开 / 关闭工作台。
 
@@ -85,6 +91,16 @@ pnpm test
 ```
 
 产物：`chrome/dist/intentflow.user.js`。
+
+本地构建的 `@version` 来自 `chrome/package.json`。合并到 master 后，
+`.github/workflows/userscript.yml` 自动发布 `0.4.37.<run number>`，替换固定 tag
+`userscript` 的 release，并把同一份文件同步到 `website/`。脚本头的稳定地址是：
+
+```text
+https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
+```
+
+脚本发布与 CLI 的 `release.yml` 无关，不占用 `releases/latest`。
 
 `src/patch.js`、`src/payload.js`、`src/github.js`、`src/prSource.js` 是纯
 JavaScript。`src/main.js` 只负责挂载点、地址、Shadow DOM 和数据源；Vite
