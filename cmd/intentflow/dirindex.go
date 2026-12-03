@@ -5,26 +5,33 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
-	"github.com/wlingze/intentflow/internal/gitcompare"
 	"github.com/wlingze/intentflow/internal/serve"
 )
 
 const (
-	dirScanTTL     = 10 * time.Second
-	dirScanWorkers = 8
-	dirScanDepth   = 4
+	dirScanInterval = 10 * time.Second
+	dirDiscoveryTTL = 60 * time.Second
+	dirBaseTTL      = 30 * time.Second
+	dirFullTTL      = 60 * time.Second
+	dirGitTimeout   = 2 * time.Second
+	dirPRTimeout    = 8 * time.Second
+	dirScanWorkers  = 8
+	dirScanDepth    = 4
 )
 
 // skippedDirNames 是扫描时整棵跳过的目录：它们几乎不会放独立仓库，
@@ -37,6 +44,39 @@ var skippedDirNames = map[string]bool{
 type dirCheckout struct {
 	path   string
 	common string
+	gitDir string
+	err    string
+}
+
+type dirBranchCache struct {
+	fingerprint string
+	head        string
+	branch      string
+	statusKey   string
+	row         serve.DirBranch
+	updated     time.Time
+	baseAt      time.Time
+	baseRef     string
+	baseSHA     string
+	baseAhead   int
+	baseBehind  int
+	baseChanged int
+}
+
+type dirApp struct {
+	app *app
+}
+
+type prInfo struct {
+	number int
+	state  string
+	ci     string
+}
+
+type dirPRCache struct {
+	at        time.Time
+	branchKey string
+	byBranch  map[string]prInfo
 }
 
 // dirIndexSource 扫描一个目录，缓存结果，并按需打开分支工作台。
@@ -44,18 +84,30 @@ type dirIndexSource struct {
 	root  string
 	depth int
 
-	mu        sync.Mutex
-	branches  []serve.DirBranch
-	scannedAt time.Time
+	now        func() time.Time
+	git        func(context.Context, string, ...string) (string, error)
+	agentProbe func([]string) map[string]agentHit
+	prLookup   func(context.Context, string, []string) map[string]prInfo
+
+	mu         sync.Mutex
+	branches   []serve.DirBranch
+	scannedAt  time.Time
+	scanning   bool
+	scanErr    string
+	checkouts  []dirCheckout
+	discovered time.Time
+	subs       map[chan serve.DirDelta]struct{}
+	agentCPU   map[string]uint64
+
+	cacheMu sync.Mutex
+	cache   map[string]*dirBranchCache
+	prMu    sync.Mutex
+	prCache map[string]dirPRCache
 
 	scanMu sync.Mutex
 
 	apps  map[string]*dirApp
 	locks map[string]*sync.Mutex
-}
-
-type dirApp struct {
-	app *app
 }
 
 func newDirIndexSource(root string) (*dirIndexSource, error) {
@@ -79,45 +131,90 @@ func newDirIndexSource(root string) (*dirIndexSource, error) {
 	if _, err := exec.LookPath("git"); err != nil {
 		return nil, errors.New("找不到 git；目录模式需要 Git")
 	}
-	return &dirIndexSource{
+	s := &dirIndexSource{
 		root: abs, depth: dirScanDepth,
+		now: time.Now, cache: map[string]*dirBranchCache{},
+		prCache: map[string]dirPRCache{}, subs: map[chan serve.DirDelta]struct{}{},
 		apps: map[string]*dirApp{}, locks: map[string]*sync.Mutex{},
-	}, nil
+		scanning: true,
+	}
+	s.git = s.gitOutput
+	s.agentProbe = probeAgents
+	s.prLookup = lookupGitHubPRs
+	// 单元测试不访问 GitHub；需要验证 PR 解析时由测试替换 prLookup。
+	if os.Getenv("INTENTFLOW_NO_GH") != "" || strings.HasSuffix(os.Args[0], ".test") {
+		s.prLookup = nil
+	}
+	return s, nil
 }
 
 func (s *dirIndexSource) Root() string { return s.root }
 
-// List 返回目录下的分支。10 秒内复用缓存；refresh 跳过缓存。
+// Warm 同步扫描一次。服务启动时调用，保证第一个页面请求能直接命中缓存。
+func (s *dirIndexSource) Warm(ctx context.Context) {
+	s.scan(ctx, true)
+}
+
+// Start 每 10 秒后台刷新。forceDiscovery=false 时复用仓库发现结果。
+func (s *dirIndexSource) Start(ctx context.Context) {
+	ticker := time.NewTicker(dirScanInterval)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			s.scan(ctx, false)
+		}
+	}
+}
+
+// List 返回目录下的分支。refresh=true 时同步重扫；普通请求只读缓存。
 func (s *dirIndexSource) List(ctx context.Context, refresh bool) ([]serve.DirBranch, error) {
-	if !refresh {
-		s.mu.Lock()
-		if !s.scannedAt.IsZero() && time.Since(s.scannedAt) < dirScanTTL {
-			items := append([]serve.DirBranch(nil), s.branches...)
-			s.mu.Unlock()
-			return items, nil
-		}
-		s.mu.Unlock()
-	}
-	s.scanMu.Lock()
-	defer s.scanMu.Unlock()
-	// 等锁期间别的请求可能已经扫完。
-	if !refresh {
-		s.mu.Lock()
-		if !s.scannedAt.IsZero() && time.Since(s.scannedAt) < dirScanTTL {
-			items := append([]serve.DirBranch(nil), s.branches...)
-			s.mu.Unlock()
-			return items, nil
-		}
-		s.mu.Unlock()
-	}
-	items, err := s.scan(ctx)
-	if err != nil {
-		return nil, err
+	if refresh {
+		s.scan(ctx, true)
 	}
 	s.mu.Lock()
-	s.branches, s.scannedAt = items, time.Now()
+	defer s.mu.Unlock()
+	return append([]serve.DirBranch(nil), s.branches...), nil
+}
+
+func (s *dirIndexSource) State() serve.DirState {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return serve.DirState{Scanning: s.scanning, ScannedAt: s.scannedAt, Error: s.scanErr}
+}
+
+func (s *dirIndexSource) Subscribe(ctx context.Context) (<-chan serve.DirDelta, func()) {
+	ch := make(chan serve.DirDelta, 4)
+	s.mu.Lock()
+	s.subs[ch] = struct{}{}
 	s.mu.Unlock()
-	return append([]serve.DirBranch(nil), items...), nil
+	once := sync.Once{}
+	cancel := func() {
+		once.Do(func() {
+			s.mu.Lock()
+			delete(s.subs, ch)
+			s.mu.Unlock()
+		})
+	}
+	go func() {
+		<-ctx.Done()
+		cancel()
+	}()
+	return ch, cancel
+}
+
+func (s *dirIndexSource) broadcast(delta serve.DirDelta) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for ch := range s.subs {
+		select {
+		case ch <- delta:
+		default:
+			// 页面读得太慢时丢掉这一帧，下一次扫描会再发完整差异。
+		}
+	}
 }
 
 // Open 打开一个分支的工作台。首次访问才构建 diff；同一分支只构建一次。
@@ -189,11 +286,55 @@ func (d *dirApp) Revisions() (contract.RevisionList, error) { return d.app.revis
 
 func (d *dirApp) Fingerprint() (string, error) { return d.app.worktreeFingerprint() }
 
-func (s *dirIndexSource) scan(ctx context.Context) ([]serve.DirBranch, error) {
-	checkouts, err := s.discover(ctx)
+func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+
+	s.mu.Lock()
+	s.scanning = true
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.scanning = false
+		s.mu.Unlock()
+	}()
+
+	checkouts, err := s.discoverCached(ctx, forceDiscovery)
 	if err != nil {
-		return nil, err
+		s.mu.Lock()
+		s.scanErr = err.Error()
+		state := serve.DirState{ScannedAt: s.scannedAt, Error: s.scanErr}
+		s.mu.Unlock()
+		s.broadcast(serve.DirDelta{DirState: state})
+		return
 	}
+
+	paths := make([]string, 0, len(checkouts))
+	for _, co := range checkouts {
+		paths = append(paths, co.path)
+	}
+	hits := s.agentProbe(paths)
+	s.mu.Lock()
+	previousCPU := s.agentCPU
+	s.mu.Unlock()
+	agents := make(map[string]string, len(hits))
+	agentStates := make(map[string]string, len(hits))
+	nextCPU := make(map[string]uint64, len(hits))
+	for path, hit := range hits {
+		state := "idle"
+		if previousCPU == nil {
+			// 首次采样没有基线，先按空闲显示；下一轮用 CPU 增量判断。
+		} else if previous, ok := previousCPU[path]; (ok && hit.cpu > previous+3) || !ok {
+			state = "working"
+		}
+		agents[path] = hit.name
+		agentStates[path] = state
+		nextCPU[path] = hit.cpu
+	}
+	s.mu.Lock()
+	s.agentCPU = nextCPU
+	s.mu.Unlock()
+
 	items := make([]serve.DirBranch, len(checkouts))
 	sem := make(chan struct{}, dirScanWorkers)
 	var wg sync.WaitGroup
@@ -206,13 +347,14 @@ func (s *dirIndexSource) scan(ctx context.Context) ([]serve.DirBranch, error) {
 			if ctx.Err() != nil {
 				return
 			}
-			items[i] = describeCheckout(co)
+			items[i] = s.describeCheckout(ctx, co, agents[co.path], agentStates[co.path])
 		}(i, co)
 	}
 	wg.Wait()
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return
 	}
+
 	items = assignRepoNames(items, s.root)
 	sort.SliceStable(items, func(i, j int) bool {
 		if items[i].Repo != items[j].Repo {
@@ -220,52 +362,775 @@ func (s *dirIndexSource) scan(ctx context.Context) ([]serve.DirBranch, error) {
 		}
 		return items[i].Branch < items[j].Branch
 	})
-	return items, nil
+	s.applyPRs(ctx, items)
+
+	s.mu.Lock()
+	previous := s.branches
+	s.branches = items
+	s.scannedAt = s.now()
+	s.scanErr = ""
+	state := serve.DirState{ScannedAt: s.scannedAt}
+	s.mu.Unlock()
+
+	delta := diffBranches(previous, items)
+	delta.DirState = state
+	// 没有行变化也要推一次状态，页面才能结束「扫描中」。
+	s.broadcast(delta)
 }
 
-func describeCheckout(co dirCheckout) serve.DirBranch {
-	entry := serve.DirBranch{ID: branchID(co.path), Path: co.path, RepoKey: co.common}
-	repo, err := gitcompare.Open(co.path, "")
+func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, agent, agentState string) serve.DirBranch {
+	row := serve.DirBranch{ID: branchID(co.path), Path: co.path, RepoKey: co.common, Agent: agent}
+	if agent != "" {
+		row.AgentState = agentState
+	}
+	if co.err != "" {
+		row.Error = co.err
+		return row
+	}
+	now := s.now()
+	fingerprint := checkoutFingerprint(co)
+
+	s.cacheMu.Lock()
+	prev := s.cache[row.ID]
+	s.cacheMu.Unlock()
+
+	// 快路径：HEAD/index/logs 的 mtime 没变时，只跑一次 status 探测工作区，
+	// 复用上次的提交、基线、改动文件数。定时扫描不再对每个分支跑全套 git。
+	if prev != nil && prev.fingerprint != "" && prev.fingerprint == fingerprint && now.Sub(prev.baseAt) < dirBaseTTL {
+		statusRaw, err := s.git(ctx, co.path, "status", "--porcelain=v1", "-z", "-uall")
+		if err != nil {
+			row.Error = gitError("读取工作区状态", err)
+			return row
+		}
+		dirtyPaths := parseStatusPaths(statusRaw)
+		row = prev.row
+		row.Agent, row.AgentState = agent, agentState
+		row.Dirty = len(dirtyPaths)
+		row.LastActivity = lastActivity(co.path, prev.row.CommittedAt, dirtyPaths)
+		row.CanRebase = row.Behind > 0 && row.Dirty == 0 && !row.Detached && row.Base != ""
+		prev.row = row
+		prev.statusKey = hashText(statusRaw)
+		prev.updated = now
+		prev.fingerprint = fingerprint
+		s.cacheMu.Lock()
+		s.cache[row.ID] = prev
+		s.cacheMu.Unlock()
+		return row
+	}
+
+	meta, err := s.git(ctx, co.path, "log", "-1", "--format=%H%x1f%h%x1f%ct%x1f%s")
 	if err != nil {
-		entry.Error = err.Error()
-		return entry
+		row.Error = gitError("读取最后提交", err)
+		return row
 	}
-	branch, err := repo.Branch()
+	parts := strings.SplitN(strings.TrimSpace(meta), "\x1f", 4)
+	if len(parts) < 4 {
+		row.Error = "无法解析最后提交"
+		return row
+	}
+	head, short, subject := parts[0], parts[1], parts[3]
+	row.Commit, row.Subject = short, subject
+	if seconds, err := parseInt64(parts[2]); err == nil {
+		row.CommittedAt = time.Unix(seconds, 0)
+	}
+	row.LastActivity = row.CommittedAt
+
+	branch, detached, ok := branchFromGitDir(co.gitDir)
+	if !ok {
+		branch, _ = s.git(ctx, co.path, "symbolic-ref", "--quiet", "--short", "HEAD")
+		branch = strings.TrimSpace(branch)
+		detached = branch == ""
+	}
+	if detached || branch == "" {
+		branch = "detached@" + short
+		row.Detached = true
+	}
+	row.Branch = branch
+
+	statusRaw, err := s.git(ctx, co.path, "status", "--porcelain=v1", "-z", "-uall")
 	if err != nil {
-		entry.Error = err.Error()
-		return entry
+		row.Error = gitError("读取工作区状态", err)
+		return row
 	}
-	entry.Branch = branch
-	entry.Detached = strings.HasPrefix(branch, "detached:")
-	head, err := repo.Resolve("HEAD")
+	dirtyPaths := parseStatusPaths(statusRaw)
+	row.Dirty = len(dirtyPaths)
+	row.LastActivity = lastActivity(co.path, row.CommittedAt, dirtyPaths)
+	statusKey := hashText(statusRaw)
+
+	if prev != nil && prev.head == head && prev.branch == branch && prev.statusKey == statusKey && now.Sub(prev.updated) < dirFullTTL && now.Sub(prev.baseAt) < dirBaseTTL {
+		row = prev.row
+		row.Agent, row.AgentState = agent, agentState
+		row.Dirty, row.LastActivity = len(dirtyPaths), lastActivity(co.path, prev.row.CommittedAt, dirtyPaths)
+		prev.row = row
+		prev.fingerprint = fingerprint
+		prev.updated = now
+		s.cacheMu.Lock()
+		s.cache[row.ID] = prev
+		s.cacheMu.Unlock()
+		return row
+	}
+
+	baseRef, baseSHA, ahead, behind, baseAt, canReuseBase := "", "", 0, 0, time.Time{}, false
+	if prev != nil && prev.head == head && prev.baseRef != "" && now.Sub(prev.baseAt) < dirBaseTTL {
+		baseRef, baseSHA, ahead, behind = prev.baseRef, prev.baseSHA, prev.baseAhead, prev.baseBehind
+		baseAt, canReuseBase = prev.baseAt, true
+	}
+	if !canReuseBase {
+		baseRef, baseSHA, ahead, behind = s.detectBase(ctx, co.path, head)
+		baseAt = now
+	}
+	row.Base, row.Ahead, row.Behind = baseRef, ahead, behind
+	row.CanRebase = behind > 0 && row.Dirty == 0 && !row.Detached && baseSHA != ""
+	changed := 0
+	if baseSHA != "" {
+		changed, err = s.changedFiles(ctx, co.path, baseSHA, head)
+		if err != nil {
+			row.Error = gitError("读取改动文件", err)
+		}
+	}
+	if canReuseBase && prev != nil && prev.head == head && prev.statusKey != statusKey {
+		changed = prev.baseChanged
+	}
+	row.Changed = changed
+
+	cache := &dirBranchCache{
+		fingerprint: fingerprint,
+		head:        head, branch: branch, statusKey: statusKey, row: row, updated: now,
+		baseAt: baseAt, baseRef: baseRef, baseSHA: baseSHA,
+		baseAhead: ahead, baseBehind: behind, baseChanged: changed,
+	}
+	s.cacheMu.Lock()
+	s.cache[row.ID] = cache
+	s.cacheMu.Unlock()
+	return row
+}
+
+func checkoutFingerprint(co dirCheckout) string {
+	paths := []string{
+		filepath.Join(co.path, ".git"),
+		filepath.Join(co.gitDir, "HEAD"),
+		filepath.Join(co.gitDir, "index"),
+		filepath.Join(co.gitDir, "logs", "HEAD"),
+		co.path,
+	}
+	parts := make([]string, 0, len(paths))
+	for _, p := range paths {
+		if p == "" {
+			continue
+		}
+		info, err := os.Stat(p)
+		if err != nil {
+			continue
+		}
+		parts = append(parts, fmt.Sprintf("%s:%d:%d", p, info.ModTime().UnixNano(), info.Size()))
+	}
+	return hashText(strings.Join(parts, "|"))
+}
+
+func (s *dirIndexSource) detectBase(ctx context.Context, dir, head string) (string, string, int, int) {
+	candidates := []string{"main", "master", "origin/main", "origin/master", "origin/HEAD"}
+	if up, err := s.git(ctx, dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
+		if value := strings.TrimSpace(up); value != "" {
+			candidates = append(candidates, value)
+		}
+	}
+	seenRef := map[string]bool{}
+	seenTip := map[string]bool{}
+	bestRef, bestSHA, bestAhead, bestBehind := "", "", 0, 0
+	found := false
+	for _, candidate := range candidates {
+		if seenRef[candidate] {
+			continue
+		}
+		seenRef[candidate] = true
+		tip, err := s.git(ctx, dir, "rev-parse", "--verify", candidate+"^{commit}")
+		if err != nil {
+			continue
+		}
+		tip = strings.TrimSpace(tip)
+		if seenTip[tip] {
+			continue
+		}
+		seenTip[tip] = true
+		mb, err := s.git(ctx, dir, "merge-base", head, tip)
+		if err != nil {
+			continue
+		}
+		mb = strings.TrimSpace(mb)
+		ahead, err := s.revCount(ctx, dir, mb+".."+head)
+		if err != nil {
+			continue
+		}
+		behind, err := s.revCount(ctx, dir, mb+".."+tip)
+		if err != nil {
+			continue
+		}
+		if found && (ahead > bestAhead || (ahead == bestAhead && behind <= bestBehind)) {
+			continue
+		}
+		bestRef, bestSHA, bestAhead, bestBehind = candidate, mb, ahead, behind
+		found = true
+		if ahead == 0 && behind == 0 {
+			// 分支正好落在基线上，已经是理论最优，不再试其它候选。
+			break
+		}
+	}
+	return bestRef, bestSHA, bestAhead, bestBehind
+}
+
+func (s *dirIndexSource) revCount(ctx context.Context, dir, revisionRange string) (int, error) {
+	out, err := s.git(ctx, dir, "rev-list", "--count", revisionRange)
 	if err != nil {
-		entry.Branch = "（空仓库）"
-		entry.Error = "还没有提交"
-		return entry
+		return 0, err
 	}
-	if entry.Detached {
-		entry.Branch = "detached@" + shortSHA(head)
+	n, err := strconv.Atoi(strings.TrimSpace(out))
+	if err != nil {
+		return 0, err
 	}
-	if out, err := gitOutput(co.path, "log", "-1", "--format=%h%x1f%ct%x1f%s"); err == nil {
-		parts := strings.SplitN(strings.TrimSpace(out), "\x1f", 3)
-		if len(parts) == 3 {
-			entry.Commit, entry.Subject = parts[0], parts[2]
-			if seconds, err := parseInt64(parts[1]); err == nil {
-				entry.CommittedAt = time.Unix(seconds, 0)
+	return n, nil
+}
+
+func (s *dirIndexSource) changedFiles(ctx context.Context, dir, base, head string) (int, error) {
+	out, err := s.git(ctx, dir, "diff", "--name-only", "--no-color", "-z", base, head)
+	if err != nil {
+		return 0, err
+	}
+	count := 0
+	for _, field := range strings.Split(out, "\x00") {
+		if field != "" {
+			count++
+		}
+	}
+	return count, nil
+}
+
+func (s *dirIndexSource) gitOutput(ctx context.Context, dir string, args ...string) (string, error) {
+	runCtx, cancel := context.WithTimeout(ctx, dirGitTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(runCtx, "git", append([]string{"-C", dir}, args...)...)
+	// status 默认会刷新 index 并写锁；读操作显式关闭可选锁，超时被杀也不会
+	// 留下 index.lock 把后续扫描卡死。
+	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+	raw, err := cmd.Output()
+	if err != nil {
+		if errors.Is(runCtx.Err(), context.DeadlineExceeded) {
+			return "", fmt.Errorf("git 超时（单分支上限 %s）", dirGitTimeout)
+		}
+		message := strings.TrimSpace(stderr.String())
+		if message == "" {
+			message = err.Error()
+		}
+		if strings.Contains(strings.ToLower(message), "permission denied") {
+			return "", errors.New("permission denied")
+		}
+		return "", errors.New(message)
+	}
+	return string(raw), nil
+}
+
+func (s *dirIndexSource) discoverCached(ctx context.Context, force bool) ([]dirCheckout, error) {
+	s.mu.Lock()
+	cached := append([]dirCheckout(nil), s.checkouts...)
+	at := s.discovered
+	s.mu.Unlock()
+	if !force && len(cached) > 0 && s.now().Sub(at) < dirDiscoveryTTL {
+		return cached, nil
+	}
+	checkouts, err := s.discover(ctx)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	s.checkouts = checkouts
+	s.discovered = s.now()
+	s.mu.Unlock()
+	return append([]dirCheckout(nil), checkouts...), nil
+}
+
+func (s *dirIndexSource) discover(ctx context.Context) ([]dirCheckout, error) {
+	seen := map[string]bool{}
+	out := []dirCheckout{}
+	add := func(dir string) {
+		dir = filepath.Clean(dir)
+		if seen[dir] || !underRoot(s.root, dir) {
+			return
+		}
+		info, err := os.Stat(filepath.Join(dir, ".git"))
+		if err != nil {
+			if os.IsPermission(err) {
+				seen[dir] = true
+				out = append(out, dirCheckout{path: dir, common: filepath.Join(dir, ".git"), err: "permission denied: " + filepath.Join(dir, ".git")})
+			}
+			return
+		}
+		if !info.IsDir() && !info.Mode().IsRegular() {
+			return
+		}
+		top, err := s.git(ctx, dir, "rev-parse", "--show-toplevel")
+		if err != nil || filepath.Clean(strings.TrimSpace(top)) != dir {
+			if dir == s.root && err != nil && strings.Contains(err.Error(), "must be run in a work tree") {
+				// 根目录只是一个裸仓库的容器（yaklang-workspace/.bare）。
+				seen[dir] = true
+				return
+			}
+			seen[dir] = true
+			message := "不是 Git 仓库工作区"
+			if err != nil {
+				message = gitError("打开仓库", err)
+			}
+			out = append(out, dirCheckout{path: dir, common: filepath.Join(dir, ".git"), err: message})
+			return
+		}
+		common := filepath.Join(dir, ".git")
+		if value, err := s.git(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
+			common = strings.TrimSpace(value)
+		} else if value, err := s.git(ctx, dir, "rev-parse", "--git-common-dir"); err == nil {
+			common = strings.TrimSpace(value)
+			if !filepath.IsAbs(common) {
+				common = filepath.Join(dir, common)
 			}
 		}
+		seen[dir] = true
+		out = append(out, dirCheckout{path: dir, common: filepath.Clean(common), gitDir: resolveGitDir(dir)})
 	}
-	if files, err := repo.StatusFiles(); err == nil {
-		entry.Dirty = len(files)
+	walkErr := filepath.WalkDir(s.root, func(p string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			if p == s.root {
+				return err
+			}
+			if os.IsPermission(err) {
+				seen[p] = true
+				out = append(out, dirCheckout{path: p, common: p, err: "permission denied: " + p})
+			}
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if !entry.IsDir() {
+			return nil
+		}
+		if p != s.root {
+			rel, relErr := filepath.Rel(s.root, p)
+			if relErr != nil {
+				return fs.SkipDir
+			}
+			depth := strings.Count(filepath.ToSlash(rel), "/") + 1
+			if depth > s.depth || strings.HasPrefix(entry.Name(), ".") || skippedDirNames[entry.Name()] {
+				return fs.SkipDir
+			}
+		}
+		if _, statErr := os.Stat(filepath.Join(p, ".git")); statErr != nil {
+			return nil
+		}
+		add(p)
+		// 主仓库的其它 worktree 可能在这个目录之外；只在根目录内收录。
+		for _, worktree := range s.gitWorktrees(ctx, p) {
+			add(worktree)
+		}
+		return fs.SkipDir
+	})
+	if walkErr != nil {
+		return nil, walkErr
 	}
-	if base, err := detectBase(repo, head); err == nil {
-		entry.Base = base.Ref
-		entry.Ahead, entry.Behind = base.Ahead, base.Behind
-		if changed, err := repo.ChangedFiles(base.SHA, head); err == nil {
-			entry.Changed = len(changed)
+	return out, nil
+}
+
+func resolveGitDir(dir string) string {
+	dotGit := filepath.Join(dir, ".git")
+	info, err := os.Stat(dotGit)
+	if err != nil {
+		return ""
+	}
+	if info.IsDir() {
+		return dotGit
+	}
+	raw, err := os.ReadFile(dotGit)
+	if err != nil {
+		return ""
+	}
+	line := strings.TrimSpace(string(raw))
+	if !strings.HasPrefix(line, "gitdir:") {
+		return ""
+	}
+	target := strings.TrimSpace(strings.TrimPrefix(line, "gitdir:"))
+	if !filepath.IsAbs(target) {
+		target = filepath.Join(dir, target)
+	}
+	return filepath.Clean(target)
+}
+
+func branchFromGitDir(gitDir string) (string, bool, bool) {
+	if gitDir == "" {
+		return "", false, false
+	}
+	raw, err := os.ReadFile(filepath.Join(gitDir, "HEAD"))
+	if err != nil {
+		return "", false, false
+	}
+	value := strings.TrimSpace(string(raw))
+	if strings.HasPrefix(value, "ref: refs/heads/") {
+		return strings.TrimPrefix(value, "ref: refs/heads/"), false, true
+	}
+	if len(value) >= 40 {
+		return "", true, true
+	}
+	return "", false, false
+}
+
+func (s *dirIndexSource) gitWorktrees(ctx context.Context, dir string) []string {
+	out, err := s.git(ctx, dir, "worktree", "list", "--porcelain")
+	if err != nil {
+		return nil
+	}
+	paths := []string{}
+	current := ""
+	bare := false
+	flush := func() {
+		if current != "" && !bare {
+			paths = append(paths, current)
+		}
+		current, bare = "", false
+	}
+	for _, line := range strings.Split(out, "\n") {
+		switch {
+		case strings.HasPrefix(line, "worktree "):
+			flush()
+			current = strings.TrimSpace(strings.TrimPrefix(line, "worktree "))
+		case line == "bare":
+			bare = true
 		}
 	}
-	return entry
+	flush()
+	return paths
+}
+
+func (s *dirIndexSource) applyPRs(ctx context.Context, items []serve.DirBranch) {
+	type repoQuery struct {
+		sample   string
+		branches []string
+	}
+	byRepo := map[string]*repoQuery{}
+	for _, item := range items {
+		if item.Detached || item.Branch == "" || item.RepoKey == "" {
+			continue
+		}
+		query := byRepo[item.RepoKey]
+		if query == nil {
+			query = &repoQuery{sample: item.Path}
+			byRepo[item.RepoKey] = query
+		}
+		query.branches = append(query.branches, item.Branch)
+	}
+	if len(byRepo) == 0 {
+		return
+	}
+	infos := map[string]map[string]prInfo{}
+	for common, query := range byRepo {
+		infos[common] = s.prForRepo(ctx, common, query.sample, query.branches)
+	}
+	for i := range items {
+		info, ok := infos[items[i].RepoKey][items[i].Branch]
+		if !ok {
+			continue
+		}
+		items[i].PRNumber, items[i].PRState, items[i].CI = info.number, info.state, info.ci
+	}
+}
+
+func (s *dirIndexSource) prForRepo(ctx context.Context, common, sample string, branches []string) map[string]prInfo {
+	if s.prLookup == nil || !hasGitHubRemote(common) {
+		return nil
+	}
+	sort.Strings(branches)
+	key := strings.Join(branches, "\x00")
+	s.prMu.Lock()
+	cached, ok := s.prCache[common]
+	s.prMu.Unlock()
+	if ok && cached.branchKey == key && s.now().Sub(cached.at) < dirFullTTL {
+		return cached.byBranch
+	}
+	result := s.prLookup(ctx, sample, branches)
+	if result == nil {
+		result = map[string]prInfo{}
+	}
+	s.prMu.Lock()
+	s.prCache[common] = dirPRCache{at: s.now(), branchKey: key, byBranch: result}
+	s.prMu.Unlock()
+	return result
+}
+
+func hasGitHubRemote(common string) bool {
+	raw, err := os.ReadFile(filepath.Join(common, "config"))
+	if err != nil {
+		return false
+	}
+	return strings.Contains(strings.ToLower(string(raw)), "github.com")
+}
+
+func lookupGitHubPRs(ctx context.Context, repoDir string, branches []string) map[string]prInfo {
+	if _, err := exec.LookPath("gh"); err != nil {
+		return nil
+	}
+	runCtx, cancel := context.WithTimeout(ctx, dirPRTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(runCtx, "gh", "pr", "list", "--state", "open", "--limit", "100", "--json", "number,headRefName,state,statusCheckRollup,updatedAt")
+	cmd.Dir = repoDir
+	raw, err := cmd.Output()
+	if err != nil {
+		return nil
+	}
+	var list []struct {
+		Number            int    `json:"number"`
+		HeadRefName       string `json:"headRefName"`
+		State             string `json:"state"`
+		UpdatedAt         string `json:"updatedAt"`
+		StatusCheckRollup []struct {
+			Conclusion string `json:"conclusion"`
+			State      string `json:"state"`
+			Status     string `json:"status"`
+		} `json:"statusCheckRollup"`
+	}
+	if err := json.Unmarshal(raw, &list); err != nil {
+		return nil
+	}
+	wanted := map[string]bool{}
+	for _, branch := range branches {
+		wanted[branch] = true
+	}
+	out := map[string]prInfo{}
+	updated := map[string]string{}
+	for _, pr := range list {
+		if !wanted[pr.HeadRefName] || pr.Number == 0 {
+			continue
+		}
+		if previous, ok := updated[pr.HeadRefName]; ok && previous >= pr.UpdatedAt {
+			continue
+		}
+		out[pr.HeadRefName] = prInfo{number: pr.Number, state: pr.State, ci: ciStatus(pr.StatusCheckRollup)}
+		updated[pr.HeadRefName] = pr.UpdatedAt
+	}
+	return out
+}
+
+func ciStatus(checks []struct {
+	Conclusion string `json:"conclusion"`
+	State      string `json:"state"`
+	Status     string `json:"status"`
+}) string {
+	failed, pending, passed := false, false, false
+	for _, check := range checks {
+		value := strings.ToUpper(strings.TrimSpace(check.Conclusion))
+		if value == "" {
+			value = strings.ToUpper(strings.TrimSpace(check.State))
+		}
+		if value == "" {
+			value = strings.ToUpper(strings.TrimSpace(check.Status))
+		}
+		switch value {
+		case "FAILURE", "ERROR", "CANCELLED", "TIMED_OUT", "ACTION_REQUIRED", "STARTUP_FAILURE":
+			failed = true
+		case "PENDING", "QUEUED", "IN_PROGRESS", "WAITING", "EXPECTED":
+			pending = true
+		case "SUCCESS", "NEUTRAL", "SKIPPED":
+			passed = true
+		}
+	}
+	switch {
+	case failed:
+		return "failure"
+	case pending:
+		return "pending"
+	case passed:
+		return "success"
+	default:
+		return ""
+	}
+}
+
+func diffBranches(previous, current []serve.DirBranch) serve.DirDelta {
+	oldByID := make(map[string]serve.DirBranch, len(previous))
+	for _, item := range previous {
+		oldByID[item.ID] = item
+	}
+	seen := make(map[string]bool, len(current))
+	delta := serve.DirDelta{Updated: []serve.DirBranch{}}
+	for _, item := range current {
+		seen[item.ID] = true
+		if old, ok := oldByID[item.ID]; !ok || old != item {
+			delta.Updated = append(delta.Updated, item)
+		}
+	}
+	for _, item := range previous {
+		if !seen[item.ID] {
+			delta.Removed = append(delta.Removed, item.ID)
+		}
+	}
+	return delta
+}
+
+func parseStatusPaths(raw string) []string {
+	fields := strings.Split(raw, "\x00")
+	paths := make([]string, 0, len(fields)/2)
+	for i := 0; i < len(fields); i++ {
+		field := fields[i]
+		if len(field) < 4 {
+			continue
+		}
+		code := field[:2]
+		path := field[3:]
+		if code[0] == 'R' || code[0] == 'C' {
+			if i+1 < len(fields) {
+				i++
+				path = fields[i]
+			}
+		}
+		if path != "" {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
+func lastActivity(root string, committed time.Time, paths []string) time.Time {
+	latest := committed
+	for _, p := range paths {
+		info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p)))
+		if err == nil && info.ModTime().After(latest) {
+			latest = info.ModTime()
+		}
+	}
+	return latest
+}
+
+func gitError(prefix string, err error) string {
+	message := err.Error()
+	if strings.Contains(message, "超时") {
+		return prefix + "：" + message
+	}
+	if strings.Contains(strings.ToLower(message), "permission denied") {
+		return prefix + "：permission denied"
+	}
+	return prefix + "：" + message
+}
+
+func hashText(text string) string {
+	sum := sha256.Sum256([]byte(text))
+	return hex.EncodeToString(sum[:8])
+}
+
+type agentHit struct {
+	name string
+	cpu  uint64
+}
+
+// probeAgents 在 Linux 上扫 /proc，找出 cwd 位于某个 worktree 的 pi/agy。
+func probeAgents(paths []string) map[string]agentHit {
+	if runtime.GOOS != "linux" || len(paths) == 0 {
+		return nil
+	}
+	clean := make([]string, 0, len(paths))
+	for _, p := range paths {
+		clean = append(clean, filepath.Clean(p))
+	}
+	entries, err := os.ReadDir("/proc")
+	if err != nil {
+		return nil
+	}
+	found := map[string]map[string]bool{}
+	cpu := map[string]uint64{}
+	self := strconv.Itoa(os.Getpid())
+	for _, entry := range entries {
+		if !entry.IsDir() {
+			continue
+		}
+		pid := entry.Name()
+		if pid == self {
+			continue
+		}
+		if _, err := strconv.Atoi(pid); err != nil {
+			continue
+		}
+		cwd, err := os.Readlink(filepath.Join("/proc", pid, "cwd"))
+		if err != nil {
+			continue
+		}
+		cwd = filepath.Clean(cwd)
+		hit := ""
+		for _, candidate := range clean {
+			if cwd == candidate || strings.HasPrefix(cwd, candidate+string(os.PathSeparator)) {
+				hit = candidate
+				break
+			}
+		}
+		if hit == "" {
+			continue
+		}
+		raw, err := os.ReadFile(filepath.Join("/proc", pid, "cmdline"))
+		if err != nil {
+			continue
+		}
+		matched := false
+		for _, arg := range strings.Split(string(raw), "\x00") {
+			if arg == "" {
+				continue
+			}
+			base := filepath.Base(arg)
+			name := ""
+			switch {
+			case base == "pi" || strings.Contains(arg, "pi-coding-agent"):
+				name = "pi"
+			case base == "agy":
+				name = "agy"
+			}
+			if name == "" {
+				continue
+			}
+			if found[hit] == nil {
+				found[hit] = map[string]bool{}
+			}
+			found[hit][name] = true
+			matched = true
+		}
+		if matched {
+			cpu[hit] += processCPU(pid)
+		}
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	out := map[string]agentHit{}
+	for path, names := range found {
+		list := make([]string, 0, len(names))
+		for name := range names {
+			list = append(list, name)
+		}
+		sort.Strings(list)
+		out[path] = agentHit{name: strings.Join(list, "+"), cpu: cpu[path]}
+	}
+	return out
+}
+
+func processCPU(pid string) uint64 {
+	raw, err := os.ReadFile(filepath.Join("/proc", pid, "stat"))
+	if err != nil {
+		return 0
+	}
+	text := string(raw)
+	closeParen := strings.LastIndex(text, ")")
+	if closeParen < 0 {
+		return 0
+	}
+	fields := strings.Fields(text[closeParen+2:])
+	// 去掉 comm 后，state 是 fields[0]；utime/stime 是原 stat 的第 14/15 列。
+	if len(fields) < 13 {
+		return 0
+	}
+	u, _ := strconv.ParseUint(fields[11], 10, 64)
+	s, _ := strconv.ParseUint(fields[12], 10, 64)
+	return u + s
 }
 
 func assignRepoNames(items []serve.DirBranch, root string) []serve.DirBranch {
@@ -336,102 +1201,6 @@ func repoNameFromCommon(common string) string {
 		return filepath.Base(filepath.Dir(strings.TrimRight(common, string(os.PathSeparator))))
 	}
 	return strings.TrimSuffix(base, ".git")
-}
-
-func (s *dirIndexSource) discover(ctx context.Context) ([]dirCheckout, error) {
-	seen := map[string]bool{}
-	out := []dirCheckout{}
-	add := func(dir string) {
-		dir = filepath.Clean(dir)
-		if seen[dir] || !underRoot(s.root, dir) {
-			return
-		}
-		info, err := os.Stat(filepath.Join(dir, ".git"))
-		if err != nil || (!info.IsDir() && !info.Mode().IsRegular()) {
-			return
-		}
-		top, err := gitOutput(dir, "rev-parse", "--show-toplevel")
-		if err != nil || filepath.Clean(strings.TrimSpace(top)) != dir {
-			return
-		}
-		common := filepath.Join(dir, ".git")
-		if value, err := gitOutput(dir, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
-			common = strings.TrimSpace(value)
-		} else if value, err := gitOutput(dir, "rev-parse", "--git-common-dir"); err == nil {
-			common = strings.TrimSpace(value)
-			if !filepath.IsAbs(common) {
-				common = filepath.Join(dir, common)
-			}
-		}
-		seen[dir] = true
-		out = append(out, dirCheckout{path: dir, common: filepath.Clean(common)})
-	}
-	walkErr := filepath.WalkDir(s.root, func(p string, entry fs.DirEntry, err error) error {
-		if err != nil {
-			if p == s.root {
-				return err
-			}
-			return nil
-		}
-		if ctx.Err() != nil {
-			return ctx.Err()
-		}
-		if !entry.IsDir() {
-			return nil
-		}
-		if p != s.root {
-			rel, relErr := filepath.Rel(s.root, p)
-			if relErr != nil {
-				return fs.SkipDir
-			}
-			depth := strings.Count(filepath.ToSlash(rel), "/") + 1
-			if depth > s.depth || strings.HasPrefix(entry.Name(), ".") || skippedDirNames[entry.Name()] {
-				return fs.SkipDir
-			}
-		}
-		if _, statErr := os.Stat(filepath.Join(p, ".git")); statErr != nil {
-			return nil
-		}
-		add(p)
-		// 主仓库的其它 worktree 可能在这个目录之外；只在根目录内收录。
-		for _, worktree := range gitWorktrees(p) {
-			add(worktree)
-		}
-		return fs.SkipDir
-	})
-	if walkErr != nil {
-		return nil, walkErr
-	}
-	return out, nil
-}
-
-func gitWorktrees(dir string) []string {
-	out, err := gitOutput(dir, "worktree", "list", "--porcelain")
-	if err != nil {
-		return nil
-	}
-	paths := []string{}
-	for _, line := range strings.Split(out, "\n") {
-		if strings.HasPrefix(line, "worktree ") {
-			paths = append(paths, strings.TrimSpace(strings.TrimPrefix(line, "worktree ")))
-		}
-	}
-	return paths
-}
-
-func gitOutput(dir string, args ...string) (string, error) {
-	cmd := exec.Command("git", append([]string{"-C", dir}, args...)...)
-	var stderr bytes.Buffer
-	cmd.Stderr = &stderr
-	raw, err := cmd.Output()
-	if err != nil {
-		message := strings.TrimSpace(stderr.String())
-		if message == "" {
-			message = err.Error()
-		}
-		return "", errors.New(message)
-	}
-	return string(raw), nil
 }
 
 func underRoot(root, p string) bool {

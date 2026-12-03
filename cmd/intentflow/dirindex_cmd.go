@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -89,10 +90,23 @@ func runDirIndex(args []string) error {
 	if err != nil {
 		return err
 	}
+	shutdown := serve.NewShutdown()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		select {
+		case <-shutdown.Done():
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
+	// 先监听再后台扫描：首屏立刻返回骨架，扫描完成后 SSE 推增量。
+	go source.Warm(ctx)
+	go source.Start(ctx)
 	return serve.ListenDir(serve.DirConfig{
 		Host: cfg.host, Port: cfg.port, DistDir: cfg.dist, DistFS: frontend.Dist(),
 		Source: source, OpenBrowser: !cfg.noOpen && isTerminal(os.Stdout),
-		Shutdown: serve.NewShutdown(), Update: newUpdateChecker().Status,
+		Shutdown: shutdown, Update: newUpdateChecker().Status,
 	})
 }
 

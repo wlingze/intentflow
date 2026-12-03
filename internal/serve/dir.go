@@ -3,9 +3,9 @@ package serve
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"html/template"
 	"io/fs"
 	"net/http"
 	"path"
@@ -21,7 +21,7 @@ import (
 // ErrWorkbenchNotFound 表示目录索引里没有这个 worktree。
 var ErrWorkbenchNotFound = errors.New("worktree 不存在")
 
-// DirBranch 是主页的一行：仓库 + 分支 + worktree 路径。
+// DirBranch 是项目视图的一行：仓库 + 分支 + worktree 路径。
 type DirBranch struct {
 	ID   string `json:"id"`
 	Repo string `json:"repo"`
@@ -37,10 +37,42 @@ type DirBranch struct {
 	Commit      string    `json:"commit,omitempty"`
 	Subject     string    `json:"subject,omitempty"`
 	CommittedAt time.Time `json:"committed_at,omitempty"`
-	Detached    bool      `json:"detached"`
-	Error       string    `json:"error,omitempty"`
-	// GroupStart 标记同一仓库的第一行，只用于表格分隔线。
-	GroupStart bool `json:"-"`
+	// LastActivity 是提交时间与未提交文件 mtime 的较大值。
+	LastActivity time.Time `json:"last_activity,omitempty"`
+	Detached     bool      `json:"detached"`
+	// Agent 非空表示 pi/agy 进程在这个 worktree 里；AgentState 区分
+	// working（本轮 CPU 有增长）与 idle。
+	Agent      string `json:"agent,omitempty"`
+	AgentState string `json:"agent_state,omitempty"`
+	// CanRebase 表示落后基线、工作区干净且不是 detached。
+	CanRebase bool `json:"can_rebase"`
+	// PRNumber/PRState/CI 来自 gh；拿不到时保持空值。
+	PRNumber int    `json:"pr_number,omitempty"`
+	PRState  string `json:"pr_state,omitempty"`
+	CI       string `json:"ci,omitempty"`
+	Error    string `json:"error,omitempty"`
+}
+
+// DirState 描述目录扫描的进度与最近一次错误。
+type DirState struct {
+	Scanning  bool      `json:"scanning"`
+	ScannedAt time.Time `json:"scanned_at,omitempty"`
+	Error     string    `json:"error,omitempty"`
+}
+
+// DirSnapshot 是页面与 API 的完整快照。
+type DirSnapshot struct {
+	Root     string      `json:"root"`
+	Title    string      `json:"title,omitempty"`
+	Branches []DirBranch `json:"branches"`
+	DirState
+}
+
+// DirDelta 只包含发生变化的行，SSE 用它做局部更新。
+type DirDelta struct {
+	Updated []DirBranch `json:"updated"`
+	Removed []string    `json:"removed,omitempty"`
+	DirState
 }
 
 // DirSource 扫描一个目录，并按需打开某个 worktree 的工作台。
@@ -48,6 +80,8 @@ type DirBranch struct {
 type DirSource interface {
 	Root() string
 	List(ctx context.Context, refresh bool) ([]DirBranch, error)
+	State() DirState
+	Subscribe(ctx context.Context) (<-chan DirDelta, func())
 	Open(id string) (DirWorkbench, error)
 }
 
@@ -73,24 +107,15 @@ type DirConfig struct {
 }
 
 type dirHandler struct {
-	cfg   DirConfig
-	dist  fs.FS
-	index *template.Template
+	cfg  DirConfig
+	dist fs.FS
 
 	mu       sync.Mutex
 	handlers map[string]http.Handler
 	locks    map[string]*sync.Mutex
 }
 
-type dirIndexData struct {
-	Title    string
-	Root     string
-	Branches []DirBranch
-	Count    int
-	Error    string
-}
-
-// NewDirHandler 提供主页、/api/repos.json 与每个分支的 /wt/<id>/ 工作台。
+// NewDirHandler 提供主页、/api/repos.json、/api/events 与每个分支的 /wt/<id>/ 工作台。
 func NewDirHandler(cfg DirConfig) (http.Handler, error) {
 	if cfg.Source == nil {
 		return nil, errors.New("缺少目录来源")
@@ -99,23 +124,13 @@ func NewDirHandler(cfg DirConfig) (http.Handler, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := fs.Stat(dist, "index.html"); err != nil {
-		return nil, fmt.Errorf("二进制里没有前端产物；先运行 scripts/build.sh")
-	}
-	parse, err := template.New("index").Funcs(template.FuncMap{
-		"datetime": func(t time.Time) string {
-			if t.IsZero() {
-				return "—"
-			}
-			return t.Local().Format("2006-01-02 15:04")
-		},
-		"ago": relativeTime,
-	}).Parse(dirIndexHTML)
-	if err != nil {
-		return nil, err
+	for _, name := range []string{"index.html", "dirindex.html"} {
+		if _, err := fs.Stat(dist, name); err != nil {
+			return nil, fmt.Errorf("二进制里没有前端产物 %s；先运行 scripts/build.sh", name)
+		}
 	}
 	return gzipMiddleware(&dirHandler{
-		cfg: cfg, dist: dist, index: parse,
+		cfg: cfg, dist: dist,
 		handlers: map[string]http.Handler{}, locks: map[string]*sync.Mutex{},
 	}), nil
 }
@@ -147,26 +162,43 @@ func (h *dirHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if clean == "/" {
+	switch clean {
+	case "/":
 		h.serveIndex(w, r)
 		return
-	}
-	switch clean {
 	case "/api/repos", "/api/repos.json":
 		h.serveRepos(w, r)
+		return
+	case "/api/events":
+		h.serveEvents(w, r)
 		return
 	}
 	h.serveAsset(w, r, strings.TrimPrefix(clean, "/"))
 }
 
+// serveIndex 返回 dirindex 的 React 入口。页面自己拉快照与 SSE，HTML 不随
+// 扫描结果变化，所以可以直接长缓存以外的静态处理。
 func (h *dirHandler) serveIndex(w http.ResponseWriter, r *http.Request) {
-	refresh := r.URL.Query().Get("refresh") != ""
-	items, err := h.cfg.Source.List(r.Context(), refresh)
-	data := dirIndexData{
-		Title:    h.cfg.IndexTitle,
+	data, err := fs.ReadFile(h.dist, "dirindex.html")
+	if err != nil {
+		http.Error(w, "二进制里没有 dirindex.html；先运行 scripts/build.sh", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	_, _ = w.Write(data)
+}
+
+func (h *dirHandler) snapshot(ctx context.Context, refresh bool) DirSnapshot {
+	items, err := h.cfg.Source.List(ctx, refresh)
+	if items == nil {
+		items = []DirBranch{}
+	}
+	data := DirSnapshot{
 		Root:     h.cfg.Source.Root(),
-		Branches: markGroupStarts(items),
-		Count:    len(items),
+		Title:    h.cfg.IndexTitle,
+		Branches: items,
+		DirState: h.cfg.Source.State(),
 	}
 	if data.Title == "" {
 		data.Title = "intentflow · 目录里的分支"
@@ -174,25 +206,66 @@ func (h *dirHandler) serveIndex(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		data.Error = err.Error()
 	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-store")
-	_ = h.index.Execute(w, data)
+	return data
 }
 
 func (h *dirHandler) serveRepos(w http.ResponseWriter, r *http.Request) {
-	items, err := h.cfg.Source.List(r.Context(), r.URL.Query().Get("refresh") != "")
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
+	data := h.snapshot(r.Context(), r.URL.Query().Get("refresh") != "")
+	writeJSON(w, http.StatusOK, data)
+}
+
+// serveEvents 推送增量行。首帧发完整快照，之后只发变化的行。
+func (h *dirHandler) serveEvents(w http.ResponseWriter, r *http.Request) {
+	flusher, ok := w.(http.Flusher)
+	if !ok {
+		http.Error(w, "streaming unsupported", http.StatusInternalServerError)
 		return
 	}
-	if items == nil {
-		items = []DirBranch{}
+	w.Header().Set("Content-Type", "text/event-stream; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-cache")
+	w.Header().Set("Connection", "keep-alive")
+	w.Header().Set("X-Accel-Buffering", "no")
+	_, _ = fmt.Fprint(w, "retry: 3000\n\n")
+	flusher.Flush()
+
+	events, cancel := h.cfg.Source.Subscribe(r.Context())
+	defer cancel()
+
+	if err := writeSSE(w, "snapshot", h.snapshot(r.Context(), false)); err != nil {
+		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"root":       h.cfg.Source.Root(),
-		"scanned_at": time.Now().UTC().Format(time.RFC3339),
-		"branches":   items,
-	})
+	flusher.Flush()
+
+	ticker := time.NewTicker(15 * time.Second)
+	defer ticker.Stop()
+	for {
+		select {
+		case delta, ok := <-events:
+			if !ok {
+				return
+			}
+			if err := writeSSE(w, "delta", delta); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-ticker.C:
+			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-r.Context().Done():
+			return
+		}
+	}
+}
+
+func writeSSE(w http.ResponseWriter, event string, value any) error {
+	data, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(w, "event: %s\ndata: %s\n\n", event, data)
+	return err
 }
 
 func (h *dirHandler) serveWorktree(w http.ResponseWriter, r *http.Request, clean string) {
@@ -292,176 +365,3 @@ func (h *dirHandler) serveAsset(w http.ResponseWriter, r *http.Request, rel stri
 	}
 	http.ServeContent(w, r, rel, info.ModTime(), bytes.NewReader(data))
 }
-
-func markGroupStarts(items []DirBranch) []DirBranch {
-	out := append([]DirBranch(nil), items...)
-	previous := ""
-	for i := range out {
-		out[i].GroupStart = i == 0 || out[i].Repo != previous
-		previous = out[i].Repo
-	}
-	return out
-}
-
-func relativeTime(t time.Time) string {
-	if t.IsZero() {
-		return ""
-	}
-	delta := time.Since(t)
-	switch {
-	case delta < time.Minute:
-		return "刚刚"
-	case delta < time.Hour:
-		return fmt.Sprintf("%d 分钟前", int(delta.Minutes()))
-	case delta < 24*time.Hour:
-		return fmt.Sprintf("%d 小时前", int(delta.Hours()))
-	case delta < 30*24*time.Hour:
-		return fmt.Sprintf("%d 天前", int(delta.Hours()/24))
-	default:
-		return t.Local().Format("2006-01-02")
-	}
-}
-
-const dirIndexHTML = `<!doctype html>
-<html lang="zh-CN">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{{.Title}}</title>
-<style>
-:root{color-scheme:light dark;--bg:#f6f5f1;--fg:#1f2328;--muted:#656d76;--line:#e4e0d6;--line-strong:#c9c3b4;--card:#fff;--accent:#4a6fa5;--ok:#2f7d4f;--warn:#a8611b;--tag-bg:#ece9e0;--cols:140px 240px minmax(280px,1fr) 104px 104px 128px;--gap:16px;--row:60px}
-@media (prefers-color-scheme:dark){:root{--bg:#161b22;--fg:#e6edf3;--muted:#8b949e;--line:#262c36;--line-strong:#3a424d;--card:#0d1117;--accent:#7aa2d6;--ok:#6fcf97;--warn:#e0a458;--tag-bg:#21262d}}
-*{box-sizing:border-box}
-html{color-scheme:light dark}
-body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.5 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:1280px;margin:0 auto;padding:40px 32px 72px}
-h1{font-size:26px;line-height:1.25;margin:0 0 6px}
-.lead{margin:0;color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.toolbar{display:flex;align-items:center;gap:12px;margin:24px 0 14px;min-width:0}
-.search{flex:0 1 360px;min-width:200px}
-.search input{width:100%;height:36px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--fg);font:inherit}
-.search input::placeholder{color:var(--muted)}
-.search input:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-.button,.link{height:36px;display:inline-flex;align-items:center;padding:0 14px;border-radius:8px;font-size:13px;text-decoration:none;white-space:nowrap}
-.button{background:var(--accent);color:#fff}
-.link{color:var(--accent);border:1px solid var(--line)}
-.toolbar-meta{margin-left:auto;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.table{border-top:1px solid var(--line-strong)}
-.thead,.tr{display:grid;grid-template-columns:var(--cols);column-gap:var(--gap);align-items:center}
-.thead{position:sticky;top:0;z-index:2;height:36px;background:var(--bg);color:var(--muted);font-size:12px;font-weight:600;letter-spacing:.03em;border-bottom:1px solid var(--line)}
-.thead span{white-space:nowrap}
-.head-num{text-align:right}
-.tr{height:var(--row);padding:0 10px;margin:0 -10px;border-bottom:1px solid var(--line);border-radius:6px;color:inherit;text-decoration:none;overflow:hidden}
-.tr.group-start{border-top:1px solid var(--line-strong)}
-.tr:hover{background:var(--card)}
-.tr[hidden]{display:none}
-.td{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.repo{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--muted)}
-.branch{display:flex;align-items:center;gap:8px;min-width:0}
-.branch-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;font-weight:600}
-.commit{display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0}
-.subject{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
-.commit-meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
-.commit-meta code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:var(--fg)}
-.num{text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
-.num .arrow{font-size:11px;margin-right:1px}
-.num .up{color:var(--ok)}
-.num .down{color:var(--warn)}
-.state{display:flex;align-items:center;justify-content:flex-end;gap:6px}
-.tag{display:inline-flex;align-items:center;justify-content:center;height:24px;border:1px solid var(--line);border-radius:999px;background:var(--tag-bg);font-size:12px;line-height:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tag-detached{flex:0 0 72px;width:72px;color:var(--muted);font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11px}
-.tag-dirty{width:96px;color:var(--warn);border-color:currentColor;background:transparent}
-.tag-none{width:96px;color:var(--muted);border-color:transparent;background:transparent}
-.error-row{color:var(--warn)}
-.empty{margin-top:12px;padding:28px 24px;border:1px dashed var(--line-strong);border-radius:10px;color:var(--muted);font-size:14px}
-.empty code{color:var(--fg)}
-.error{color:#b3261e;margin:0 0 16px}
-.note{margin:18px 0 0;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.note code{color:var(--fg)}
-@media (max-width:1199px){
-  :root{--cols:136px 220px minmax(220px,1fr) 90px 90px 116px;--gap:12px}
-  main{padding:32px 20px 64px}
-  h1{font-size:22px}
-}
-@media (max-width:820px){
-  .thead{display:none}
-  .tr{grid-template-columns:minmax(0,1fr);height:auto;row-gap:8px;padding:14px 6px}
-  .td{white-space:normal;overflow:visible;text-overflow:clip}
-  .branch-name,.subject,.commit-meta,.lead,.note{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-  .num{text-align:left}
-  .state{justify-content:flex-start}
-  .toolbar{flex-wrap:wrap}
-  .search{flex:1 1 100%;max-width:none}
-  .toolbar-meta{margin-left:0}
-}
-</style>
-</head>
-<body><main>
-<header>
-  <h1>{{.Title}}</h1>
-  <p class="lead">点击分支进入同一个端口的 diff 工作台。根目录：<code>{{.Root}}</code></p>
-</header>
-<section class="toolbar" aria-label="工具">
-  <label class="search"><input id="filter" type="search" placeholder="筛选仓库、分支、路径或提交" aria-label="筛选分支"></label>
-  <a class="button" href="?refresh=1">重新扫描</a>
-  <a class="link" href="api/repos.json">JSON</a>
-  <span class="toolbar-meta" id="count">{{.Count}} 个分支</span>
-</section>
-{{if .Error}}<p class="error">{{.Error}}</p>{{end}}
-{{if .Branches}}<div class="table" role="table" aria-label="目录里的分支">
-  <div class="thead" role="row">
-    <span role="columnheader">仓库</span>
-    <span role="columnheader">分支</span>
-    <span role="columnheader">最后提交</span>
-    <span role="columnheader" class="head-num">领先/落后</span>
-    <span role="columnheader" class="head-num">改动文件</span>
-    <span role="columnheader" class="head-num">工作区</span>
-  </div>
-  {{range .Branches}}{{if .Error}}
-  <div class="tr error-row" role="row" data-search="{{.Repo}} {{.Branch}} {{.Path}} {{.Error}}">
-    <span class="td repo" title="{{.Repo}}">{{if .Repo}}{{.Repo}}{{else}}—{{end}}</span>
-    <span class="td branch"><span class="branch-name" title="{{.Branch}}">{{if .Branch}}{{.Branch}}{{else}}—{{end}}</span></span>
-    <span class="td commit"><span class="subject" title="{{.Error}}">{{.Error}}</span><span class="commit-meta" title="{{.Path}}">{{.Path}}</span></span>
-    <span class="td num">—</span>
-    <span class="td num">—</span>
-    <span class="td state"><span class="tag tag-none">—</span></span>
-  </div>
-  {{else}}<a class="tr{{if .GroupStart}} group-start{{end}}" role="row" href="wt/{{.ID}}/" data-repo="{{.Repo}}" data-search="{{.Repo}} {{.Branch}} {{.Path}} {{.Subject}} {{.Commit}}">
-    <span class="td repo" title="{{.Repo}}">{{if .Repo}}{{.Repo}}{{else}}—{{end}}</span>
-    <span class="td branch"><span class="branch-name" title="{{.Branch}}">{{if .Branch}}{{.Branch}}{{else}}—{{end}}</span>{{if .Detached}}<span class="tag tag-detached">detached</span>{{end}}</span>
-    <span class="td commit">
-      <span class="subject" title="{{.Subject}}">{{if .Subject}}{{.Subject}}{{else}}—{{end}}</span>
-      <span class="commit-meta" title="{{if .Commit}}{{.Commit}}{{else}}—{{end}} · {{if .CommittedAt}}{{datetime .CommittedAt}}{{else}}—{{end}} · {{.Path}}">{{if .Commit}}<code>{{.Commit}}</code>{{else}}—{{end}} · {{if .CommittedAt}}{{ago .CommittedAt}}{{else}}—{{end}} · {{.Path}}</span>
-    </span>
-    <span class="td num" title="基线 {{if .Base}}{{.Base}}{{else}}—{{end}}">{{if .Base}}<span class="up">↑</span>{{.Ahead}} <span class="down">↓</span>{{.Behind}}{{else}}—{{end}}</span>
-    <span class="td num" title="相对基线改动的文件数">{{.Changed}}</span>
-    <span class="td state">{{if gt .Dirty 0}}<span class="tag tag-dirty" title="{{.Dirty}} 个未提交文件">未提交 {{.Dirty}}</span>{{else}}<span class="tag tag-none">—</span>{{end}}</span>
-  </a>{{end}}{{end}}
-</div>{{else}}<p class="empty">这个目录下没有 Git 仓库或 worktree。<br>检查路径 <code>{{.Root}}</code>，或确认目录里有 <code>.git</code>。扫描深度最多 4 层；隐藏目录会被跳过。</p>{{end}}
-<p class="note">根目录：<code>{{.Root}}</code> · 共 {{.Count}} 个分支</p>
-<script>
-(() => {
-  const input = document.getElementById('filter');
-  const count = document.getElementById('count');
-  const rows = Array.from(document.querySelectorAll('.tr[data-search]'));
-  if (!input || !count || rows.length === 0) return;
-  const total = rows.length;
-  const apply = () => {
-    const query = input.value.trim().toLowerCase();
-    let visible = 0;
-    let previous = null;
-    for (const row of rows) {
-      const hit = !query || row.dataset.search.toLowerCase().includes(query);
-      row.hidden = !hit;
-      if (!hit) continue;
-      visible += 1;
-      const repo = row.dataset.repo || '';
-      row.classList.toggle('group-start', previous !== null && repo !== previous);
-      previous = repo;
-    }
-    count.textContent = query ? visible + ' / ' + total + ' 个分支' : total + ' 个分支';
-  };
-  input.addEventListener('input', apply);
-})();
-</script>
-</main></body></html>`
