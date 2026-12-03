@@ -1,6 +1,7 @@
 import { mountWorkbench } from '../../frontend/src/workbench';
 import { parsePrUrl } from './github.js';
 import { clearStageMarks } from '../../frontend/src/lib/marks';
+import { setGitHubReviewOpen } from '../../frontend/src/lib/githubReview';
 import { createPrSource } from './prSource.js';
 
 const HASH = '#intentflow';
@@ -11,6 +12,11 @@ let tabEl = null;
 let tabItem = null;
 let stylesAdded = false;
 let sheet;
+// GitHub 原生评审弹窗：打开时工作台让位（整体下移到弹窗下缘）。
+let reviewRect = null;
+let reviewOpen = false;
+let reviewTimer = 0;
+const REVIEW_FIELD = 'textarea[name^="pull_request_review"], #review_body, #pull_request_review_body, [data-review-form] textarea';
 
 function addStyles() {
   if (stylesAdded) return;
@@ -94,16 +100,49 @@ function removeStrayTabs() {
   }
 }
 
-// 宿主高度只取决于视口与 PR tab 栏，不读取 diff 内容高度。
+// 宿主高度只取决于视口、PR tab 栏与 GitHub 弹窗，不读取 diff 内容高度。
 function sizeHost(host) {
   // Turbo 可能替换 tab 节点；优先使用仍在文档里的元素，避免读到 0 矩形。
   const tab = tabEl?.isConnected ? tabEl : document.querySelector(`[${TAB}]`);
   const nav = tab?.closest('nav') || tab?.closest('[role="tablist"]') || tab?.parentElement;
   const viewport = window.innerHeight;
-  const top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
+  let top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
+  // 让位：工作台从弹窗下缘开始，顶部工具条不会被弹窗盖住一半。
+  // 弹窗比视口还高时保留 260px 的工作台高度，仍可滚动。
+  if (reviewRect && reviewRect.bottom > top) top = Math.round(reviewRect.bottom) + 8;
+  top = Math.max(0, Math.min(top, viewport - 260));
   const height = `${viewport - top}px`;
   if (host.style.top !== `${top}px`) host.style.top = `${top}px`;
   if (host.style.height !== height) host.style.height = height;
+}
+
+// 找到 GitHub 评审弹窗的定位容器：textarea 的绝对/固定定位祖先。
+function findReviewPopover() {
+  for (const field of document.querySelectorAll(REVIEW_FIELD)) {
+    const rect = field.getBoundingClientRect();
+    if (!rect.width || !rect.height) continue;
+    let node = field;
+    while (node && node !== document.body) {
+      const position = getComputedStyle(node).position;
+      if (position === 'absolute' || position === 'fixed') return node;
+      node = node.parentElement;
+    }
+    return field;
+  }
+  return null;
+}
+
+// 弹窗由 GitHub 的 React 树按需挂载/卸载，只能轮询；只查几个选择器，成本恒定。
+function syncReviewDialog() {
+  if (!active) return;
+  const popover = findReviewPopover();
+  const open = Boolean(popover);
+  reviewRect = popover ? popover.getBoundingClientRect() : null;
+  if (open !== reviewOpen) {
+    reviewOpen = open;
+    setGitHubReviewOpen(open);
+  }
+  position();
 }
 
 let positionFrame = 0;
@@ -122,7 +161,8 @@ function mount(pr) {
   host.id = 'intentflow-userscript-root';
   // GitHub 可替换 head 中的样式。直接设置本次挂载的宿主，首帧就给 Shadow DOM 确定高度。
   Object.assign(host.style, {
-    position: 'fixed', left: '0', right: '0', zIndex: '300', display: 'flex', flexDirection: 'column',
+    // 高于 GitHub 页面自身（含 PR 头部与下拉菜单）；弹窗让位由 sizeHost 处理。
+    position: 'fixed', left: '0', right: '0', zIndex: '1000', display: 'flex', flexDirection: 'column',
     boxSizing: 'border-box', minHeight: '0', overflow: 'hidden',
     background: 'var(--bg, #fff)', boxShadow: '0 -1px 0 var(--line, #d0d7de)',
   });
@@ -156,6 +196,9 @@ function mount(pr) {
   active = { host, root, source, key: `${pr.owner}/${pr.repo}#${pr.number}` };
   document.addEventListener('scroll', position, { passive: true, capture: true });
   window.addEventListener('resize', position);
+  clearInterval(reviewTimer);
+  reviewTimer = window.setInterval(syncReviewDialog, 400);
+  syncReviewDialog();
 }
 
 // 发布成功后不再留在工作台：回到 PR 顶部，tab 仍在，可再次打开。
@@ -183,6 +226,11 @@ function destroy() {
   active = null;
   cancelAnimationFrame(positionFrame);
   positionFrame = 0;
+  clearInterval(reviewTimer);
+  reviewTimer = 0;
+  reviewRect = null;
+  reviewOpen = false;
+  setGitHubReviewOpen(false);
 }
 
 function markTab(open) {
