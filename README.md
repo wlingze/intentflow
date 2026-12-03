@@ -5,9 +5,10 @@
 它不像 GitHub PR 页面那样需要推送、建 PR、等 CI。打开本地仓库，直接看改动、
 写评论、复制一份 Markdown 交给 Claude Code / Codex / pi 之类的编码代理。
 
-[![Install userscript](https://img.shields.io/badge/install-userscript-2ea043)](https://wlingze.github.io/intentflow/intentflow.user.js)
-
-油猴脚本在 GitHub PR 页打开同一工作台，支持行内评论与 Review 发布。需要 Tampermonkey 或 Violentmonkey；装好后打开 PR，点 tab 栏的 `intentflow`。
+> [!TIP]
+> **一键安装油猴脚本**：[intentflow.user.js](https://wlingze.github.io/intentflow/intentflow.user.js)
+>
+> 在 GitHub PR 页读 diff、写行内评论并发布 Review。需要 Tampermonkey 或 Violentmonkey；装好后打开 PR，点 tab 栏的 `intentflow`。
 
 ## 它能做什么
 
