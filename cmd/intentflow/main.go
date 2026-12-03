@@ -90,6 +90,7 @@ func usageTo(w io.Writer) {
   intentflow diff <patch|->         从补丁启动工作台，不需要 Git 仓库
   intentflow export --diff <patch> --out <dir> [--repo owner/repo] [--branch ref]
   intentflow serve --pr-dir <dir> [--no-github]
+  intentflow serve --dir <dir> [--host 0.0.0.0] [--port 8080]
   intentflow github [open] --repo owner/name --pr N
   intentflow review --wait --json --base main
   intentflow update [--check] [--version v0.2.0] [--force] [--repo owner/name]
@@ -107,6 +108,8 @@ func usageTo(w io.Writer) {
   --dist         覆盖内嵌前端，仅调试用
   --patch        补丁文件；- 表示 stdin
   --pr-dir       PR 目录；按 /pr/<owner>/<repo>/<number> 路由
+  --dir          目录模式：扫描 Git 仓库与 worktree，主页按 /wt/<id>/ 进入
+  --root         同 --dir
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
   --repo         GitHub 仓库，owner/name
   --pr           GitHub PR 编号
@@ -182,17 +185,43 @@ func runServe(args []string) error {
 	dist := fs.String("dist", "", "覆盖内嵌前端")
 	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
 	prDir := fs.String("pr-dir", "", "PR 目录；按 /pr/<owner>/<repo>/<number> 路由")
+	dirFlag := fs.String("dir", "", "目录模式：扫描 Git 仓库与 worktree")
+	rootFlag := fs.String("root", "", "同 --dir")
 	noGitHub := fs.Bool("no-github", false, "只读本地 PR 目录，不回退抓取 GitHub")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("serve 不接受位置参数；补丁用 --patch，PR 目录用 --pr-dir")
+		return fmt.Errorf("serve 不接受位置参数；补丁用 --patch，PR 目录用 --pr-dir，目录索引用 --dir")
+	}
+	dirRoot := strings.TrimSpace(*dirFlag)
+	if conflict := strings.TrimSpace(*rootFlag); conflict != "" {
+		if dirRoot != "" && dirRoot != conflict {
+			return fmt.Errorf("--dir 与 --root 指向不同目录：%q / %q", dirRoot, conflict)
+		}
+		dirRoot = conflict
+	}
+	if dirRoot != "" && *prDir != "" {
+		return fmt.Errorf("--dir 与 --pr-dir 不能同时使用")
+	}
+	if dirRoot != "" && opt.patch != "" {
+		return fmt.Errorf("--dir 与 --patch 不能同时使用")
 	}
 	if *prDir != "" && opt.patch != "" {
 		return fmt.Errorf("--pr-dir 与 --patch 不能同时使用")
 	}
 	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*noOpen && isTerminal(os.Stdout)}
+	if dirRoot != "" {
+		source, err := newDirIndexSource(dirRoot)
+		if err != nil {
+			return err
+		}
+		return serve.ListenDir(serve.DirConfig{
+			Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
+			Source: source, OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
+			Update: newUpdateChecker().Status,
+		})
+	}
 	if *prDir != "" {
 		source, err := serve.NewPRSource(serve.PRSourceConfig{Dir: *prDir, GitHub: !*noGitHub})
 		if err != nil {
