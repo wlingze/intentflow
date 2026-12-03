@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Button } from '@intentflow/ui';
 import { fileDiff } from '../lib/fileDiff';
 import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
 import { inlineMarks } from '../lib/inlineDiff';
@@ -747,7 +748,7 @@ export const FileDiffCard = memo(function FileDiffCard({
               }
             }} placeholder="写下审查意见，可粘贴图片…" /></label>
             {paste.error && <p className={styles.pasteError}>{paste.error}</p>}
-            <div><span className={styles.shortcut}>{submitShortcutLabel('加入 Review')}</span><button type="button" className="btn btnSmall" onClick={() => { setComment(null); setDraft(''); }}>取消</button><button className="btn btnSmall btnPrimary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</button></div>
+            <div><span className={styles.shortcut}>{submitShortcutLabel('加入 Review')}</span><Button size="small" onClick={() => { setComment(null); setDraft(''); }}>取消</Button><Button size="small" variant="primary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</Button></div>
           </form>}
         </div>;
       })}

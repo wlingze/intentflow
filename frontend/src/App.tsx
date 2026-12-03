@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
+import { Button } from '@intentflow/ui';
 import { useApp, useAppDispatch } from './state/AppProvider';
 import { TopBar } from './components/TopBar';
 import { DiffStage } from './components/DiffStage';
@@ -106,13 +107,13 @@ export function App() {
     <p>服务已关闭，可以关闭此页面。</p>
   </div>;
   if (loading && !payload) return <div className={styles.splash}><span className={styles.mark}>if</span><p>正在读取 diff…</p></div>;
-  if (!payload) return <div className={styles.splash} role="alert"><span className={styles.mark}>if</span><h1>无法打开工作台</h1><p className={styles.error}>{error ?? 'payload 为空'}</p><p><button type="button" className="btn" onClick={() => dispatch({ type: 'payload/retry' })}>重试</button></p></div>;
+  if (!payload) return <div className={styles.splash} role="alert"><span className={styles.mark}>if</span><h1>无法打开工作台</h1><p className={styles.error}>{error ?? 'payload 为空'}</p><p><Button onClick={() => dispatch({ type: 'payload/retry' })}>重试</Button></p></div>;
   return <div ref={shell} className={styles.shell} data-shell data-right={panels.right} data-resizing={dragging || leftDragging} data-preview={preview} style={{ '--review-width': `${width}px`, '--left-width': `${leftWidth}px` } as CSSProperties}>
     <div className={styles.workspace}>
       <TopBar onSearch={() => setSearchOpen(true)} />
       {error && <div className={styles.errorBar} role="alert">
         <span>{error}</span>
-        <button type="button" className="btn btnSmall" onClick={() => dispatch({ type: 'payload/retry' })}>重试</button>
+        <Button size="small" onClick={() => dispatch({ type: 'payload/retry' })}>重试</Button>
       </div>}
       <main className={styles.main} inert={!!revisionLoading}>
         {panels.files && <aside id="file-sidebar" className={styles.left} aria-label="文件导航">
