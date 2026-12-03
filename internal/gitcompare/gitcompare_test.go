@@ -185,6 +185,13 @@ func TestRenamesDetectsMovedAndEditedFile(t *testing.T) {
 	if renames["pkg/old.go"] != "pkg/new.go" {
 		t.Fatalf("renames = %v", renames)
 	}
+	changed, err := repo.ChangedFiles(base, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(changed) != 1 || changed[0] != "pkg/new.go" {
+		t.Fatalf("changed = %v, want [pkg/new.go]", changed)
+	}
 }
 
 // 页面轮询用指纹：任何编辑、暂存或提交都必须改变它。
