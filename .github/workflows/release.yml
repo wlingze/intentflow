@@ -37,15 +37,15 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       # 前端只构建一次：所有目标平台共用同一份 embed 产物。
       - name: Build frontend
-        working-directory: frontend
         run: |
           pnpm install --frozen-lockfile
-          pnpm build
-          touch dist/.gitkeep
+          pnpm --filter @intentflow/ui build
+          pnpm --filter intentflow-frontend build
+          touch frontend/dist/.gitkeep
 
       - name: Resolve version
         id: v
