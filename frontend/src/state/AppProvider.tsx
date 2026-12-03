@@ -3,7 +3,7 @@ import { httpSource, type SourceUpdate, type WorkbenchSource } from '../lib/api'
 import { loadLocalReview, saveLocalReview } from '../lib/localReview';
 import { sameList } from '../lib/visibleFiles';
 import { loadPrefs, savePrefs } from '../lib/prefs';
-import type { Comment, DiffLayout, Payload, ReviewSession, RevisionList, Side } from '../types';
+import type { Comment, DiffLayout, Payload, RangeOption, ReviewSession, ReviewSummary, RevisionList, Side, Thread, ThreadFilter, ThreadsPayload } from '../types';
 
 export interface CodeState {
   reveal: { file: string; token: number } | null;
@@ -19,6 +19,27 @@ export interface CodeState {
   mounted: string[];
 }
 export interface ToastState { id: number; message: string; kind: 'info' | 'success' | 'error' }
+export interface ThreadsState {
+  items: Thread[];
+  loading: boolean;
+  loaded: boolean;
+  error: string;
+  warning: string;
+  source: 'api' | 'page';
+  viewer: string;
+  author: string;
+  reviews: ReviewSummary[];
+  filter: ThreadFilter;
+  focused: string;
+}
+export interface RangeState {
+  options: RangeOption[];
+  current: string;
+  loading: string;
+  error: string;
+  /** 每次成功切换范围递增；DiffStage 据此滚回顶部。 */
+  token: number;
+}
 export interface AppState {
   payload: Payload | null;
   loading: boolean;
@@ -48,6 +69,8 @@ export interface AppState {
   publishLabel: string;
   /** 服务已关闭；页面换成 goodbye 屏，不再请求 API。 */
   closed: boolean;
+  threads: ThreadsState;
+  range: RangeState;
 }
 export type Action =
   | { type: 'payload/loaded'; payload: Payload; id?: string; pending?: string[] }
@@ -82,7 +105,19 @@ export type Action =
   | { type: 'toast/show'; message: string; kind?: ToastState['kind'] }
   | { type: 'toast/clear'; id: number }
   | { type: 'service/closed' }
-  | { type: 'publish/capable'; label: string };
+  | { type: 'publish/capable'; label: string }
+  | { type: 'comments/clear' }
+  | { type: 'threads/loading' }
+  | { type: 'threads/loaded'; payload: ThreadsPayload }
+  | { type: 'threads/error'; error: string }
+  | { type: 'threads/reload' }
+  | { type: 'threads/filter'; filter: ThreadFilter }
+  | { type: 'threads/focus'; id: string }
+  | { type: 'threads/update'; thread: Thread }
+  | { type: 'range/options'; options: RangeOption[]; current: string; error?: string }
+  | { type: 'range/loading'; id: string }
+  | { type: 'range/error'; error: string }
+  | { type: 'range/loaded'; payload: Payload; id: string };
 
 function initialState(source: WorkbenchSource = httpSource): AppState {
   const prefs = loadPrefs();
@@ -93,6 +128,8 @@ function initialState(source: WorkbenchSource = httpSource): AppState {
     saveStatus: 'saved', saveError: '',
     code: { reveal: null, revealToken: 0, layout: 'split', wrap: prefs.wrap, word: '', visible: [], mounted: [] }, treeFocus: null, toast: null, toastSeq: 0,
     publishLabel: '', closed: false,
+    threads: { items: [], loading: false, loaded: false, error: '', warning: '', source: 'api', viewer: '', author: '', reviews: [], filter: 'all', focused: '' },
+    range: { options: [{ id: 'all', label: '全部改动', kind: 'all' }], current: 'all', loading: '', error: '', token: 0 },
   };
   // 点击瞬间先画外壳：数据源能从当前页面读出文件名时直接进首帧，不等网络。
   try {
@@ -226,6 +263,49 @@ function reducer(state: AppState, action: Action): AppState {
     case 'toast/clear': return state.toast?.id === action.id ? { ...state, toast: null } : state;
     case 'service/closed': return { ...state, closed: true };
     case 'publish/capable': return state.publishLabel === action.label ? state : { ...state, publishLabel: action.label };
+    case 'comments/clear': return changed({ comments: [] });
+    case 'threads/loading': return { ...state, threads: { ...state.threads, loading: true, error: '' } };
+    case 'threads/loaded': return {
+      ...state,
+      threads: {
+        ...state.threads, items: action.payload.threads, loading: false, loaded: true,
+        error: '', warning: action.payload.warning ?? '', source: action.payload.source,
+        viewer: action.payload.viewer ?? state.threads.viewer, author: action.payload.author ?? state.threads.author,
+        reviews: action.payload.reviews ?? state.threads.reviews,
+      },
+    };
+    case 'threads/error': return { ...state, threads: { ...state.threads, loading: false, loaded: true, error: action.error } };
+    case 'threads/reload': return { ...state, threads: { ...state.threads, loaded: false, loading: false, error: '' } };
+    case 'threads/filter': return { ...state, threads: { ...state.threads, filter: action.filter } };
+    case 'threads/focus': return { ...state, drawer: 'right', threads: { ...state.threads, focused: action.id, filter: 'all' } };
+    case 'threads/update': return {
+      ...state,
+      threads: { ...state.threads, items: state.threads.items.map((thread) => thread.id === action.thread.id ? action.thread : thread) },
+    };
+    case 'range/options': return {
+      ...state,
+      range: {
+        ...state.range, options: action.options.length ? action.options : state.range.options,
+        current: action.current || state.range.current, error: action.error ?? state.range.error,
+      },
+    };
+    case 'range/loading': return { ...state, range: { ...state.range, loading: action.id, error: '' } };
+    case 'range/error': return { ...state, range: { ...state.range, loading: '', error: action.error } };
+    case 'range/loaded': {
+      // 只换 diff：待提交意见、已导入评论、已查看与 hunk 标记都保留。
+      // viewed 的 key 带 diff digest，同一路径换了内容不会误标已查看。
+      const incoming = action.payload.session;
+      const known = new Set(state.comments.map((comment) => comment.id));
+      const comments = [...state.comments, ...(incoming.comments ?? []).filter((comment) => comment.id.startsWith('gh-') && !known.has(comment.id))];
+      return {
+        ...state,
+        payload: { ...action.payload, session: { ...incoming, comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+        comments,
+        loading: false, preview: false, pending: [], error: null,
+        code: { ...state.code, reveal: null, line: undefined, side: undefined, visible: [], mounted: [] },
+        range: { ...state.range, current: action.id, loading: '', error: '', token: state.range.token + 1 },
+      };
+    }
     default: return state;
   }
 }
@@ -291,6 +371,49 @@ export function AppProvider({ children, source = httpSource }: { children: React
     return () => window.removeEventListener('beforeunload', warn);
   }, [state.editVersion, state.savedVersion]);
   useEffect(() => { savePrefs({ ...state.panels, wrap: state.code.wrap }); }, [state.panels, state.code.wrap]);
+  // 已有评论线程：首屏 diff 到位后拉一次；REST 失败时数据源自己退回页面快照。
+  const threadsBusy = useRef(false);
+  const rangeBusy = useRef(false);
+  useEffect(() => {
+    const threads = source.threads;
+    if (!threads || !state.payload || state.preview || state.threads.loaded || threadsBusy.current) return;
+    let cancelled = false;
+    threadsBusy.current = true;
+    dispatch({ type: 'threads/loading' });
+    threads.fetch(state.threads.items.length > 0).then((payload) => {
+      if (!cancelled) dispatch({ type: 'threads/loaded', payload });
+    }).catch((error: unknown) => {
+      if (!cancelled) dispatch({ type: 'threads/error', error: error instanceof Error ? error.message : String(error) });
+    }).finally(() => { threadsBusy.current = false; });
+    return () => { cancelled = true; };
+  }, [source, state.payload?.session.context.comparison_id, state.preview, state.threads.loaded]);
+  // 提交范围选项：只读一次；切换范围时由 RangePicker 直接调 source.range.select。
+  useEffect(() => {
+    if (!source.range || !state.payload || state.preview) return;
+    let cancelled = false;
+    source.range.load().then((payload) => {
+      if (!cancelled) dispatch({ type: 'range/options', options: payload.options, current: payload.current, error: payload.error });
+    }).catch((error: unknown) => {
+      if (!cancelled) dispatch({ type: 'range/options', options: [], current: '', error: error instanceof Error ? error.message : String(error) });
+    });
+    return () => { cancelled = true; };
+  }, [source, state.payload?.session.context.comparison_id, state.preview]);
+  // 范围切换：组件只 dispatch range/loading，取 diff、写地址栏都集中在这里。
+  useEffect(() => {
+    const id = state.range.loading;
+    const range = source.range;
+    if (!id || !range || rangeBusy.current) return;
+    rangeBusy.current = true;
+    let cancelled = false;
+    range.select(id).then((payload) => {
+      if (cancelled) return;
+      range.reflect(id);
+      dispatch({ type: 'range/loaded', payload, id });
+    }).catch((error: unknown) => {
+      if (!cancelled) dispatch({ type: 'range/error', error: error instanceof Error ? error.message : String(error) });
+    }).finally(() => { rangeBusy.current = false; });
+    return () => { cancelled = true; };
+  }, [source, state.range.loading]);
   useEffect(() => {
     if (!state.toast) return;
     const id = state.toast.id;

@@ -39,6 +39,7 @@ const header = `// ==UserScript==
 // @grant        GM_xmlhttpRequest
 // @grant        GM_deleteValue
 // @connect      github.com
+// @connect      api.github.com
 // @connect      patch-diff.githubusercontent.com
 // @connect      raw.githubusercontent.com
 // @run-at       document-idle

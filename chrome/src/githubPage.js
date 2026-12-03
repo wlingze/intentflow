@@ -19,6 +19,8 @@ export function pullFromPage(doc) {
     title: doc.querySelector('meta[property="og:title"]')?.getAttribute('content') || pull.title || value(doc.querySelector('title')),
     base: { ref: pull.baseBranch || pull.baseRefName || branch(doc.querySelector('.base-ref') || refs[0]), sha: pull.baseSha || '' },
     head: { ref: pull.headBranch || pull.headRefName || branch(doc.querySelector('.head-ref') || refs[1]), sha: pull.headSha || '' },
+    author: pull.author?.login || '',
+    allowedNonCommentReviewTypes: Array.isArray(pull.viewerAllowedNonCommentReviewTypes) ? pull.viewerAllowedNonCommentReviewTypes : null,
   };
 }
 
