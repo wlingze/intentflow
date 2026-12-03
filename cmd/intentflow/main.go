@@ -62,6 +62,8 @@ func run(args []string) error {
 	switch command {
 	case "serve":
 		return runServe(args)
+	case "dirindex":
+		return runDirIndex(args)
 	case "diff":
 		return runDiff(args)
 	case "export":
@@ -90,13 +92,15 @@ func usageTo(w io.Writer) {
   intentflow diff <patch|->         从补丁启动工作台，不需要 Git 仓库
   intentflow export --diff <patch> --out <dir> [--repo owner/repo] [--branch ref]
   intentflow serve --pr-dir <dir> [--no-github]
-  intentflow serve --dir <dir> [--host 0.0.0.0] [--port 8080]
+  intentflow dirindex --dir <dir> [--host 0.0.0.0] [--port 18123]
+  intentflow serve --dir <dir> [--host 0.0.0.0] [--port 8080]  # 已废弃
   intentflow github [open] --repo owner/name --pr N
   intentflow review --wait --json --base main
   intentflow update [--check] [--version v0.2.0] [--force] [--repo owner/name]
   intentflow version
 
   review         阻塞式审阅：页面提交后 stdout 输出一份 JSON
+  dirindex       目录索引：一个端口浏览目录里的多个分支
   --mode diff    默认且唯一模式；不运行 SSA、扫描或 AI
   --no-open      不自动打开浏览器
   --base         基线；默认对 main/master/origin/main/origin/master 取最近 merge-base
@@ -108,7 +112,7 @@ func usageTo(w io.Writer) {
   --dist         覆盖内嵌前端，仅调试用
   --patch        补丁文件；- 表示 stdin
   --pr-dir       PR 目录；按 /pr/<owner>/<repo>/<number> 路由
-  --dir          目录模式：扫描 Git 仓库与 worktree，主页按 /wt/<id>/ 进入
+  --dir          已废弃；请改用 intentflow dirindex --dir <目录>
   --root         同 --dir
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
   --repo         GitHub 仓库，owner/name
@@ -185,33 +189,22 @@ func runServe(args []string) error {
 	dist := fs.String("dist", "", "覆盖内嵌前端")
 	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
 	prDir := fs.String("pr-dir", "", "PR 目录；按 /pr/<owner>/<repo>/<number> 路由")
-	dirFlag := fs.String("dir", "", "目录模式：扫描 Git 仓库与 worktree")
-	rootFlag := fs.String("root", "", "同 --dir")
+	dirFlag := fs.String("dir", "", "已废弃；请用 intentflow dirindex --dir")
+	rootFlag := fs.String("root", "", "同 --dir（已废弃）")
 	noGitHub := fs.Bool("no-github", false, "只读本地 PR 目录，不回退抓取 GitHub")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	if fs.NArg() > 0 {
-		return fmt.Errorf("serve 不接受位置参数；补丁用 --patch，PR 目录用 --pr-dir，目录索引用 --dir")
+		return fmt.Errorf("serve 不接受位置参数；补丁用 --patch，PR 目录用 --pr-dir，目录索引用 intentflow dirindex --dir")
 	}
-	dirRoot := strings.TrimSpace(*dirFlag)
-	if conflict := strings.TrimSpace(*rootFlag); conflict != "" {
-		if dirRoot != "" && dirRoot != conflict {
-			return fmt.Errorf("--dir 与 --root 指向不同目录：%q / %q", dirRoot, conflict)
-		}
-		dirRoot = conflict
-	}
-	if dirRoot != "" && *prDir != "" {
-		return fmt.Errorf("--dir 与 --pr-dir 不能同时使用")
-	}
-	if dirRoot != "" && opt.patch != "" {
-		return fmt.Errorf("--dir 与 --patch 不能同时使用")
-	}
-	if *prDir != "" && opt.patch != "" {
-		return fmt.Errorf("--pr-dir 与 --patch 不能同时使用")
+	dirRoot, err := resolveServeDirRoot(*dirFlag, *rootFlag, *prDir, opt.patch)
+	if err != nil {
+		return err
 	}
 	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*noOpen && isTerminal(os.Stdout)}
 	if dirRoot != "" {
+		fmt.Fprintln(os.Stderr, "· 提示：serve --dir 已废弃；请改用 intentflow dirindex --dir <目录>")
 		source, err := newDirIndexSource(dirRoot)
 		if err != nil {
 			return err
