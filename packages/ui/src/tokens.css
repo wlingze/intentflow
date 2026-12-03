@@ -1,0 +1,148 @@
+:root, :host {
+  --bg: #080b10;
+  --bg-soft: #0b1017;
+  --panel: #0f141c;
+  --panel-2: #0b1017;
+  --panel-3: #131a24;
+  --line: #1c2532;
+  --line-strong: #2a3646;
+  --ink: #e8eef7;
+  --dim: #8a99ad;
+  --faint: #5a687b;
+
+  --green: #3ddc97;
+  --green-soft: rgba(61, 220, 151, 0.12);
+  --green-line: rgba(61, 220, 151, 0.38);
+  --red: #ff6b81;
+  --red-soft: rgba(255, 107, 129, 0.12);
+  --red-line: rgba(255, 107, 129, 0.38);
+  --amber: #f5c451;
+  --amber-soft: rgba(245, 196, 81, 0.12);
+  --amber-line: rgba(245, 196, 81, 0.36);
+  --blue: #6cb6ff;
+  --blue-soft: rgba(108, 182, 255, 0.12);
+  --purple: #b899ff;
+  --purple-soft: rgba(184, 153, 255, 0.12);
+  --accent: #5eead4;
+  --accent-soft: rgba(94, 234, 212, 0.12);
+
+  /* 行内改动：比整行底色更深的实色，不用描边。 */
+  --chg-add: rgba(46, 160, 67, 0.62);
+  --chg-del: rgba(248, 81, 73, 0.55);
+  --word-hl: rgba(56, 139, 253, 0.35);
+
+  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */
+  --tok-keyword: #ff7b72;
+  --tok-string: #a5d6ff;
+  --tok-comment: #8b949e;
+  --tok-number: #79c0ff;
+
+  --grid: rgba(255, 255, 255, 0.022);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --top-h: 64px;
+  --left-w: 320px;
+  --right-w: 360px;
+  --composer-h: 106px;
+  --radius: 11px;
+  --radius-sm: 7px;
+
+  color-scheme: dark;
+}
+
+:root[data-theme="light"], :host([data-theme="light"]) {
+  --bg: #ffffff;
+  --bg-soft: #f6f8fa;
+  --panel: #ffffff;
+  --panel-2: #f6f8fa;
+  --panel-3: #eef1f4;
+  --line: #d8dee4;
+  --line-strong: #afb8c1;
+  --ink: #1f2328;
+  --dim: #59636e;
+  --faint: #818b98;
+
+  --green: #1a7f37;
+  --green-soft: #e6ffec;
+  --green-line: rgba(26, 127, 55, 0.3);
+  --red: #cf222e;
+  --red-soft: #ffebe9;
+  --red-line: rgba(207, 34, 46, 0.3);
+  --amber: #9a6700;
+  --amber-soft: #fff8c5;
+  --amber-line: rgba(154, 103, 0, 0.3);
+  --blue: #0969da;
+  --blue-soft: #ddf4ff;
+  --purple: #8250df;
+  --purple-soft: #fbefff;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+
+  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */
+  --chg-add: #7ee2a8;
+  --chg-del: #ffa198;
+  --word-hl: #c2e0ff;
+
+  --tok-keyword: #cf222e;
+  --tok-string: #0a3069;
+  --tok-comment: #6e7781;
+  --tok-number: #0550ae;
+
+  --grid: rgba(31, 35, 40, 0.02);
+  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);
+  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);
+
+  color-scheme: light;
+}
+
+/* 没有显式 data-theme 时跟随系统。工作台会写入 data-theme；
+   dirindex 等独立页保持自动，系统深色即深色。 */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme]) {
+    --bg: #ffffff;
+    --bg-soft: #f6f8fa;
+    --panel: #ffffff;
+    --panel-2: #f6f8fa;
+    --panel-3: #eef1f4;
+    --line: #d8dee4;
+    --line-strong: #afb8c1;
+    --ink: #1f2328;
+    --dim: #59636e;
+    --faint: #818b98;
+
+    --green: #1a7f37;
+    --green-soft: #e6ffec;
+    --green-line: rgba(26, 127, 55, 0.3);
+    --red: #cf222e;
+    --red-soft: #ffebe9;
+    --red-line: rgba(207, 34, 46, 0.3);
+    --amber: #9a6700;
+    --amber-soft: #fff8c5;
+    --amber-line: rgba(154, 103, 0, 0.3);
+    --blue: #0969da;
+    --blue-soft: #ddf4ff;
+    --purple: #8250df;
+    --purple-soft: #fbefff;
+    --accent: #0969da;
+    --accent-soft: #ddf4ff;
+
+    --chg-add: #7ee2a8;
+    --chg-del: #ffa198;
+    --word-hl: #c2e0ff;
+
+    --tok-keyword: #cf222e;
+    --tok-string: #0a3069;
+    --tok-comment: #6e7781;
+    --tok-number: #0550ae;
+
+    --grid: rgba(31, 35, 40, 0.02);
+    --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);
+    --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);
+
+    color-scheme: light;
+  }
+}
