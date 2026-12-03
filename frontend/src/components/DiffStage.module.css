@@ -4,7 +4,6 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
 }
 
 .head {
@@ -105,9 +104,10 @@
 }
 
 .scroll {
-  flex: 1;
+  flex: 1 1 0px;
   min-height: 0;
   overflow: auto;
+  overscroll-behavior-y: contain;
   /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */
   overflow-anchor: auto;
   background: var(--bg);

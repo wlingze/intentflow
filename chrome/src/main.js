@@ -5,6 +5,7 @@ import { createPrSource } from './prSource.js';
 
 const HASH = '#intentflow';
 const TAB = 'data-intentflow-tab';
+const workbenchCss = `${__INTENTFLOW_CSS__}\n#root, #root > div { height: 100%; min-height: 0; }`;
 let active = null; // { host, root, source, key }
 let tabEl = null;
 let tabItem = null;
@@ -18,7 +19,6 @@ function addStyles() {
   style.textContent = `
 a[${TAB}] { cursor: pointer; }
 a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328); font-weight: 600; box-shadow: inset 0 -2px var(--borderColor-accent-emphasis, #fd8c73); }
-#intentflow-userscript-root { position: fixed; left: 0; right: 0; bottom: 0; z-index: 300; display: block; background: var(--bg, #fff); box-shadow: 0 -1px 0 var(--line, #d0d7de); }
 `;
   document.head.append(style);
 }
@@ -94,20 +94,22 @@ function removeStrayTabs() {
   }
 }
 
+// 宿主高度只取决于视口与 PR tab 栏，不读取 diff 内容高度。
+function sizeHost(host) {
+  const nav = tabEl?.closest('nav') || tabEl?.closest('[role="tablist"]') || tabEl?.parentElement;
+  const viewport = window.innerHeight;
+  const top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
+  const height = `${viewport - top}px`;
+  if (host.style.top !== `${top}px`) host.style.top = `${top}px`;
+  if (host.style.height !== height) host.style.height = height;
+}
+
 let positionFrame = 0;
-let lastTop = -1;
 function position() {
   if (!active || positionFrame) return;
   positionFrame = requestAnimationFrame(() => {
     positionFrame = 0;
-    if (!active) return;
-    const nav = tabEl?.closest('nav') || tabEl?.parentElement;
-    const rect = nav?.getBoundingClientRect();
-    const top = Math.max(0, Math.round(rect?.bottom ?? 0));
-    if (top !== lastTop) {
-      lastTop = top;
-      active.host.style.top = `${top}px`;
-    }
+    if (active) sizeHost(active.host);
   });
 }
 
@@ -116,17 +118,24 @@ function mount(pr) {
   try { performance.mark('if:mount-start'); } catch { /* 无 Performance API */ }
   const host = document.createElement('div');
   host.id = 'intentflow-userscript-root';
+  // GitHub 可替换 head 中的样式。直接设置本次挂载的宿主，首帧就给 Shadow DOM 确定高度。
+  Object.assign(host.style, {
+    position: 'fixed', left: '0', right: '0', zIndex: '300', display: 'flex', flexDirection: 'column',
+    boxSizing: 'border-box', minHeight: '0', overflow: 'hidden',
+    background: 'var(--bg, #fff)', boxShadow: '0 -1px 0 var(--line, #d0d7de)',
+  });
+  sizeHost(host);
   const shadow = host.attachShadow({ mode: 'open' });
   // 47 KB 样式每次重开都解析会拖慢首屏；支持时只解析一次并复用。
   if (typeof CSSStyleSheet === 'function' && typeof ShadowRoot === 'function' && 'adoptedStyleSheets' in ShadowRoot.prototype) {
     if (!sheet) {
       sheet = new CSSStyleSheet();
-      sheet.replaceSync(`${__INTENTFLOW_CSS__}\n#root, #root > div { height: 100%; min-height: 0; }`);
+      sheet.replaceSync(workbenchCss);
     }
     shadow.adoptedStyleSheets = [sheet];
   } else {
     const style = document.createElement('style');
-    style.textContent = `${__INTENTFLOW_CSS__}\n#root, #root > div { height: 100%; min-height: 0; }`;
+    style.textContent = workbenchCss;
     shadow.append(style);
   }
   const container = document.createElement('div');
@@ -143,8 +152,6 @@ function mount(pr) {
   const root = mountWorkbench(container, source);
   try { performance.mark('if:root-render'); } catch { /* 无 Performance API */ }
   active = { host, root, source, key: `${pr.owner}/${pr.repo}#${pr.number}` };
-  lastTop = -1;
-  position();
   document.addEventListener('scroll', position, { passive: true, capture: true });
   window.addEventListener('resize', position);
 }
@@ -157,7 +164,8 @@ function destroy() {
   try { active.root.unmount(); } catch { /* 页面已被 Turbo 替换 */ }
   active.host.remove();
   active = null;
-  lastTop = -1;
+  cancelAnimationFrame(positionFrame);
+  positionFrame = 0;
 }
 
 function markTab(open) {
