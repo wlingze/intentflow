@@ -588,6 +588,18 @@ figcaption code {
   flex: none;
 }
 
+.install__try {
+  margin-top: var(--space-sm);
+  font-size: var(--text-2xs);
+  color: var(--muted);
+}
+
+.install__try a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
 @media (max-width: 720px) {
   .install__userscript {
     align-items: flex-start;
