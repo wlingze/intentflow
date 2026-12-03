@@ -154,6 +154,31 @@ export function reviewDocument(state: AppState): ReviewSession {
   };
 }
 
+/**
+ * 刷新时复用正文没变的 CodeFile 对象。fileDiff 以对象为键做缓存，
+ * FileDiffCard 又是 memo；只要对象不变，整份文件就不用重新 diff、重渲染。
+ */
+function reuseFiles(previous: Payload | null, next: Payload): Payload {
+  const old = previous?.code.files;
+  if (!old?.length) return next;
+  const byPath = new Map(old.map((file) => [file.path, file]));
+  let reused = 0;
+  const files = next.code.files.map((file) => {
+    const before = byPath.get(file.path);
+    if (before
+      && before.before === file.before
+      && before.after === file.after
+      && before.status === file.status
+      && before.old_path === file.old_path
+      && before.language === file.language) {
+      reused += 1;
+      return before;
+    }
+    return file;
+  });
+  return reused ? { ...next, code: { ...next.code, files } } : next;
+}
+
 export async function saveCurrentReview(state: AppState, dispatch: Dispatch<Action>): Promise<ReviewSession> {
   const doc = reviewDocument(state);
   const comparison = doc.context.comparison_id;
@@ -205,10 +230,11 @@ function reducer(state: AppState, action: Action): AppState {
     case 'payload/retry': return { ...state, loading: true, error: null, loadAttempt: state.loadAttempt + 1 };
     case 'payload/refresh': {
       // 自动刷新只替换服务端数据；评论、已查看和 hunk 标记留在本地。
-      const session = action.payload.session;
+      const incoming = reuseFiles(state.payload, action.payload);
+      const session = incoming.session;
       return {
         ...state,
-        payload: { ...action.payload, session: { ...session, comments: state.comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+        payload: { ...incoming, session: { ...session, comments: state.comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
         revisionId: action.id || session.context.revision,
         revisionLoading: null,
         loading: false,

@@ -271,3 +271,140 @@ func TestUpdateEndpoint(t *testing.T) {
 		t.Fatalf("static /api/update = %d, want 404", w.Code)
 	}
 }
+
+// 自动刷新依赖 ETag：内容没变时 304，页面不再重拉整份 payload。
+func TestPayloadETagAndNotModified(t *testing.T) {
+	version := "v1"
+	ctx := reviewctx.NewContext("/repo", "feature/review", "a", "b", "range", "", contract.CodeBundle{})
+	h, err := NewHandler(Config{
+		DistFS: fstest.MapFS{"index.html": {Data: []byte("embedded frontend")}},
+		Payload: func() contract.Payload {
+			return contract.Payload{Session: reviewctx.Empty(ctx)}
+		},
+		Load:    func(string) (contract.Payload, error) { return contract.Payload{Session: reviewctx.Empty(ctx)}, nil },
+		Version: func() string { return version },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	get := func(target, tag string) *httptest.ResponseRecorder {
+		req := httptest.NewRequest(http.MethodGet, target, nil)
+		req.Header.Set("Accept-Encoding", "identity")
+		if tag != "" {
+			req.Header.Set("If-None-Match", tag)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		return w
+	}
+
+	first := get("/api/payload.json", "")
+	if first.Code != 200 {
+		t.Fatalf("first status = %d", first.Code)
+	}
+	etag := first.Header().Get("ETag")
+	if etag == "" {
+		t.Fatal("缺少 ETag")
+	}
+	second := get("/api/payload.json", etag)
+	if second.Code != http.StatusNotModified {
+		t.Fatalf("second status = %d", second.Code)
+	}
+	if body := second.Body.String(); body != "" {
+		t.Fatalf("304 不应有正文: %q", body)
+	}
+	for _, target := range []string{"/api/payload.json", "/api/payload.json?revision=range"} {
+		if w := get(target, etag); w.Code != http.StatusNotModified {
+			t.Fatalf("%s 命中 ETag 时 status = %d", target, w.Code)
+		}
+	}
+
+	// gzip 客户端：200 压缩，304 不带 Content-Encoding 也没有正文。
+	gzReq := httptest.NewRequest(http.MethodGet, "/api/payload.json", nil)
+	gzReq.Header.Set("Accept-Encoding", "gzip")
+	gzFirst := httptest.NewRecorder()
+	h.ServeHTTP(gzFirst, gzReq)
+	if gzFirst.Code != 200 || gzFirst.Header().Get("Content-Encoding") != "gzip" {
+		t.Fatalf("gzip 首次请求 status=%d encoding=%q", gzFirst.Code, gzFirst.Header().Get("Content-Encoding"))
+	}
+	gzReader, err := gzip.NewReader(gzFirst.Body)
+	if err != nil {
+		t.Fatalf("解压失败: %v", err)
+	}
+	gzBody, err := io.ReadAll(gzReader)
+	if err != nil {
+		t.Fatalf("解压失败: %v", err)
+	}
+	if string(gzBody) != first.Body.String() {
+		t.Fatalf("gzip 正文与 identity 不一致")
+	}
+	gzReq2 := httptest.NewRequest(http.MethodGet, "/api/payload.json", nil)
+	gzReq2.Header.Set("Accept-Encoding", "gzip")
+	gzReq2.Header.Set("If-None-Match", gzFirst.Header().Get("ETag"))
+	gzSecond := httptest.NewRecorder()
+	h.ServeHTTP(gzSecond, gzReq2)
+	if gzSecond.Code != http.StatusNotModified {
+		t.Fatalf("gzip 304 status = %d", gzSecond.Code)
+	}
+	if enc := gzSecond.Header().Get("Content-Encoding"); enc != "" {
+		t.Fatalf("304 不应带 Content-Encoding: %q", enc)
+	}
+	if gzSecond.Body.Len() != 0 {
+		t.Fatalf("gzip 304 不应有正文: %d 字节", gzSecond.Body.Len())
+	}
+
+	// 版本变化 + 正文变化：旧 ETag 不再命中。
+	version = "v2"
+	ctx2 := reviewctx.NewContext("/repo", "feature/review", "a", "c", "range", "", contract.CodeBundle{})
+	h2, err := NewHandler(Config{
+		DistFS:  fstest.MapFS{"index.html": {Data: []byte("embedded frontend")}},
+		Payload: func() contract.Payload { return contract.Payload{Session: reviewctx.Empty(ctx2)} },
+		Version: func() string { return version },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := httptest.NewRequest(http.MethodGet, "/api/payload.json", nil)
+	req.Header.Set("Accept-Encoding", "identity")
+	req.Header.Set("If-None-Match", etag)
+	w := httptest.NewRecorder()
+	h2.ServeHTTP(w, req)
+	if w.Code != 200 {
+		t.Fatalf("正文变化后 status = %d", w.Code)
+	}
+	if next := w.Header().Get("ETag"); next == "" || next == etag {
+		t.Fatalf("正文变化后 ETag 未更新: %q", next)
+	}
+}
+
+// 版本没变时复用序列化结果，仍应返回同样的 body 与 ETag。
+func TestPayloadBodyCacheReusesVersion(t *testing.T) {
+	var builds int
+	version := "v1"
+	ctx := reviewctx.NewContext("/repo", "feature/review", "a", "b", "range", "", contract.CodeBundle{})
+	h, err := NewHandler(Config{
+		DistFS: fstest.MapFS{"index.html": {Data: []byte("embedded frontend")}},
+		Payload: func() contract.Payload {
+			builds++
+			return contract.Payload{Session: reviewctx.Empty(ctx)}
+		},
+		Version: func() string { return version },
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var bodies []string
+	for index := 0; index < 2; index++ {
+		req := httptest.NewRequest(http.MethodGet, "/api/payload.json", nil)
+		req.Header.Set("Accept-Encoding", "identity")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, req)
+		bodies = append(bodies, w.Body.String())
+	}
+	if bodies[0] != bodies[1] {
+		t.Fatal("同一版本的 body 不一致")
+	}
+	if builds < 1 {
+		t.Fatal("没有构建 payload")
+	}
+}

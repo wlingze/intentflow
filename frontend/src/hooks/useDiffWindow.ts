@@ -7,7 +7,7 @@ import { RowVirtualizer, type VirtualWindow } from '../lib/virtual';
  * `active` must turn true together with the element mount: the layout effect
  * reads the element, so it has to re-run once the body really exists.
  */
-export function useDiffWindow(count: number, identity: unknown, active: boolean, estimatedHeight = 22, estimateAt?: (index: number) => number) {
+export function useDiffWindow(count: number, identity: unknown, active: boolean, estimatedHeight = 22, estimateAt?: (index: number) => number, contentTop?: number, overscan = 12) {
   const ref = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line react-hooks/exhaustive-deps -- estimateAt reads the same items identity
   const virtual = useMemo(() => new RowVirtualizer(count, estimatedHeight, estimateAt), [count, identity, estimatedHeight]);
@@ -22,11 +22,27 @@ export function useDiffWindow(count: number, identity: unknown, active: boolean,
     const scroller = element?.closest<HTMLElement>('[data-review-scroll]');
     if (!active || !element || !scroller) return;
     let frame = 0;
+    // contentTop 是卡片在滚动内容里的顶部偏移（DiffStage 的 offsets 已算好）。
+    // 有它就不必读 rect：滚动回调里读 rect 会强制同步布局，每帧一次。
+    const top = contentTop;
+    // 高度在 rAF 里读；在 ResizeObserver 回调里读会强制一次同步布局。
+    let viewport = 0;
+    let viewportDirty = true;
     const sync = () => {
       frame = 0;
-      const parent = scroller.getBoundingClientRect();
-      const rect = element.getBoundingClientRect();
-      const next = virtual.window(Math.max(0, parent.top - rect.top), scroller.clientHeight);
+      if (viewportDirty || !viewport) {
+        viewport = scroller.clientHeight;
+        viewportDirty = false;
+      }
+      let offset: number;
+      if (top === undefined) {
+        const parent = scroller.getBoundingClientRect();
+        const rect = element.getBoundingClientRect();
+        offset = Math.max(0, parent.top - rect.top);
+      } else {
+        offset = Math.max(0, scroller.scrollTop - top);
+      }
+      const next = virtual.window(offset, viewport, overscan);
       setMeasured((previous) => {
         const old = previous?.virtual === virtual ? previous.range : null;
         return old && old.start === next.start && old.end === next.end && old.top === next.top && old.totalHeight === next.totalHeight
@@ -37,11 +53,14 @@ export function useDiffWindow(count: number, identity: unknown, active: boolean,
     refresh.current = schedule;
     // DiffStage 已经按文件决定是否挂载正文，不再用第二个观察器清空行窗口。
     scroller.addEventListener('scroll', schedule, { passive: true });
-    const resize = new ResizeObserver(schedule);
+    const resize = new ResizeObserver(() => {
+      viewportDirty = true;
+      schedule();
+    });
     resize.observe(scroller);
     schedule();
     return () => { scroller.removeEventListener('scroll', schedule); resize.disconnect(); cancelAnimationFrame(frame); };
-  }, [virtual, active]);
+  }, [virtual, active, contentTop, overscan]);
 
   useEffect(() => {
     const element = ref.current;

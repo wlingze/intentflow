@@ -1,8 +1,20 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { fileDiff } from '../lib/fileDiff';
-import { fileDigestAsync } from '../lib/hash';
+import { fileDigest } from '../lib/hash';
 import { buildTree, flattenTree } from '../lib/tree';
 import { useApp } from './AppProvider';
+import type { CodeFile } from '../types';
+
+// 内容不变的 CodeFile 在刷新后是同一个对象；digest 也就不用重算。
+const digestCache = new WeakMap<CodeFile, string>();
+function digestOf(file: CodeFile): string {
+  let digest = digestCache.get(file);
+  if (digest === undefined) {
+    digest = fileDigest(file.path, file.before ?? '', file.after ?? '');
+    digestCache.set(file, digest);
+  }
+  return digest;
+}
 
 export function useReviewData() {
   const { payload } = useApp();
@@ -14,15 +26,8 @@ export function useReviewData() {
     const map = new Map(list.map((file) => [file.path, fileDiff(file).stats]));
     return { files: list, stats: map, truncated: payload?.code.truncated ?? false, skipped: payload?.code.skipped.length ?? 0 };
   }, [payload?.code]);
-  // 首屏先出文件和 diff；digest 用原生异步 SHA-256 后台算，避免长任务。
-  const [digests, setDigests] = useState<Map<string, string>>(() => new Map());
-  useEffect(() => {
-    let cancelled = false;
-    setDigests(new Map());
-    Promise.all(files.map(async (file) => [file.path, await fileDigestAsync(file.path, file.before, file.after)] as const))
-      .then((entries) => { if (!cancelled) setDigests(new Map(entries)); })
-      .catch(() => { /* 无 Web Crypto 时保留空 digest，只影响已读标记。 */ });
-    return () => { cancelled = true; };
-  }, [files]);
+  // cyrb53 是同步的 64 位哈希：SHA-256 的 TextEncoder 在长文件上会把
+  // 主线程占住几十毫秒，算完还要再渲染一次列表。这里一次 memo 算完。
+  const digests = useMemo(() => new Map(files.map((file) => [file.path, digestOf(file)])), [files]);
   return { files, stats, digests, truncated, skipped };
 }

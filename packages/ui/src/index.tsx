@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ButtonHTMLAttributes,
+  type RefObject,
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
@@ -369,4 +370,50 @@ export function formatBytes(bytes: number): string {
     unit += 1;
   }
   return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+export interface RowRange {
+  start: number;
+  end: number;
+}
+
+/**
+ * 固定行高、跟随文档滚动的可见区间。
+ * 列表不自己滚动（整页滚），所以不能复用 VirtualList；这里只算区间，
+ * 占位高度由调用方渲染。rowHeight 必须与 CSS 一致。
+ */
+export function useRowRange(
+  ref: RefObject<HTMLElement | null>,
+  count: number,
+  rowHeight: number,
+  overscan = 6,
+): RowRange {
+  const [range, setRange] = useState<RowRange>(() => ({
+    start: 0,
+    end: Math.min(count, Math.ceil(800 / rowHeight) + overscan * 2),
+  }));
+  useEffect(() => {
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const element = ref.current;
+      if (!element) return;
+      // 只读一次 rect；元素没变时滚动不会让布局失效，读它是安全的。
+      const top = element.getBoundingClientRect().top;
+      const viewport = window.innerHeight || 800;
+      const start = Math.max(0, Math.min(count, Math.floor(-top / rowHeight) - overscan));
+      const end = Math.max(start, Math.min(count, Math.ceil((viewport - top) / rowHeight) + overscan));
+      setRange((previous) => (previous.start === start && previous.end === end ? previous : { start, end }));
+    };
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    update();
+    return () => {
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref, count, rowHeight, overscan]);
+  return range;
 }

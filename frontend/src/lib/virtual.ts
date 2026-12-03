@@ -58,6 +58,8 @@ export class RowVirtualizer {
   readonly count: number;
   private readonly estimate: number;
   private readonly heights: Float64Array;
+  /** 每行的估算高度只算一次；否则每次重建都要再走一遍 estimateAt。 */
+  private estimates: Float64Array | null = null;
   private offsets: Float64Array;
   private dirty = true;
 
@@ -73,7 +75,7 @@ export class RowVirtualizer {
     if (index < 0 || index >= this.count || !Number.isFinite(height)) return false;
     const next = Math.max(1, height);
     const previous = this.heights[index];
-    const effective = previous > 0 ? previous : this.estimateOf(index);
+    const effective = previous > 0 ? previous : this.estimateCached(index);
     this.heights[index] = next;
     if (Math.abs(effective - next) < 0.5) return false;
     this.dirty = true;
@@ -90,6 +92,21 @@ export class RowVirtualizer {
   private estimateOf(index: number): number {
     const value = this.estimateAt?.(index);
     return value && value > 0 ? value : this.estimate;
+  }
+
+  /** estimateAt 是闭包调用；同一行只求一次，避免每次重建都重复计算。 */
+  private estimateCached(index: number): number {
+    let cache = this.estimates;
+    if (!cache) {
+      cache = new Float64Array(this.count);
+      cache.fill(-1);
+      this.estimates = cache;
+    }
+    const hit = cache[index];
+    if (hit > 0) return hit;
+    const value = this.estimateOf(index);
+    cache[index] = value;
+    return value;
   }
 
   heightOf(index: number): number {
@@ -118,7 +135,7 @@ export class RowVirtualizer {
     let total = 0;
     this.offsets[0] = 0;
     for (let index = 0; index < this.count; index++) {
-      const height = this.heights[index] || this.estimateOf(index);
+      const height = this.heights[index] || this.estimateCached(index);
       total += height;
       this.offsets[index + 1] = total;
     }
