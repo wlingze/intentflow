@@ -9,6 +9,12 @@ export interface SourceUpdate {
   preview?: boolean;
 }
 
+/** 油猴脚本的最新版本与下载地址；检查失败时调用方静默。 */
+export interface UserscriptUpdateInfo {
+  latest: string;
+  url: string;
+}
+
 // 页面只认数据源，不根据 URL 猜测能否发布。静态导出的 GitHub PR 仍然只读。
 export interface WorkbenchSource {
   fetchPayload: (revision?: string) => Promise<Payload>;
@@ -17,6 +23,10 @@ export interface WorkbenchSource {
   preview?: () => Payload | null;
   /** false 表示页面不是本地服务，不检查 api/update.json。 */
   updateCheck?: boolean;
+  /** 油猴脚本版本；独立页没有，不显示脚本更新入口。 */
+  version?: string;
+  /** 拉取脚本最新版本。失败时 reject 或返回 null，界面按失败静默。 */
+  checkUpdate?: () => Promise<UserscriptUpdateInfo | null>;
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;

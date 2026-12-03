@@ -142,7 +142,7 @@ async function loadPr(reader, pr, live, emit) {
   }
 }
 
-export function createPrSource(pr, { live = document, onExit } = {}) {
+export function createPrSource(pr, { live = document, onExit, version, checkUpdate } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
   const listeners = new Set();
@@ -228,6 +228,8 @@ export function createPrSource(pr, { live = document, onExit } = {}) {
     publishLabel: 'GitHub',
     // 页面在 github.com 上，没有本地服务的 api/update.json。
     updateCheck: false,
+    version,
+    checkUpdate,
     preview,
     fetchPayload: async () => (await load().ready).payload,
     fetchRevisions: async () => (await load().ready).revisions,
