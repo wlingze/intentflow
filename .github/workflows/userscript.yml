@@ -39,7 +39,14 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: chrome/pnpm-lock.yaml
+          cache-dependency-path: |
+            chrome/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
+
+      # 脚本打包 frontend/src；Vite 从 frontend/node_modules 解析其中的依赖。
+      - name: Install frontend deps
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
 
       # 版本号 = 主干版本 + CI 构建号。构建号只增不减，脚本的更新检查按数字段比较。
       - name: Resolve version
