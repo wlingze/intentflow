@@ -35,9 +35,6 @@ jobs:
 
   frontend:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
     steps:
       - uses: actions/checkout@v4
 
@@ -48,19 +45,22 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      - name: Build shared UI
+        run: pnpm --filter @intentflow/ui build
+
       - name: Typecheck
-        run: pnpm typecheck
+        run: pnpm --filter intentflow-frontend typecheck
 
       - name: Test
-        run: pnpm test
+        run: pnpm --filter intentflow-frontend test
 
       - name: Build
-        run: pnpm build
+        run: pnpm --filter intentflow-frontend build
 
   userscript:
     runs-on: ubuntu-latest
@@ -74,35 +74,28 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: |
-            chrome/pnpm-lock.yaml
-            frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
-      # chrome 直接打包 frontend/src，Vite 从 frontend/node_modules 解析依赖。
-      - name: Install frontend deps
-        working-directory: frontend
+      - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Install userscript deps
-        working-directory: chrome
-        run: pnpm install --frozen-lockfile
+      # chrome 直接打包 frontend/src 与 @intentflow/ui 的 dist。
+      - name: Build shared UI
+        run: pnpm --filter @intentflow/ui build
 
       - name: Test userscript
-        working-directory: chrome
-        run: pnpm test
+        run: pnpm --filter intentflow-userscript test
 
       - name: Test release guard
         run: ./scripts/test-assert-userscript.sh
 
       - name: Build userscript
-        working-directory: chrome
-        run: pnpm build
+        run: pnpm --filter intentflow-userscript build
 
       - name: Assert userscript header
-        working-directory: chrome
         run: |
-          version=$(node -p "require('./package.json').version")
-          ../scripts/assert-userscript.sh dist/intentflow.user.js "$version"
+          version=$(node -p "require('./chrome/package.json').version")
+          ./scripts/assert-userscript.sh chrome/dist/intentflow.user.js "$version"
 
   contract:
     runs-on: ubuntu-latest
@@ -121,7 +114,7 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
       # 版本与 Makefile 的 OAPI_VERSION 一致，避免生成物漂移。
       # $GITHUB_PATH 只对后续 step 生效，所以必须在单独的 step 里写。
@@ -130,8 +123,7 @@ jobs:
           go install github.com/oapi-codegen/oapi-codegen/v2/cmd/oapi-codegen@v2.4.1
           echo "$(go env GOPATH)/bin" >> "$GITHUB_PATH"
 
-      - name: Install frontend deps
-        working-directory: frontend
+      - name: Install
         run: pnpm install --frozen-lockfile
 
       # make schema 同时生成 Go 与 TypeScript 两侧类型，需要 go 与 pnpm 都在 PATH 上。

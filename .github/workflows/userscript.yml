@@ -38,14 +38,14 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: |
-            chrome/pnpm-lock.yaml
-            frontend/pnpm-lock.yaml
+          cache-dependency-path: pnpm-lock.yaml
 
-      # 脚本打包 frontend/src；Vite 从 frontend/node_modules 解析其中的依赖。
-      - name: Install frontend deps
-        working-directory: frontend
+      - name: Install
         run: pnpm install --frozen-lockfile
+
+      # 脚本打包 frontend/src 与 @intentflow/ui 的 dist。
+      - name: Build shared UI
+        run: pnpm --filter @intentflow/ui build
 
       # 版本号 = 主干版本 + CI 构建号。构建号只增不减，脚本的更新检查按数字段比较。
       - name: Resolve version
@@ -58,15 +58,13 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Build userscript
-        working-directory: chrome
         env:
           INTENTFLOW_VERSION: ${{ steps.v.outputs.version }}
           UPDATE_URL: https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
         run: |
           set -euo pipefail
-          pnpm install --frozen-lockfile
-          pnpm test
-          pnpm build
+          pnpm --filter intentflow-userscript test
+          pnpm --filter intentflow-userscript build
           # 已发布的脚本决定版本下限：没有更新版本，已安装的副本永远收不到更新。
           published=''
           if curl -fsSL --max-time 20 "$UPDATE_URL" -o /tmp/published.user.js; then
@@ -74,7 +72,7 @@ jobs:
           else
             echo "no published userscript yet"
           fi
-          ../scripts/assert-userscript.sh dist/intentflow.user.js "$INTENTFLOW_VERSION" "$published"
+          ./scripts/assert-userscript.sh chrome/dist/intentflow.user.js "$INTENTFLOW_VERSION" "$published"
 
       # 固定 tag 的滚动 release：先删同名 release 与 tag，再重建，下载地址保持不变。
       - name: Publish rolling release
