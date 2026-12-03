@@ -2,14 +2,18 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/wlingze/intentflow/frontend"
+	"github.com/wlingze/intentflow/internal/monitor"
 	"github.com/wlingze/intentflow/internal/serve"
 )
 
@@ -23,11 +27,12 @@ type dirIndexFlags struct {
 	host   string
 	port   int
 	dist   string
+	state  string
 	noOpen bool
 }
 
 func dirIndexUsageTo(w io.Writer) {
-	fmt.Fprint(w, `intentflow dirindex — 目录里的 Git 分支
+	fmt.Fprint(w, `intentflow dirindex — 目录里的分支与项目监控
 
   在一个端口浏览目录下所有 Git 仓库与 worktree 的分支。
 
@@ -39,6 +44,7 @@ func dirIndexUsageTo(w io.Writer) {
   --port <端口>   监听端口；默认 18123；0 表示由系统分配
   --no-open       不自动打开浏览器
   --dist <目录>   覆盖内嵌前端，仅调试用
+  --state <文件>  置顶/备注的持久化文件；默认放在用户配置目录
 
   --log-level     显式开启诊断并设置 debug|info|warn；默认关闭
   --debug         显式开启 debug 级诊断
@@ -63,6 +69,7 @@ func parseDirIndex(args []string) (dirIndexFlags, error) {
 	fs.StringVar(&cfg.host, "host", dirIndexDefaultHost, "HTTP 监听地址")
 	fs.IntVar(&cfg.port, "port", dirIndexDefaultPort, "HTTP 端口；0 自动分配")
 	fs.StringVar(&cfg.dist, "dist", "", "覆盖内嵌前端，仅调试用")
+	fs.StringVar(&cfg.state, "state", os.Getenv("INTENTFLOW_MONITOR_STATE"), "置顶/备注状态文件；默认用户配置目录")
 	fs.BoolVar(&cfg.noOpen, "no-open", false, "不自动打开浏览器")
 	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
@@ -100,14 +107,35 @@ func runDirIndex(args []string) error {
 		case <-ctx.Done():
 		}
 	}()
+	statePath := strings.TrimSpace(cfg.state)
+	if statePath == "" {
+		statePath = defaultMonitorStatePath(source.Root())
+	}
+	store, err := monitor.Open(statePath)
+	if err != nil {
+		return fmt.Errorf("监控状态不可用: %w", err)
+	}
 	// 先监听再后台扫描：首屏立刻返回骨架，扫描完成后 SSE 推增量。
 	go source.Warm(ctx)
 	go source.Start(ctx)
 	return serve.ListenDir(serve.DirConfig{
 		Host: cfg.host, Port: cfg.port, DistDir: cfg.dist, DistFS: frontend.Dist(),
 		Source: source, OpenBrowser: !cfg.noOpen && isTerminal(os.Stdout),
-		Shutdown: shutdown, Update: newUpdateChecker().Status,
+		Shutdown: shutdown, Update: newUpdateChecker().Status, Monitor: store,
 	})
+}
+
+// defaultMonitorStatePath keeps one state file per directory root. The root
+// hash makes two servers on different roots independent, and the file name
+// stays stable when branches come and go.
+func defaultMonitorStatePath(root string) string {
+	base, err := os.UserConfigDir()
+	if err != nil || base == "" {
+		base = os.TempDir()
+	}
+	sum := sha256.Sum256([]byte(filepath.Clean(root)))
+	name := hex.EncodeToString(sum[:])[:12]
+	return filepath.Join(base, "intentflow", "monitor", name+".json")
 }
 
 // resolveServeDirRoot 保留 serve --dir 的兼容入口，并集中校验互斥参数。
