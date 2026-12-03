@@ -56,13 +56,24 @@
 .cancel:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
 .submit { height: 30px; padding: 0 14px; font-size: 12px; }
 .sectionLabel { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 8px; border-radius: 6px; }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }
 .row + .row { border-top: 1px solid var(--line); }
 .label { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .label b { font-size: 12px; font-weight: 600; }
 .label em { color: var(--faint); font-size: 10.5px; font-style: normal; }
 .action { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }
-.action:hover { border-color: var(--line-strong); background: var(--panel-2); }
+.action:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }
+.publishRow { grid-template-columns: minmax(0, 1fr) auto; }
+.publishControls { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+.decision { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+.decision button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }
+.decision button:last-child { border-right: 0; }
+.decision button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }
+.decision button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }
+.decision button:disabled { opacity: .55; }
+.publish { flex: 0 0 auto; min-width: 68px; }
+.spinner { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 .goodbye {
   position: fixed;
   inset: 0;
@@ -80,8 +91,14 @@
 .goodbye p { margin: 0; font-size: 13px; }
 .goodbyeMark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }
 
-.select { height: 26px; padding: 0 4px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }
-.action:disabled, .select:disabled { opacity: 0.6; cursor: progress; }
+.action:disabled { opacity: 0.6; cursor: progress; }
 .footer { grid-template-columns: minmax(0, 1fr) auto; }
 .action.danger { color: var(--red); }
 .action.danger:hover { border-color: var(--red); background: var(--panel-2); }
+@media (max-width: 1200px) {
+  .publishRow { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .publishControls { justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation-duration: 1.6s; }
+}
