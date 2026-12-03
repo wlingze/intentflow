@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.37.2
+// @version      0.4.37.3
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -1612,8 +1612,8 @@
         var hiddenUpdatesForLane = hiddenUpdates[index$7];
         if (null !== hiddenUpdatesForLane)
           for (hiddenUpdates[index$7] = null, index$7 = 0; index$7 < hiddenUpdatesForLane.length; index$7++) {
-            var update = hiddenUpdatesForLane[index$7];
-            null !== update && (update.lane &= -536870913);
+            var update2 = hiddenUpdatesForLane[index$7];
+            null !== update2 && (update2.lane &= -536870913);
           }
         remainingLanes &= ~lane;
       }
@@ -2775,43 +2775,43 @@
         concurrentQueues[i++] = null;
         var queue = concurrentQueues[i];
         concurrentQueues[i++] = null;
-        var update = concurrentQueues[i];
+        var update2 = concurrentQueues[i];
         concurrentQueues[i++] = null;
         var lane = concurrentQueues[i];
         concurrentQueues[i++] = null;
-        if (null !== queue && null !== update) {
+        if (null !== queue && null !== update2) {
           var pending2 = queue.pending;
-          null === pending2 ? update.next = update : (update.next = pending2.next, pending2.next = update);
-          queue.pending = update;
+          null === pending2 ? update2.next = update2 : (update2.next = pending2.next, pending2.next = update2);
+          queue.pending = update2;
         }
-        0 !== lane && markUpdateLaneFromFiberToRoot(fiber, update, lane);
+        0 !== lane && markUpdateLaneFromFiberToRoot(fiber, update2, lane);
       }
     }
-    function enqueueUpdate$1(fiber, queue, update, lane) {
+    function enqueueUpdate$1(fiber, queue, update2, lane) {
       concurrentQueues[concurrentQueuesIndex++] = fiber;
       concurrentQueues[concurrentQueuesIndex++] = queue;
-      concurrentQueues[concurrentQueuesIndex++] = update;
+      concurrentQueues[concurrentQueuesIndex++] = update2;
       concurrentQueues[concurrentQueuesIndex++] = lane;
       concurrentlyUpdatedLanes |= lane;
       fiber.lanes |= lane;
       fiber = fiber.alternate;
       null !== fiber && (fiber.lanes |= lane);
     }
-    function enqueueConcurrentHookUpdate(fiber, queue, update, lane) {
-      enqueueUpdate$1(fiber, queue, update, lane);
+    function enqueueConcurrentHookUpdate(fiber, queue, update2, lane) {
+      enqueueUpdate$1(fiber, queue, update2, lane);
       return getRootForUpdatedFiber(fiber);
     }
     function enqueueConcurrentRenderForLane(fiber, lane) {
       enqueueUpdate$1(fiber, null, null, lane);
       return getRootForUpdatedFiber(fiber);
     }
-    function markUpdateLaneFromFiberToRoot(sourceFiber, update, lane) {
+    function markUpdateLaneFromFiberToRoot(sourceFiber, update2, lane) {
       sourceFiber.lanes |= lane;
       var alternate = sourceFiber.alternate;
       null !== alternate && (alternate.lanes |= lane);
       for (var isHidden = false, parent = sourceFiber.return; null !== parent; )
         parent.childLanes |= lane, alternate = parent.alternate, null !== alternate && (alternate.childLanes |= lane), 22 === parent.tag && (sourceFiber = parent.stateNode, null === sourceFiber || sourceFiber._visibility & 1 || (isHidden = true)), sourceFiber = parent, parent = parent.return;
-      return 3 === sourceFiber.tag ? (parent = sourceFiber.stateNode, isHidden && null !== update && (isHidden = 31 - clz32(lane), sourceFiber = parent.hiddenUpdates, alternate = sourceFiber[isHidden], null === alternate ? sourceFiber[isHidden] = [update] : alternate.push(update), update.lane = lane | 536870912), parent) : null;
+      return 3 === sourceFiber.tag ? (parent = sourceFiber.stateNode, isHidden && null !== update2 && (isHidden = 31 - clz32(lane), sourceFiber = parent.hiddenUpdates, alternate = sourceFiber[isHidden], null === alternate ? sourceFiber[isHidden] = [update2] : alternate.push(update2), update2.lane = lane | 536870912), parent) : null;
     }
     function getRootForUpdatedFiber(sourceFiber) {
       if (50 < nestedUpdateCount)
@@ -3990,19 +3990,19 @@
     function createUpdate(lane) {
       return { lane, tag: 0, payload: null, callback: null, next: null };
     }
-    function enqueueUpdate(fiber, update, lane) {
+    function enqueueUpdate(fiber, update2, lane) {
       var updateQueue = fiber.updateQueue;
       if (null === updateQueue) return null;
       updateQueue = updateQueue.shared;
       if (0 !== (executionContext & 2)) {
         var pending2 = updateQueue.pending;
-        null === pending2 ? update.next = update : (update.next = pending2.next, pending2.next = update);
-        updateQueue.pending = update;
-        update = getRootForUpdatedFiber(fiber);
+        null === pending2 ? update2.next = update2 : (update2.next = pending2.next, pending2.next = update2);
+        updateQueue.pending = update2;
+        update2 = getRootForUpdatedFiber(fiber);
         markUpdateLaneFromFiberToRoot(fiber, null, lane);
-        return update;
+        return update2;
       }
-      enqueueUpdate$1(fiber, updateQueue, update, lane);
+      enqueueUpdate$1(fiber, updateQueue, update2, lane);
       return getRootForUpdatedFiber(fiber);
     }
     function entangleTransitions(root3, fiber, lane) {
@@ -4086,12 +4086,12 @@
               next: null
             });
             a: {
-              var workInProgress2 = workInProgress$jscomp$0, update = pendingQueue;
+              var workInProgress2 = workInProgress$jscomp$0, update2 = pendingQueue;
               updateLane = props;
               var instance = instance$jscomp$0;
-              switch (update.tag) {
+              switch (update2.tag) {
                 case 1:
-                  workInProgress2 = update.payload;
+                  workInProgress2 = update2.payload;
                   if ("function" === typeof workInProgress2) {
                     newState = workInProgress2.call(instance, newState, updateLane);
                     break a;
@@ -4101,7 +4101,7 @@
                 case 3:
                   workInProgress2.flags = workInProgress2.flags & -65537 | 128;
                 case 0:
-                  workInProgress2 = update.payload;
+                  workInProgress2 = update2.payload;
                   updateLane = "function" === typeof workInProgress2 ? workInProgress2.call(instance, newState, updateLane) : workInProgress2;
                   if (null === updateLane || void 0 === updateLane) break a;
                   newState = assign({}, newState, updateLane);
@@ -4397,7 +4397,7 @@
     function basicStateReducer(state, action2) {
       return "function" === typeof action2 ? action2(state) : action2;
     }
-    function updateReducer2(reducer2) {
+    function updateReducer(reducer2) {
       var hook = updateWorkInProgressHook();
       return updateReducerImpl(hook, currentHook, reducer2);
     }
@@ -4419,50 +4419,50 @@
       if (null === baseQueue) hook.memoizedState = pendingQueue;
       else {
         current2 = baseQueue.next;
-        var newBaseQueueFirst = baseFirst = null, newBaseQueueLast = null, update = current2, didReadFromEntangledAsyncAction$64 = false;
+        var newBaseQueueFirst = baseFirst = null, newBaseQueueLast = null, update2 = current2, didReadFromEntangledAsyncAction$64 = false;
         do {
-          var updateLane = update.lane & -536870913;
-          if (updateLane !== update.lane ? (workInProgressRootRenderLanes & updateLane) === updateLane : (renderLanes & updateLane) === updateLane) {
-            var revertLane = update.revertLane;
+          var updateLane = update2.lane & -536870913;
+          if (updateLane !== update2.lane ? (workInProgressRootRenderLanes & updateLane) === updateLane : (renderLanes & updateLane) === updateLane) {
+            var revertLane = update2.revertLane;
             if (0 === revertLane)
               null !== newBaseQueueLast && (newBaseQueueLast = newBaseQueueLast.next = {
                 lane: 0,
                 revertLane: 0,
                 gesture: null,
-                action: update.action,
-                hasEagerState: update.hasEagerState,
-                eagerState: update.eagerState,
+                action: update2.action,
+                hasEagerState: update2.hasEagerState,
+                eagerState: update2.eagerState,
                 next: null
               }), updateLane === currentEntangledLane && (didReadFromEntangledAsyncAction$64 = true);
             else if ((renderLanes & revertLane) === revertLane) {
-              update = update.next;
+              update2 = update2.next;
               revertLane === currentEntangledLane && (didReadFromEntangledAsyncAction$64 = true);
               continue;
             } else
               updateLane = {
                 lane: 0,
-                revertLane: update.revertLane,
+                revertLane: update2.revertLane,
                 gesture: null,
-                action: update.action,
-                hasEagerState: update.hasEagerState,
-                eagerState: update.eagerState,
+                action: update2.action,
+                hasEagerState: update2.hasEagerState,
+                eagerState: update2.eagerState,
                 next: null
               }, null === newBaseQueueLast ? (newBaseQueueFirst = newBaseQueueLast = updateLane, baseFirst = pendingQueue) : newBaseQueueLast = newBaseQueueLast.next = updateLane, currentlyRenderingFiber.lanes |= revertLane, workInProgressRootSkippedLanes |= revertLane;
-            updateLane = update.action;
+            updateLane = update2.action;
             shouldDoubleInvokeUserFnsInHooksDEV && reducer2(pendingQueue, updateLane);
-            pendingQueue = update.hasEagerState ? update.eagerState : reducer2(pendingQueue, updateLane);
+            pendingQueue = update2.hasEagerState ? update2.eagerState : reducer2(pendingQueue, updateLane);
           } else
             revertLane = {
               lane: updateLane,
-              revertLane: update.revertLane,
-              gesture: update.gesture,
-              action: update.action,
-              hasEagerState: update.hasEagerState,
-              eagerState: update.eagerState,
+              revertLane: update2.revertLane,
+              gesture: update2.gesture,
+              action: update2.action,
+              hasEagerState: update2.hasEagerState,
+              eagerState: update2.eagerState,
               next: null
             }, null === newBaseQueueLast ? (newBaseQueueFirst = newBaseQueueLast = revertLane, baseFirst = pendingQueue) : newBaseQueueLast = newBaseQueueLast.next = revertLane, currentlyRenderingFiber.lanes |= updateLane, workInProgressRootSkippedLanes |= updateLane;
-          update = update.next;
-        } while (null !== update && update !== current2);
+          update2 = update2.next;
+        } while (null !== update2 && update2 !== current2);
         null === newBaseQueueLast ? baseFirst = pendingQueue : newBaseQueueLast.next = newBaseQueueFirst;
         if (!objectIs(pendingQueue, hook.memoizedState) && (didReceiveUpdate = true, didReadFromEntangledAsyncAction$64 && (reducer2 = currentEntangledActionThenable, null !== reducer2)))
           throw reducer2;
@@ -4481,10 +4481,10 @@
       var dispatch = queue.dispatch, lastRenderPhaseUpdate = queue.pending, newState = hook.memoizedState;
       if (null !== lastRenderPhaseUpdate) {
         queue.pending = null;
-        var update = lastRenderPhaseUpdate = lastRenderPhaseUpdate.next;
+        var update2 = lastRenderPhaseUpdate = lastRenderPhaseUpdate.next;
         do
-          newState = reducer2(newState, update.action), update = update.next;
-        while (update !== lastRenderPhaseUpdate);
+          newState = reducer2(newState, update2.action), update2 = update2.next;
+        while (update2 !== lastRenderPhaseUpdate);
         objectIs(newState, hook.memoizedState) || (didReceiveUpdate = true);
         hook.memoizedState = newState;
         null === hook.baseQueue && (hook.baseState = newState);
@@ -4757,7 +4757,7 @@
         currentStateHook,
         actionStateReducer
       )[0];
-      stateHook = updateReducer2(basicStateReducer)[0];
+      stateHook = updateReducer(basicStateReducer)[0];
       if ("object" === typeof currentStateHook && null !== currentStateHook && "function" === typeof currentStateHook.then)
         try {
           var state = useThenable(currentStateHook);
@@ -5062,7 +5062,7 @@
       dispatchSetStateInternal(fiber, queue, action2, lane);
     }
     function dispatchSetStateInternal(fiber, queue, action2, lane) {
-      var update = {
+      var update2 = {
         lane,
         revertLane: 0,
         gesture: null,
@@ -5071,20 +5071,20 @@
         eagerState: null,
         next: null
       };
-      if (isRenderPhaseUpdate(fiber)) enqueueRenderPhaseUpdate(queue, update);
+      if (isRenderPhaseUpdate(fiber)) enqueueRenderPhaseUpdate(queue, update2);
       else {
         var alternate = fiber.alternate;
         if (0 === fiber.lanes && (null === alternate || 0 === alternate.lanes) && (alternate = queue.lastRenderedReducer, null !== alternate))
           try {
             var currentState = queue.lastRenderedState, eagerState = alternate(currentState, action2);
-            update.hasEagerState = true;
-            update.eagerState = eagerState;
+            update2.hasEagerState = true;
+            update2.eagerState = eagerState;
             if (objectIs(eagerState, currentState))
-              return enqueueUpdate$1(fiber, queue, update, 0), null === workInProgressRoot && finishQueueingConcurrentUpdates(), false;
+              return enqueueUpdate$1(fiber, queue, update2, 0), null === workInProgressRoot && finishQueueingConcurrentUpdates(), false;
           } catch (error2) {
           } finally {
           }
-        action2 = enqueueConcurrentHookUpdate(fiber, queue, update, lane);
+        action2 = enqueueConcurrentHookUpdate(fiber, queue, update2, lane);
         if (null !== action2)
           return scheduleUpdateOnFiber(action2, fiber, lane), entangleTransitionUpdate(action2, queue, lane), true;
       }
@@ -5114,11 +5114,11 @@
       var alternate = fiber.alternate;
       return fiber === currentlyRenderingFiber || null !== alternate && alternate === currentlyRenderingFiber;
     }
-    function enqueueRenderPhaseUpdate(queue, update) {
+    function enqueueRenderPhaseUpdate(queue, update2) {
       didScheduleRenderPhaseUpdateDuringThisPass = didScheduleRenderPhaseUpdate = true;
       var pending2 = queue.pending;
-      null === pending2 ? update.next = update : (update.next = pending2.next, pending2.next = update);
-      queue.pending = update;
+      null === pending2 ? update2.next = update2 : (update2.next = pending2.next, pending2.next = update2);
+      queue.pending = update2;
     }
     function entangleTransitionUpdate(root3, queue, lane) {
       if (0 !== (lane & 4194048)) {
@@ -5349,10 +5349,10 @@
       useInsertionEffect: updateInsertionEffect,
       useLayoutEffect: updateLayoutEffect,
       useMemo: updateMemo,
-      useReducer: updateReducer2,
+      useReducer: updateReducer,
       useRef: updateRef,
       useState: function() {
-        return updateReducer2(basicStateReducer);
+        return updateReducer(basicStateReducer);
       },
       useDebugValue: mountDebugValue,
       useDeferredValue: function(value2, initialValue) {
@@ -5365,7 +5365,7 @@
         );
       },
       useTransition: function() {
-        var booleanOrThenable = updateReducer2(basicStateReducer)[0], start = updateWorkInProgressHook().memoizedState;
+        var booleanOrThenable = updateReducer(basicStateReducer)[0], start = updateWorkInProgressHook().memoizedState;
         return [
           "boolean" === typeof booleanOrThenable ? booleanOrThenable : useThenable(booleanOrThenable),
           start
@@ -5441,27 +5441,27 @@
     var classComponentUpdater = {
       enqueueSetState: function(inst, payload, callback) {
         inst = inst._reactInternals;
-        var lane = requestUpdateLane(), update = createUpdate(lane);
-        update.payload = payload;
-        void 0 !== callback && null !== callback && (update.callback = callback);
-        payload = enqueueUpdate(inst, update, lane);
+        var lane = requestUpdateLane(), update2 = createUpdate(lane);
+        update2.payload = payload;
+        void 0 !== callback && null !== callback && (update2.callback = callback);
+        payload = enqueueUpdate(inst, update2, lane);
         null !== payload && (scheduleUpdateOnFiber(payload, inst, lane), entangleTransitions(payload, inst, lane));
       },
       enqueueReplaceState: function(inst, payload, callback) {
         inst = inst._reactInternals;
-        var lane = requestUpdateLane(), update = createUpdate(lane);
-        update.tag = 1;
-        update.payload = payload;
-        void 0 !== callback && null !== callback && (update.callback = callback);
-        payload = enqueueUpdate(inst, update, lane);
+        var lane = requestUpdateLane(), update2 = createUpdate(lane);
+        update2.tag = 1;
+        update2.payload = payload;
+        void 0 !== callback && null !== callback && (update2.callback = callback);
+        payload = enqueueUpdate(inst, update2, lane);
         null !== payload && (scheduleUpdateOnFiber(payload, inst, lane), entangleTransitions(payload, inst, lane));
       },
       enqueueForceUpdate: function(inst, callback) {
         inst = inst._reactInternals;
-        var lane = requestUpdateLane(), update = createUpdate(lane);
-        update.tag = 2;
-        void 0 !== callback && null !== callback && (update.callback = callback);
-        callback = enqueueUpdate(inst, update, lane);
+        var lane = requestUpdateLane(), update2 = createUpdate(lane);
+        update2.tag = 2;
+        void 0 !== callback && null !== callback && (update2.callback = callback);
+        callback = enqueueUpdate(inst, update2, lane);
         null !== callback && (scheduleUpdateOnFiber(callback, inst, lane), entangleTransitions(callback, inst, lane));
       }
     };
@@ -5535,19 +5535,19 @@
       lane.tag = 3;
       return lane;
     }
-    function initializeClassErrorUpdate(update, root3, fiber, errorInfo) {
+    function initializeClassErrorUpdate(update2, root3, fiber, errorInfo) {
       var getDerivedStateFromError = fiber.type.getDerivedStateFromError;
       if ("function" === typeof getDerivedStateFromError) {
         var error2 = errorInfo.value;
-        update.payload = function() {
+        update2.payload = function() {
           return getDerivedStateFromError(error2);
         };
-        update.callback = function() {
+        update2.callback = function() {
           logCaughtError(root3, fiber, errorInfo);
         };
       }
       var inst = fiber.stateNode;
-      null !== inst && "function" === typeof inst.componentDidCatch && (update.callback = function() {
+      null !== inst && "function" === typeof inst.componentDidCatch && (update2.callback = function() {
         logCaughtError(root3, fiber, errorInfo);
         "function" !== typeof getDerivedStateFromError && (null === legacyErrorBoundariesThatAlreadyFailed ? legacyErrorBoundariesThatAlreadyFailed = /* @__PURE__ */ new Set([this]) : legacyErrorBoundariesThatAlreadyFailed.add(this));
         var stack = errorInfo.stack;
@@ -13107,17 +13107,17 @@
               options2
             );
             (options2 = preloadPropsMap.get(key)) && adoptPreloadPropsForStylesheet(href, options2);
-            var link2 = resource = ownerDocument.createElement("link");
-            markNodeAsHoistable(link2);
-            setInitialProperties(link2, "link", href);
-            link2._p = new Promise(function(resolve, reject) {
-              link2.onload = resolve;
-              link2.onerror = reject;
+            var link = resource = ownerDocument.createElement("link");
+            markNodeAsHoistable(link);
+            setInitialProperties(link, "link", href);
+            link._p = new Promise(function(resolve, reject) {
+              link.onload = resolve;
+              link.onerror = reject;
             });
-            link2.addEventListener("load", function() {
+            link.addEventListener("load", function() {
               state.loading |= 1;
             });
-            link2.addEventListener("error", function() {
+            link.addEventListener("error", function() {
               state.loading |= 2;
             });
             state.loading |= 4;
@@ -14275,6 +14275,15 @@
   async function fetchUpdateStatus() {
     return jsonResponse(await fetch(apiPath("update.json"), { cache: "no-store" }));
   }
+  async function fetchReleaseNotes$1(tag) {
+    const response = await fetch(`https://api.github.com/repos/wlingze/intentflow/releases/tags/${encodeURIComponent(tag)}`, {
+      headers: { Accept: "application/vnd.github+json" },
+      signal: AbortSignal.timeout(8e3)
+    });
+    if (!response.ok) throw new Error(`GitHub ${response.status}`);
+    const body2 = await response.json();
+    return body2.body ?? "";
+  }
   async function shutdownServer() {
     await jsonResponse(await fetch(apiPath("shutdown"), {
       method: "POST",
@@ -14283,7 +14292,7 @@
       headers: { "Content-Type": "application/json" }
     }));
   }
-  const httpSource = { fetchPayload, fetchRevisions };
+  const httpSource = { fetchPayload, fetchRevisions, releaseNotes: fetchReleaseNotes$1 };
   async function submitReview$1(request) {
     return jsonResponse(await fetch(apiPath("submission"), {
       method: "POST",
@@ -14624,18 +14633,18 @@
       if (source2.publishLabel) dispatch({ type: "publish/capable", label: source2.publishLabel });
       let cancelled = false;
       let applied = null;
-      const apply = (payload, update) => {
+      const apply = (payload, update2) => {
         if (cancelled) return;
-        if (applied === payload && !update) return;
+        if (applied === payload && !update2) return;
         applied = payload;
         const current2 = latest2.current;
         const same = !!current2.payload && !current2.preview && current2.payload.session.context.comparison_id === payload.session.context.comparison_id;
         if (same) {
-          dispatch({ type: "payload/upgrade", payload, pending: update?.pending });
+          dispatch({ type: "payload/upgrade", payload, pending: update2?.pending });
           return;
         }
         const local2 = loadLocalReview(payload.session.context);
-        dispatch({ type: "payload/loaded", payload: local2 ? { ...payload, session: local2 } : payload, pending: update?.pending });
+        dispatch({ type: "payload/loaded", payload: local2 ? { ...payload, session: local2 } : payload, pending: update2?.pending });
       };
       const unsubscribe = source2.subscribe?.(apply);
       source2.fetchPayload().then((payload) => apply(payload)).catch((error2) => {
@@ -14701,7 +14710,7 @@
   const select = "_select_q13bw_8";
   const busy = "_busy_q13bw_30";
   const dirty = "_dirty_q13bw_36";
-  const styles$i = {
+  const styles$h = {
     root: root$5,
     select,
     busy,
@@ -14736,11 +14745,11 @@
         dispatch({ type: "toast/show", message: `切换失败：${message}`, kind: "error" });
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$i.root, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "select",
         {
-          className: styles$i.select,
+          className: styles$h.select,
           "aria-label": "比较范围",
           value: current2,
           disabled: !!revisionLoading,
@@ -14748,8 +14757,8 @@
           children: revisions.revisions.map((revision) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: revision.id, children: labelOf(revision) }, revision.id))
         }
       ),
-      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.busy, children: "读取中…" }),
-      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.dirty, title: "工作区有未提交改动", children: "●" })
+      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.busy, children: "读取中…" }),
+      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.dirty, title: "工作区有未提交改动", children: "●" })
     ] });
   }
   const MAX_EDIT_DISTANCE = 2e3;
@@ -15333,6 +15342,22 @@
     }
     return lines2.join("\n").trimEnd() + "\n";
   }
+  function composing(event) {
+    const native = event.nativeEvent;
+    return Boolean((native ?? event).isComposing);
+  }
+  function isSubmitShortcut(event) {
+    if (event.key !== "Enter" || event.shiftKey || event.altKey) return false;
+    if (!event.metaKey && !event.ctrlKey) return false;
+    return !composing(event);
+  }
+  function isCancelShortcut(event) {
+    return event.key === "Escape";
+  }
+  function submitShortcutLabel(action2 = "提交", platform) {
+    const target2 = typeof navigator === "undefined" ? "" : navigator.platform;
+    return /mac|iphone|ipad|ipod/i.test(target2) ? `⌘ + Enter ${action2}` : `Ctrl + Enter ${action2}`;
+  }
   function buildSubmission(context, comments2, verdict2, summary2) {
     return {
       action: "submit",
@@ -15455,46 +15480,48 @@
       /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M12 2v3M12 19v3M2 12h3M19 12h3" })
     ] });
   }
-  const root$4 = "_root_1595p_1";
-  const trigger = "_trigger_1595p_2";
-  const menu$2 = "_menu_1595p_3";
-  const submitBlock = "_submitBlock_1595p_15";
-  const submitHead = "_submitHead_1595p_16";
-  const verdict = "_verdict_1595p_19";
-  const summary = "_summary_1595p_33";
-  const error$4 = "_error_1595p_45";
-  const submitActions = "_submitActions_1595p_46";
-  const cancel = "_cancel_1595p_47";
-  const submit = "_submit_1595p_15";
-  const sectionLabel = "_sectionLabel_1595p_58";
-  const row$3 = "_row_1595p_59";
-  const label = "_label_1595p_61";
-  const action$1 = "_action_1595p_64";
-  const publishRow = "_publishRow_1595p_66";
-  const publishControls = "_publishControls_1595p_67";
-  const decision = "_decision_1595p_68";
-  const publish = "_publish_1595p_66";
-  const spinner = "_spinner_1595p_75";
-  const goodbye = "_goodbye_1595p_77";
-  const goodbyeMark = "_goodbyeMark_1595p_92";
-  const footer$1 = "_footer_1595p_95";
-  const danger = "_danger_1595p_96";
-  const styles$h = {
+  const root$4 = "_root_1cwca_1";
+  const trigger = "_trigger_1cwca_2";
+  const menu$1 = "_menu_1cwca_3";
+  const submitBlock = "_submitBlock_1cwca_15";
+  const submitHead = "_submitHead_1cwca_16";
+  const verdict = "_verdict_1cwca_19";
+  const summary = "_summary_1cwca_33";
+  const summaryHint = "_summaryHint_1cwca_45";
+  const error$4 = "_error_1cwca_46";
+  const submitActions = "_submitActions_1cwca_47";
+  const cancel = "_cancel_1cwca_48";
+  const submit = "_submit_1cwca_15";
+  const sectionLabel = "_sectionLabel_1cwca_59";
+  const row$2 = "_row_1cwca_60";
+  const label = "_label_1cwca_62";
+  const action = "_action_1cwca_65";
+  const publishRow = "_publishRow_1cwca_67";
+  const publishControls = "_publishControls_1cwca_68";
+  const decision = "_decision_1cwca_69";
+  const publish = "_publish_1cwca_67";
+  const spinner = "_spinner_1cwca_76";
+  const goodbye = "_goodbye_1cwca_78";
+  const goodbyeMark = "_goodbyeMark_1cwca_93";
+  const footer$1 = "_footer_1cwca_96";
+  const danger = "_danger_1cwca_97";
+  const styles$g = {
     root: root$4,
     trigger,
-    menu: menu$2,
+    menu: menu$1,
     submitBlock,
     submitHead,
     verdict,
     summary,
+    summaryHint,
     error: error$4,
     submitActions,
     cancel,
     submit,
     sectionLabel,
-    row: row$3,
+    row: row$2,
     label,
-    action: action$1,
+    action,
     publishRow,
     publishControls,
     decision,
@@ -15528,6 +15555,7 @@
     const [summary2, setSummary] = reactExports.useState("");
     const [phase, setPhase] = reactExports.useState("idle");
     const [error2, setError] = reactExports.useState("");
+    const sending = reactExports.useRef(false);
     const githubReview = reactExports.useSyncExternalStore(subscribeGitHubReview, githubReviewOpen, githubReviewOpen);
     const submissionEnabled = Boolean(state.payload?.submission?.enabled);
     const busy2 = phase === "sending";
@@ -15595,8 +15623,8 @@
     if (!state.payload) return null;
     if (settled) {
       const submitted = phase === "done";
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.goodbye, role: "status", "aria-live": "polite", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.goodbyeMark, children: "if" }),
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.goodbye, role: "status", "aria-live": "polite", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.goodbyeMark, children: "if" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: submitted ? "审阅已提交" : "审阅已取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: submitted ? "agent 已收到结果，可以关闭此页面。" : "agent 已收到取消结果，可以关闭此页面。" })
       ] });
@@ -15630,7 +15658,8 @@
       }
     };
     const send = async () => {
-      if (busy2 || settled) return;
+      if (sending.current || settled) return;
+      sending.current = true;
       setPhase("sending");
       setError("");
       try {
@@ -15640,12 +15669,13 @@
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause);
         setPhase("idle");
+        sending.current = false;
         setError(message);
         dispatch({ type: "toast/show", message: `提交失败：${message}`, kind: "error" });
       }
     };
     const cancel2 = async () => {
-      if (busy2 || settled) return;
+      if (busy2 || sending.current || settled) return;
       if (!window.confirm("取消本次审阅？agent 会收到取消结果。")) return;
       setPhase("sending");
       setError("");
@@ -15672,12 +15702,12 @@
         toast2(`关闭失败：${error22 instanceof Error ? error22.message : String(error22)}`, "error");
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, ref: rootRef, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: rootRef, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
           type: "button",
-          className: `btn btnPrimary ${styles$h.trigger}`,
+          className: `btn btnPrimary ${styles$g.trigger}`,
           onClick: () => {
             if (githubReview) {
               toast2("GitHub 的评审面板已打开，请在那里完成提交", "info");
@@ -15688,24 +15718,24 @@
           "aria-haspopup": "dialog",
           "aria-expanded": open2,
           disabled: !!state.revisionLoading,
-          title: "提交 Review（⌘↵ 或 Ctrl+↵ 直接复制 Markdown）",
+          title: "提交 Review（输入框内 ⌘↵ / Ctrl+↵ 提交）",
           children: [
             "提交 Review",
             /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 })
           ]
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.menu, role: "dialog", "aria-label": "提交评审", children: [
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.menu, role: "dialog", "aria-label": "提交评审", children: [
         submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitBlock, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitHead, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitBlock, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitHead, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "提交并关闭" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
                 unresolved,
                 " 条意见"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.verdict, role: "group", "aria-label": "审阅结论", children: VERDICTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.verdict, role: "group", "aria-label": "审阅结论", children: VERDICTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
@@ -15720,47 +15750,53 @@
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "textarea",
               {
-                className: styles$h.summary,
+                className: styles$g.summary,
                 "aria-label": "审阅总结",
                 placeholder: "总结（可选）",
                 rows: 2,
                 maxLength: 65536,
                 disabled: busy2,
                 value: summary2,
-                onChange: (event2) => setSummary(event2.target.value)
+                onChange: (event2) => setSummary(event2.target.value),
+                onKeyDown: (event2) => {
+                  if (!isSubmitShortcut(event2)) return;
+                  event2.preventDefault();
+                  void send();
+                }
               }
             ),
-            error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.error, role: "alert", children: error2 }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitActions, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.cancel, disabled: busy2, onClick: () => void cancel2(), children: "取消审阅" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `btn btnPrimary ${styles$h.submit}`, disabled: busy2, onClick: () => void send(), children: busy2 ? "提交中…" : "提交并关闭" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.summaryHint, children: submitShortcutLabel() }),
+            error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.error, role: "alert", children: error2 }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitActions, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.cancel, disabled: busy2, onClick: () => void cancel2(), children: "取消审阅" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `btn btnPrimary ${styles$g.submit}`, disabled: busy2, onClick: () => void send(), children: busy2 ? "提交中…" : "提交并关闭" })
             ] })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.sectionLabel, children: "导出副本" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.sectionLabel, children: "导出副本" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Markdown" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "人类可读的评审" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "复制 Markdown", onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "保存 Markdown 文件", onClick: () => save(markdown2(), "md", "Markdown", "text/markdown;charset=utf-8"), children: "保存文件" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 Markdown", onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 Markdown 文件", onClick: () => save(markdown2(), "md", "Markdown", "text/markdown;charset=utf-8"), children: "保存文件" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "JSON" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "完整评审数据" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "复制 JSON", onClick: () => void copy(json2(), "JSON"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "保存 JSON 文件", onClick: () => save(json2(), "json", "JSON", "application/json;charset=utf-8"), children: "保存文件" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 JSON", onClick: () => void copy(json2(), "JSON"), children: "复制" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 JSON 文件", onClick: () => save(json2(), "json", "JSON", "application/json;charset=utf-8"), children: "保存文件" })
         ] }),
-        state.publishLabel && source2.publishReview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$h.row} ${styles$h.publishRow}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
+        state.publishLabel && source2.publishReview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.publishRow}`, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: state.publishLabel }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "用当前登录会话提交到 PR" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.publishControls, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.decision, role: "group", "aria-label": "提交方式", children: PUBLISH_EVENTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.publishControls, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.decision, role: "group", "aria-label": "提交方式", children: PUBLISH_EVENTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
@@ -15776,25 +15812,25 @@
               "button",
               {
                 type: "button",
-                className: `btn btnSmall btnPrimary ${styles$h.publish}`,
+                className: `btn btnSmall btnPrimary ${styles$g.publish}`,
                 "aria-label": "发布到 GitHub",
                 "aria-busy": publishing,
                 onClick: () => void publish2(),
                 disabled: publishing,
                 children: publishing ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.spinner, "aria-hidden": "true" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.spinner, "aria-hidden": "true" }),
                   "发布中"
                 ] }) : "发布"
               }
             )
           ] })
         ] }),
-        state.payload.capabilities?.shutdown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$h.row} ${styles$h.footer}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
+        state.payload.capabilities?.shutdown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.footer}`, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "服务" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "关闭本地工作台" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `${styles$h.action} ${styles$h.danger}`, "aria-label": "关闭服务", onClick: () => void shutdown(), disabled: closing, children: closing ? "关闭中…" : "关闭服务" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `${styles$g.action} ${styles$g.danger}`, "aria-label": "关闭服务", onClick: () => void shutdown(), disabled: closing, children: closing ? "关闭中…" : "关闭服务" })
         ] })
       ] })
     ] });
@@ -15841,12 +15877,12 @@
     return () => media.removeEventListener?.("change", onChange);
   }
   const root$3 = "_root_10eys_1";
-  const menu$1 = "_menu_10eys_2";
-  const row$2 = "_row_10eys_14";
-  const styles$g = {
+  const menu = "_menu_10eys_2";
+  const row$1 = "_row_10eys_14";
+  const styles$f = {
     root: root$3,
-    menu: menu$1,
-    row: row$2
+    menu,
+    row: row$1
   };
   const MODES$2 = ["system", "light", "dark"];
   const ICONS = { system: IconMonitor, light: IconSun, dark: IconMoon };
@@ -15882,7 +15918,7 @@
       setOpen(false);
     };
     const Current = ICONS[mode];
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: root2, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, ref: root2, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
@@ -15896,10 +15932,10 @@
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Current, { width: 16, height: 16 })
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$f.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
         const Icon = ICONS[item2];
         const active2 = item2 === mode;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$g.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$f.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { width: 15, height: 15 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: themeLabel(item2) }),
           active2 && /* @__PURE__ */ jsxRuntimeExports.jsx(IconCheck, { width: 13, height: 13 })
@@ -15926,71 +15962,113 @@
     if (!main2) return [];
     return main2.split(".").map((part) => Number.parseInt(part, 10)).filter((part) => Number.isFinite(part));
   }
-  function initialUpdate(current2) {
-    return { status: "idle", current: current2, manual: false };
-  }
-  function updateReducer(state, event) {
-    switch (event.type) {
-      case "check":
-        return { ...state, status: "checking", manual: event.manual || state.manual };
-      case "success": {
-        const latest2 = event.latest?.trim() ?? "";
-        if (!latest2) {
-          return state.manual ? { ...state, status: "failed" } : { ...state, status: "idle" };
-        }
-        return {
-          ...state,
-          status: isNewer(latest2, state.current) ? "available" : "current",
-          latest: latest2,
-          url: event.url
-        };
-      }
-      case "failure":
-        return state.manual ? { ...state, status: "failed" } : { ...state, status: "idle" };
-      default:
-        return state;
+  const root$2 = "_root_vdixo_1";
+  const badge$1 = "_badge_vdixo_4";
+  const dot$1 = "_dot_vdixo_20";
+  const panel$4 = "_panel_vdixo_22";
+  const versions = "_versions_vdixo_41";
+  const arrow$1 = "_arrow_vdixo_43";
+  const notes = "_notes_vdixo_45";
+  const notesLink = "_notesLink_vdixo_61";
+  const actions$3 = "_actions_vdixo_64";
+  const dismiss = "_dismiss_vdixo_65";
+  const update = "_update_vdixo_74";
+  const styles$e = {
+    root: root$2,
+    badge: badge$1,
+    dot: dot$1,
+    panel: panel$4,
+    versions,
+    arrow: arrow$1,
+    notes,
+    notesLink,
+    actions: actions$3,
+    dismiss,
+    update
+  };
+  const DISMISS_KEY = "intentflow.update.dismissed";
+  const RELEASES = "https://github.com/wlingze/intentflow/releases";
+  const NOTE_LINES = 4;
+  function dismissed(latest2) {
+    try {
+      return window.localStorage.getItem(DISMISS_KEY) === latest2;
+    } catch {
+      return false;
     }
   }
-  const root$2 = "_root_1aun7_1";
-  const chip = "_chip_1aun7_3";
-  const dot$1 = "_dot_1aun7_20";
-  const menu = "_menu_1aun7_23";
-  const row$1 = "_row_1aun7_40";
-  const hint$1 = "_hint_1aun7_43";
-  const action = "_action_1aun7_46";
-  const check$1 = "_check_1aun7_61";
-  const styles$f = {
-    root: root$2,
-    chip,
-    dot: dot$1,
-    menu,
-    row: row$1,
-    hint: hint$1,
-    action,
-    check: check$1
-  };
-  function UserscriptUpdate() {
+  function releaseTag(version) {
+    return /^v/i.test(version) ? version : `v${version}`;
+  }
+  function summaryLines(body2, limit = NOTE_LINES) {
+    if (!body2) return [];
+    return body2.split(/\r?\n/).map((line2) => line2.replace(/^[\s>*#-]+/, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").trim()).filter(Boolean).slice(0, limit).map((line2) => line2.length > 90 ? `${line2.slice(0, 88)}…` : line2);
+  }
+  function UpdateBadge() {
     const source2 = useWorkbenchSource();
-    const current2 = source2.version ?? "";
-    const check2 = source2.checkUpdate;
-    const [state, setState] = reactExports.useState(() => initialUpdate(current2));
+    const scriptVersion = source2?.version ?? "";
+    const checkUpdate = source2?.checkUpdate;
+    const [server, setServer] = reactExports.useState(null);
+    const [script, setScript] = reactExports.useState(null);
     const [open2, setOpen] = reactExports.useState(false);
+    const [hidden, setHidden] = reactExports.useState(false);
+    const [notes2, setNotes] = reactExports.useState([]);
     const root2 = reactExports.useRef(null);
-    const run = reactExports.useCallback(async (manual) => {
-      if (!check2) return;
-      setState((previous) => updateReducer(previous, { type: "check", manual }));
-      try {
-        const info = await check2();
-        setState((previous) => updateReducer(previous, { type: "success", latest: info?.latest ?? null, url: info?.url }));
-      } catch {
-        setState((previous) => updateReducer(previous, { type: "failure" }));
+    reactExports.useEffect(() => {
+      if (source2?.updateCheck === false) return;
+      let cancelled = false;
+      let timer;
+      let tries = 0;
+      const load = async () => {
+        try {
+          const next = await fetchUpdateStatus();
+          if (cancelled) return;
+          setServer(next);
+          if (!next.checked_at && tries < 4) {
+            tries += 1;
+            timer = window.setTimeout(load, 600);
+          }
+        } catch {
+        }
+      };
+      void load();
+      return () => {
+        cancelled = true;
+        if (timer !== void 0) window.clearTimeout(timer);
+      };
+    }, [source2?.updateCheck]);
+    reactExports.useEffect(() => {
+      if (!checkUpdate) return;
+      let cancelled = false;
+      void checkUpdate().then((info) => {
+        if (!cancelled) setScript(info);
+      }).catch(() => {
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [checkUpdate]);
+    const available = (() => {
+      if (server?.available && server.latest) {
+        return {
+          current: server.current,
+          latest: server.latest,
+          releaseUrl: server.url || `${RELEASES}/tag/${releaseTag(server.latest)}`,
+          updateUrl: server.url || `${RELEASES}/tag/${releaseTag(server.latest)}`
+        };
       }
-    }, [check2]);
+      if (script?.latest && scriptVersion && isNewer(script.latest, scriptVersion)) {
+        return {
+          current: scriptVersion,
+          latest: script.latest,
+          releaseUrl: `${RELEASES}/tag/${releaseTag(script.latest)}`,
+          // 油猴的稳定地址就是 @updateURL；打开后 Tampermonkey 会接手续订更新。
+          updateUrl: script.url || `${RELEASES}/latest/download/intentflow.user.js`
+        };
+      }
+      return null;
+    })();
     reactExports.useEffect(() => {
-      void run(false);
-    }, [run]);
-    reactExports.useEffect(() => {
-      if (!open2) return;
+      if (!open2 || !available) return;
       const onPointerDown = (event) => {
         if (!root2.current || !event.composedPath().includes(root2.current)) setOpen(false);
       };
@@ -16003,43 +16081,60 @@
         window.removeEventListener("pointerdown", onPointerDown);
         window.removeEventListener("keydown", onKeyDown);
       };
-    }, [open2]);
-    if (!current2) return null;
-    const available = state.status === "available";
-    const busy2 = state.status === "checking";
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, ref: root2, children: [
+    }, [open2, available?.latest]);
+    reactExports.useEffect(() => {
+      if (!open2 || !available) return;
+      let cancelled = false;
+      setNotes([]);
+      const tag = available.releaseUrl.match(/\/tag\/([^/?#]+)/)?.[1] ?? releaseTag(available.latest);
+      const load = source2?.releaseNotes ?? fetchReleaseNotes$1;
+      void load(tag).then((body2) => {
+        if (!cancelled) setNotes(summaryLines(body2));
+      }).catch(() => {
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [open2, available?.latest, available?.releaseUrl, source2?.releaseNotes]);
+    if (!available || hidden || dismissed(available.latest)) return null;
+    const close2 = () => setOpen(false);
+    const dismiss2 = () => {
+      try {
+        window.localStorage.setItem(DISMISS_KEY, available.latest);
+      } catch {
+      }
+      setHidden(true);
+      close2();
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.root, ref: root2, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
           type: "button",
-          className: styles$f.chip,
-          "data-update": available || void 0,
-          "aria-haspopup": "menu",
+          className: styles$e.badge,
+          "aria-haspopup": "dialog",
           "aria-expanded": open2,
-          "aria-label": `油猴脚本版本 ${current2}${available ? `，有新版本 ${state.latest}` : ""}`,
-          title: available ? `发现新版本 ${state.latest}` : `油猴脚本 v${current2}`,
+          "aria-label": `有新版本 ${available.latest}`,
+          title: `有新版本 ${available.latest}`,
           onClick: () => setOpen((value2) => !value2),
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.dot, "data-new": available || void 0, "aria-hidden": true }),
-            "v",
-            current2
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.dot, "aria-hidden": true }),
+            available.latest
           ]
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.menu, role: "menu", "aria-label": "脚本更新", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "当前版本" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: current2 })
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.panel, role: "dialog", "aria-label": "版本更新", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.versions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: available.current }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.arrow, "aria-hidden": true, children: "→" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: available.latest })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "最新版本" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: state.latest ?? (busy2 ? "检查中…" : "未确认") })
-        ] }),
-        state.status === "available" && state.url && /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$f.action, href: state.url, target: "_blank", rel: "noreferrer", role: "menuitem", children: "立即更新" }),
-        state.status === "current" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, children: "已是最新版本。" }),
-        state.status === "failed" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, "data-error": true, children: "检查失败，请稍后再试。" }),
-        state.status === "idle" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, children: "离线时不会打扰你。" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.check, onClick: () => void run(true), disabled: busy2, role: "menuitem", children: "重新检查" })
+        notes2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$e.notes, children: notes2.map((line2, index) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: line2 }, index)) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$e.notesLink, href: available.releaseUrl, target: "_blank", rel: "noreferrer", children: "查看完整更新说明" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.dismiss, onClick: dismiss2, children: "不再提示这个版本" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: `btn btnSmall btnPrimary ${styles$e.update}`, href: available.updateUrl, target: "_blank", rel: "noreferrer", children: "立即更新" })
+        ] })
       ] })
     ] });
   }
@@ -16063,14 +16158,14 @@
   const stats = "_stats_jr9rb_10";
   const plus$2 = "_plus_jr9rb_11";
   const minus$2 = "_minus_jr9rb_11";
-  const actions$1 = "_actions_jr9rb_12";
+  const actions$2 = "_actions_jr9rb_12";
   const searchWrap = "_searchWrap_jr9rb_14";
   const wideOnly = "_wideOnly_jr9rb_17";
   const narrowOnly = "_narrowOnly_jr9rb_17";
   const themeWrap = "_themeWrap_jr9rb_18";
   const back = "_back_jr9rb_29";
   const toTop = "_toTop_jr9rb_34";
-  const styles$e = {
+  const styles$d = {
     top,
     mark: mark$2,
     identity,
@@ -16082,7 +16177,7 @@
     stats,
     plus: plus$2,
     minus: minus$2,
-    actions: actions$1,
+    actions: actions$2,
     searchWrap,
     wideOnly,
     narrowOnly,
@@ -16094,17 +16189,17 @@
     const source2 = useWorkbenchSource();
     const [canTop, setCanTop] = reactExports.useState(false);
     reactExports.useEffect(() => {
-      const update = () => {
+      const update2 = () => {
         const el = appQuery("[data-review-scroll]");
         setCanTop(!!el && el.scrollTop > el.clientHeight);
       };
-      window.addEventListener("scroll", update, true);
-      window.addEventListener("resize", update);
-      const timer = window.setInterval(update, 800);
-      update();
+      window.addEventListener("scroll", update2, true);
+      window.addEventListener("resize", update2);
+      const timer = window.setInterval(update2, 800);
+      update2();
       return () => {
-        window.removeEventListener("scroll", update, true);
-        window.removeEventListener("resize", update);
+        window.removeEventListener("scroll", update2, true);
+        window.removeEventListener("resize", update2);
         window.clearInterval(timer);
       };
     }, []);
@@ -16119,45 +16214,45 @@
     const kind2 = ctx?.revision === "patch" ? "补丁" : ctx?.revision?.startsWith("pr:") || remote ? "GitHub PR" : "本地 PR";
     const adds = [...stats2.values()].reduce((sum, stat2) => sum + stat2.adds, 0);
     const dels = [...stats2.values()].reduce((sum, stat2) => sum + stat2.dels, 0);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$e.top, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.mark, title: "intentflow", children: "if" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.identity, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.repo, title: ctx?.repository, children: ctx?.repository.split("/").filter(Boolean).slice(-2).join("/") || "intentflow" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.branchRow, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$d.top, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.mark, title: "intentflow", children: "if" }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(UpdateBadge, {}),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.identity, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.repo, title: ctx?.repository, children: ctx?.repository.split("/").filter(Boolean).slice(-2).join("/") || "intentflow" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.branchRow, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(IconBranch, { width: 13, height: 13 }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.branch, title: ctx?.branch, children: ctx?.branch }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.local, children: kind2 })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.branch, title: ctx?.branch, children: ctx?.branch }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.local, children: kind2 })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(RevisionPicker, {}),
-      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.base, "data-warn": review?.needsRebase || void 0, title: baseHint, children: baseHint }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.stats, children: [
+      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.base, "data-warn": review?.needsRebase || void 0, title: baseHint, children: baseHint }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.stats, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           viewed2.length,
           "/",
           files.length,
           " 已查看"
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$e.plus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$d.plus, children: [
           "+",
           adds
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$e.minus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$d.minus, children: [
           "−",
           dels
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.actions, children: [
-        source2.back && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.back, title: "返回 GitHub 原页面", onClick: source2.back, children: "返回 GitHub" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(UserscriptUpdate, {}),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.toTop, "aria-label": "回到顶部", title: "回到顶部 (Home)", disabled: !canTop, onClick: toTop2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 15, height: 15 }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.searchWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "搜索全部 diff", title: "搜索全部 diff (Ctrl+F)", onClick: onSearch, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 16, height: 16 }) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.wideOnly, role: "group", "aria-label": "面板开关", children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": panels.right, title: "评审信息", onClick: () => dispatch({ type: "panel/toggle", panel: "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.narrowOnly, role: "group", "aria-label": "窄屏面板", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.actions, children: [
+        source2.back && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.back, title: "返回 GitHub 原页面", onClick: source2.back, children: "返回 GitHub" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.toTop, "aria-label": "回到顶部", title: "回到顶部 (Home)", disabled: !canTop, onClick: toTop2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 15, height: 15 }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.searchWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "搜索全部 diff", title: "搜索全部 diff (Ctrl+F)", onClick: onSearch, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 16, height: 16 }) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.wideOnly, role: "group", "aria-label": "面板开关", children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": panels.right, title: "评审信息", onClick: () => dispatch({ type: "panel/toggle", panel: "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.narrowOnly, role: "group", "aria-label": "窄屏面板", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "文件导航", "aria-pressed": drawer === "left", onClick: () => dispatch({ type: "drawer/set", drawer: drawer === "left" ? null : "left" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconFiles, { width: 16, height: 16 }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": drawer === "right", onClick: () => dispatch({ type: "drawer/set", drawer: drawer === "right" ? null : "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.themeWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThemeMenu, {}) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.themeWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThemeMenu, {}) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(SubmitMenu, {})
       ] })
     ] });
@@ -28834,64 +28929,65 @@
     }
     return next;
   }
-  const card = "_card_1vnyl_1";
-  const isViewed = "_isViewed_1vnyl_2";
-  const head$5 = "_head_1vnyl_3";
-  const toggle = "_toggle_1vnyl_5";
-  const path = "_path_1vnyl_6";
-  const dir$1 = "_dir_1vnyl_7";
-  const oldPath = "_oldPath_1vnyl_8";
-  const arrow = "_arrow_1vnyl_9";
-  const fileIcon$1 = "_fileIcon_1vnyl_10";
-  const viewed = "_viewed_1vnyl_12";
-  const locate = "_locate_1vnyl_15";
-  const badge = "_badge_1vnyl_18";
-  const badge_added = "_badge_added_1vnyl_19";
-  const badge_removed = "_badge_removed_1vnyl_20";
-  const badge_modified = "_badge_modified_1vnyl_21";
-  const badge_renamed = "_badge_renamed_1vnyl_22";
-  const openAll = "_openAll_1vnyl_23";
-  const copyPath = "_copyPath_1vnyl_27";
-  const fullError = "_fullError_1vnyl_29";
-  const stat = "_stat_1vnyl_31";
-  const plus$1 = "_plus_1vnyl_32";
-  const minus$1 = "_minus_1vnyl_32";
-  const body$4 = "_body_1vnyl_33";
-  const row = "_row_1vnyl_34";
-  const splitMode = "_splitMode_1vnyl_35";
-  const gutter = "_gutter_1vnyl_36";
-  const lineNo = "_lineNo_1vnyl_37";
-  const commentAdd = "_commentAdd_1vnyl_38";
-  const cell = "_cell_1vnyl_40";
-  const code$1 = "_code_1vnyl_42";
-  const source = "_source_1vnyl_43";
-  const picked = "_picked_1vnyl_44";
-  const sign = "_sign_1vnyl_48";
-  const add = "_add_1vnyl_49";
-  const del = "_del_1vnyl_50";
-  const blank = "_blank_1vnyl_51";
-  const target = "_target_1vnyl_53";
-  const wrap = "_wrap_1vnyl_54";
-  const gap = "_gap_1vnyl_58";
-  const gapNav = "_gapNav_1vnyl_59";
-  const gapLabel = "_gapLabel_1vnyl_63";
-  const gapHint = "_gapHint_1vnyl_65";
-  const hunkHead = "_hunkHead_1vnyl_66";
-  const hunkCurrent = "_hunkCurrent_1vnyl_67";
-  const clean = "_clean_1vnyl_68";
-  const hunkDone = "_hunkDone_1vnyl_70";
-  const pasteError = "_pasteError_1vnyl_71";
-  const inlineThread = "_inlineThread_1vnyl_72";
-  const inlineComment = "_inlineComment_1vnyl_73";
-  const scrollbars = "_scrollbars_1vnyl_77";
-  const railWrap = "_railWrap_1vnyl_79";
-  const scrollbar = "_scrollbar_1vnyl_77";
-  const scrollThumb = "_scrollThumb_1vnyl_83";
-  const beforeTrack = "_beforeTrack_1vnyl_86";
-  const afterTrack = "_afterTrack_1vnyl_87";
-  const pending$1 = "_pending_1vnyl_92";
-  const pendingPulse = "_pendingPulse_1vnyl_1";
-  const styles$d = {
+  const card = "_card_1kw9t_1";
+  const isViewed = "_isViewed_1kw9t_2";
+  const head$5 = "_head_1kw9t_3";
+  const toggle = "_toggle_1kw9t_5";
+  const path = "_path_1kw9t_6";
+  const dir$1 = "_dir_1kw9t_7";
+  const oldPath = "_oldPath_1kw9t_8";
+  const arrow = "_arrow_1kw9t_9";
+  const fileIcon$1 = "_fileIcon_1kw9t_10";
+  const viewed = "_viewed_1kw9t_12";
+  const locate = "_locate_1kw9t_15";
+  const badge = "_badge_1kw9t_18";
+  const badge_added = "_badge_added_1kw9t_19";
+  const badge_removed = "_badge_removed_1kw9t_20";
+  const badge_modified = "_badge_modified_1kw9t_21";
+  const badge_renamed = "_badge_renamed_1kw9t_22";
+  const openAll = "_openAll_1kw9t_23";
+  const copyPath = "_copyPath_1kw9t_27";
+  const fullError = "_fullError_1kw9t_29";
+  const stat = "_stat_1kw9t_31";
+  const plus$1 = "_plus_1kw9t_32";
+  const minus$1 = "_minus_1kw9t_32";
+  const body$4 = "_body_1kw9t_33";
+  const row = "_row_1kw9t_34";
+  const splitMode = "_splitMode_1kw9t_35";
+  const gutter = "_gutter_1kw9t_36";
+  const lineNo = "_lineNo_1kw9t_37";
+  const commentAdd = "_commentAdd_1kw9t_38";
+  const cell = "_cell_1kw9t_40";
+  const code$1 = "_code_1kw9t_42";
+  const source = "_source_1kw9t_43";
+  const picked = "_picked_1kw9t_44";
+  const sign = "_sign_1kw9t_48";
+  const add = "_add_1kw9t_49";
+  const del = "_del_1kw9t_50";
+  const blank = "_blank_1kw9t_51";
+  const target = "_target_1kw9t_53";
+  const wrap = "_wrap_1kw9t_54";
+  const gap = "_gap_1kw9t_58";
+  const gapNav = "_gapNav_1kw9t_59";
+  const gapLabel = "_gapLabel_1kw9t_63";
+  const gapHint = "_gapHint_1kw9t_65";
+  const hunkHead = "_hunkHead_1kw9t_66";
+  const hunkCurrent = "_hunkCurrent_1kw9t_67";
+  const clean = "_clean_1kw9t_68";
+  const hunkDone = "_hunkDone_1kw9t_70";
+  const pasteError = "_pasteError_1kw9t_71";
+  const inlineThread = "_inlineThread_1kw9t_72";
+  const inlineComment = "_inlineComment_1kw9t_73";
+  const shortcut$2 = "_shortcut_1kw9t_77";
+  const scrollbars = "_scrollbars_1kw9t_78";
+  const railWrap = "_railWrap_1kw9t_80";
+  const scrollbar = "_scrollbar_1kw9t_78";
+  const scrollThumb = "_scrollThumb_1kw9t_84";
+  const beforeTrack = "_beforeTrack_1kw9t_87";
+  const afterTrack = "_afterTrack_1kw9t_88";
+  const pending$1 = "_pending_1kw9t_93";
+  const pendingPulse = "_pendingPulse_1kw9t_1";
+  const styles$c = {
     card,
     isViewed,
     head: head$5,
@@ -28941,6 +29037,7 @@
     pasteError,
     inlineThread,
     inlineComment,
+    shortcut: shortcut$2,
     scrollbars,
     railWrap,
     scrollbar,
@@ -29020,11 +29117,11 @@
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       drag.current = null;
     };
-    const track = (side) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.railWrap, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.scrollbar, "data-diff-rail": side, "data-scroll-side": side, tabIndex: 0, role: "region", "aria-label": split ? `横向滚动${side === "before" ? "改动前" : "改动后"}代码` : "横向滚动代码", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: side === "before" ? styles$d.beforeTrack : styles$d.afterTrack }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.scrollThumb, "data-scroll-thumb": side, "aria-hidden": true, onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop })
+    const track = (side) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.railWrap, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.scrollbar, "data-diff-rail": side, "data-scroll-side": side, tabIndex: 0, role: "region", "aria-label": split ? `横向滚动${side === "before" ? "改动前" : "改动后"}代码` : "横向滚动代码", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: side === "before" ? styles$c.beforeTrack : styles$c.afterTrack }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.scrollThumb, "data-scroll-thumb": side, "aria-hidden": true, onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop })
     ] }, side);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.scrollbars, "data-split": split, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.scrollbars, "data-split": split, children: [
       split && track("before"),
       track("after")
     ] });
@@ -29222,11 +29319,11 @@
     }
   }
   const body$3 = "_body_1vdbg_1";
-  const text$1 = "_text_1vdbg_2";
+  const text = "_text_1vdbg_2";
   const image = "_image_1vdbg_3";
-  const styles$c = {
+  const styles$b = {
     body: body$3,
-    text: text$1,
+    text,
     image
   };
   const IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
@@ -29241,25 +29338,27 @@
       cursor = index + match[0].length;
     }
     if (cursor < text2.length) nodes.push(text2.slice(cursor));
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.body, children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.text, children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: styles$c.image, children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.body, children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.text, children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: styles$b.image, children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
   }
-  const comment = "_comment_1haec_1";
-  const head$4 = "_head_1haec_2";
-  const avatar = "_avatar_1haec_3";
-  const where = "_where_1haec_4";
-  const actions = "_actions_1haec_7";
-  const confirm = "_confirm_1haec_10";
-  const error$3 = "_error_1haec_11";
-  const resolved = "_resolved_1haec_12";
-  const edit = "_edit_1haec_13";
-  const compact = "_compact_1haec_15";
-  const styles$b = {
+  const comment = "_comment_1scln_1";
+  const head$4 = "_head_1scln_2";
+  const avatar = "_avatar_1scln_3";
+  const where = "_where_1scln_4";
+  const actions$1 = "_actions_1scln_7";
+  const confirm = "_confirm_1scln_10";
+  const shortcut$1 = "_shortcut_1scln_11";
+  const error$3 = "_error_1scln_12";
+  const resolved = "_resolved_1scln_13";
+  const edit = "_edit_1scln_14";
+  const compact = "_compact_1scln_16";
+  const styles$a = {
     comment,
     head: head$4,
     avatar,
     where,
-    actions,
+    actions: actions$1,
     confirm,
+    shortcut: shortcut$1,
     error: error$3,
     resolved,
     edit,
@@ -29270,11 +29369,26 @@
     const [editing, setEditing] = reactExports.useState(false);
     const [deleting, setDeleting] = reactExports.useState(false);
     const [draft, setDraft] = reactExports.useState(comment2.text);
+    const saveLock = reactExports.useRef(false);
     const paste = useImagePaste(draft, setDraft);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx(styles$b.comment, compact2 && styles$b.compact, comment2.resolved && styles$b.resolved), children: [
-      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
-        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$b.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
+    const canSave = !!draft.trim() && !paste.uploading;
+    const save = () => {
+      if (!canSave || saveLock.current) return;
+      saveLock.current = true;
+      dispatch({ type: "comment/update", id: comment2.id, text: draft.trim() });
+      setEditing(false);
+      queueMicrotask(() => {
+        saveLock.current = false;
+      });
+    };
+    const cancel2 = () => {
+      setEditing(false);
+      setDraft(comment2.text);
+    };
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx(styles$a.comment, compact2 && styles$a.compact, comment2.resolved && styles$a.resolved), children: [
+      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
+        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$a.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
           comment2.quote.file,
           ":",
           comment2.quote.start,
@@ -29282,7 +29396,7 @@
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: timeLabel(comment2.createdAt) })
       ] }),
-      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.edit, children: [
+      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.edit, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "textarea",
           {
@@ -29291,32 +29405,38 @@
             rows: 3,
             value: draft,
             onChange: (event) => setDraft(event.target.value),
-            onPaste: (event) => void paste.onPaste(event)
+            onPaste: (event) => void paste.onPaste(event),
+            onKeyDown: (event) => {
+              if (isSubmitShortcut(event)) {
+                event.preventDefault();
+                save();
+                return;
+              }
+              if (isCancelShortcut(event)) {
+                event.stopPropagation();
+                cancel2();
+              }
+            }
           }
         ),
-        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$b.error, children: paste.error }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.actions, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnSmall", type: "button", onClick: () => {
-            setEditing(false);
-            setDraft(comment2.text);
-          }, children: "取消" }),
+        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$a.error, children: paste.error }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.shortcut, children: submitShortcutLabel("保存") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnSmall", type: "button", onClick: cancel2, children: "取消" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
               className: "btn btnSmall btnPrimary",
               type: "button",
-              disabled: !draft.trim() || paste.uploading,
-              onClick: () => {
-                dispatch({ type: "comment/update", id: comment2.id, text: draft.trim() });
-                setEditing(false);
-              },
+              disabled: !canSave,
+              onClick: save,
               children: "保存"
             }
           )
         ] })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.text }),
-      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.confirm, children: "删除？" }),
+      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.confirm, children: "删除？" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnGhost btnSmall", type: "button", onClick: () => setDeleting(false), children: "取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnGhost btnSmall", type: "button", onClick: () => dispatch({ type: "comment/delete", id: comment2.id }), children: "删除" })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -32630,12 +32750,12 @@
     return defaultIcon;
   }
   const icon$1 = "_icon_sw34z_1";
-  const styles$a = {
+  const styles$9 = {
     icon: icon$1
   };
   function FileTypeIcon({ name, size = 14, className }) {
     const svg = reactExports.useMemo(() => getIcon(name).svg, [name]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$a.icon, className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$9.icon, className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
   }
   const FileIcon = reactExports.memo(FileTypeIcon);
   function onUserScroll(root2, stop) {
@@ -32828,12 +32948,24 @@
     const [expanded, setExpanded] = reactExports.useState(EMPTY);
     const [comment2, setComment] = reactExports.useState(null);
     const [draft, setDraft] = reactExports.useState("");
+    const commentLock = reactExports.useRef(false);
     const paste = useImagePaste(draft, setDraft);
     const pointerStart = reactExports.useRef(null);
     const selectionCleanup = reactExports.useRef(() => {
     });
     const [picked2, setPicked] = reactExports.useState(null);
     const pickedRef = reactExports.useRef(null);
+    const submitComment = () => {
+      if (!comment2 || !draft.trim() || paste.uploading || commentLock.current) return;
+      commentLock.current = true;
+      dispatch({ type: "comment/add", comment: { id: uid("c-"), resolved: false, source: "manual", title: "", signalId: "", text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment2.side, start: comment2.start, end: comment2.end, snippet: comment2.snippet } } });
+      setComment(null);
+      setDraft("");
+      dispatch({ type: "toast/show", message: "评论已加入 Review", kind: "success" });
+      queueMicrotask(() => {
+        commentLock.current = false;
+      });
+    };
     const itemsRef = reactExports.useRef([]);
     const wasViewed = reactExports.useRef(viewed2);
     reactExports.useEffect(() => {
@@ -33191,13 +33323,13 @@
       window.addEventListener("pointerup", stop, { once: true });
       window.addEventListener("pointercancel", stop, { once: true });
     };
-    const renderGutter = (side, line2) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.gutter, children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.commentAdd, title: `评论 ${side === "before" ? "L" : "R"}${line2.n}`, "aria-label": `评论 ${side === "before" ? "L" : "R"}${line2.n}`, onMouseDown: () => {
+    const renderGutter = (side, line2) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.gutter, children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.commentAdd, title: `评论 ${side === "before" ? "L" : "R"}${line2.n}`, "aria-label": `评论 ${side === "before" ? "L" : "R"}${line2.n}`, onMouseDown: () => {
       }, onClick: () => startComment(side, line2), children: "+" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.lineNo, children: line2.n })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.lineNo, children: line2.n })
     ] }) });
     const paintLine = (side, line2) => painters ? painters[side].paint(line2.n, line2.text, word, marks[side].get(line2.n)) : highlight(line2.text, file.language, word, marks[side].get(line2.n));
-    const cell2 = (rowIndex, side, line2, change) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-scroll-side": line2 ? layout === "unified" ? "after" : side : void 0, className: cx(styles$d.cell, change && styles$d[change], !line2 && styles$d.blank), children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cx(styles$d.code, targetLine === line2.n && targetSide === side && styles$d.target, isPicked(picked2, rowIndex, side) && styles$d.picked), "data-side": side, "data-line": line2.n, onPointerDown: (event) => {
+    const cell2 = (rowIndex, side, line2, change) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-scroll-side": line2 ? layout === "unified" ? "after" : side : void 0, className: cx(styles$c.cell, change && styles$c[change], !line2 && styles$c.blank), children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cx(styles$c.code, targetLine === line2.n && targetSide === side && styles$c.target, isPicked(picked2, rowIndex, side) && styles$c.picked), "data-side": side, "data-line": line2.n, onPointerDown: (event) => {
       pointerStart.current = { x: event.clientX, y: event.clientY };
     }, onClick: (event) => {
       const start = pointerStart.current;
@@ -33212,39 +33344,39 @@
       const selected = wordAtPoint(event, source22, line2.text);
       if (selected !== null) onWord(selected);
     }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.sign, "aria-hidden": true, children: change === "add" ? "+" : change === "del" ? "−" : " " }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.source, "data-source": true, dangerouslySetInnerHTML: { __html: paintLine(side, line2) || "&nbsp;" } })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.sign, "aria-hidden": true, children: change === "add" ? "+" : change === "del" ? "−" : " " }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.source, "data-source": true, dangerouslySetInnerHTML: { __html: paintLine(side, line2) || "&nbsp;" } })
     ] }) });
     const slash = file.path.lastIndexOf("/");
     const dir2 = slash >= 0 ? file.path.slice(0, slash + 1) : "";
     const name = slash >= 0 ? file.path.slice(slash + 1) : file.path;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: root2, style: { "--before-w": `calc(${columns.before}ch + 32px)`, "--after-w": `calc(${layout === "split" ? columns.after : columns.code}ch + 32px)` }, className: cx(styles$d.card, wrap2 && styles$d.wrap, layout === "split" && styles$d.splitMode, viewed2 && styles$d.isViewed), "data-file": file.path, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$d.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$d.toggle, type: "button", "aria-expanded": open2, "aria-label": `${open2 ? "折叠" : "展开"} ${file.path}`, onClick: () => setOpen((value2) => !value2), children: open2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 14, height: 14 }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 14, height: 14 }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name, size: 14, className: styles$d.fileIcon }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.path, title: file.old_path ? `${file.old_path} → ${file.path}` : file.path, children: file.old_path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.oldPath, children: file.old_path }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.arrow, children: "→" }),
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: root2, style: { "--before-w": `calc(${columns.before}ch + 32px)`, "--after-w": `calc(${layout === "split" ? columns.after : columns.code}ch + 32px)` }, className: cx(styles$c.card, wrap2 && styles$c.wrap, layout === "split" && styles$c.splitMode, viewed2 && styles$c.isViewed), "data-file": file.path, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$c.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$c.toggle, type: "button", "aria-expanded": open2, "aria-label": `${open2 ? "折叠" : "展开"} ${file.path}`, onClick: () => setOpen((value2) => !value2), children: open2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 14, height: 14 }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 14, height: 14 }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name, size: 14, className: styles$c.fileIcon }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.path, title: file.old_path ? `${file.old_path} → ${file.path}` : file.path, children: file.old_path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.oldPath, children: file.old_path }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.arrow, children: "→" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: name })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.dir, children: dir2 }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.dir, children: dir2 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: name })
         ] }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$d.badge, styles$d[`badge_${file.status}`]), children: STATUS[file.status] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.locate, "aria-label": `在文件列表定位 ${name}`, title: "在文件列表定位", onClick: () => dispatch({ type: "tree/focus", path: file.path }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconLocate, { width: 16, height: 16 }) }),
-        !pending2 && (hasGaps || full) && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.openAll, "aria-pressed": full, disabled: fullPhase === "loading", title: full ? "收起，回到 diff 视图" : "读取 head 版本并显示整个文件", onClick: toggleFull, children: fullPhase === "loading" ? "读取中…" : full ? "收起" : "展开全部" }),
-        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.copyPath, "aria-label": `复制路径 ${file.path}`, title: copied ? "已复制" : "复制文件路径", onClick: () => void copyPath2(), children: copied ? "已复制" : "复制路径" }),
-        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$d.stat, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$d.plus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$c.badge, styles$c[`badge_${file.status}`]), children: STATUS[file.status] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.locate, "aria-label": `在文件列表定位 ${name}`, title: "在文件列表定位", onClick: () => dispatch({ type: "tree/focus", path: file.path }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconLocate, { width: 16, height: 16 }) }),
+        !pending2 && (hasGaps || full) && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.openAll, "aria-pressed": full, disabled: fullPhase === "loading", title: full ? "收起，回到 diff 视图" : "读取 head 版本并显示整个文件", onClick: toggleFull, children: fullPhase === "loading" ? "读取中…" : full ? "收起" : "展开全部" }),
+        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.copyPath, "aria-label": `复制路径 ${file.path}`, title: copied ? "已复制" : "复制文件路径", onClick: () => void copyPath2(), children: copied ? "已复制" : "复制路径" }),
+        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$c.stat, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$c.plus, children: [
             "+",
             stat2.adds
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$d.minus, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$c.minus, children: [
             "−",
             stat2.dels
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$d.viewed, title: "标记整个文件已查看；取消会清除该文件的段落标记", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$c.viewed, title: "标记整个文件已查看；取消会清除该文件的段落标记", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: viewed2 || allHunksReviewed, onChange: () => {
             if (viewed2 || allHunksReviewed) {
               if (viewed2) onViewed();
@@ -33257,30 +33389,30 @@
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "已查看" })
         ] })
       ] }),
-      !pending2 && fullPhase === "error" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.fullError, role: "alert", children: [
+      !pending2 && fullPhase === "error" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.fullError, role: "alert", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           "展开完整文件失败：",
           fullError2
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => void loadFull(), children: "重试" })
       ] }),
-      pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.pending, "data-skeleton": "file", "aria-label": `正在读取 ${file.path}`, children: [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${width}%` } }, row2)) }),
-      showBody && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: content, className: styles$d.body, onPointerDown: beginSelection, children: [
-        !items.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.clean, children: "没有可显示的文本改动。" }),
+      pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.pending, "data-skeleton": "file", "aria-label": `正在读取 ${file.path}`, children: [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${width}%` } }, row2)) }),
+      showBody && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: content, className: styles$c.body, onPointerDown: beginSelection, children: [
+        !items.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.clean, children: "没有可显示的文本改动。" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: view.top } }),
         items.slice(view.start, view.end).map((item2, offset) => {
           const index = view.start + offset;
           if (item2.type === "gap") {
             const open22 = item2.section.leading ? "bottom" : "top";
             const hidden = item2.section.end - item2.section.start;
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$d.gap, onClick: (event) => {
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$c.gap, onClick: (event) => {
               if (!event.target.closest("button")) expand(item2.section, open22);
             }, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.gapNav, role: "group", "aria-label": "改动导航", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.gapNavUp, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", onClick: () => onNav?.(-1, { path: file.path, row: item2.section.start }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 12, height: 12 }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.gapNavDown, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", onClick: () => onNav?.(1, { path: file.path, row: item2.section.end }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.gapNav, role: "group", "aria-label": "改动导航", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.gapNavUp, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", onClick: () => onNav?.(-1, { path: file.path, row: item2.section.start }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 12, height: 12 }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.gapNavDown, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", onClick: () => onNav?.(1, { path: file.path, row: item2.section.end }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$d.gapLabel, title: `展开 5 行（共折叠 ${hidden} 行）；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$c.gapLabel, title: `展开 5 行（共折叠 ${hidden} 行）；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
                 event.preventDefault();
                 revealWholeGap(item2.section);
               }, children: [
@@ -33288,20 +33420,20 @@
                 hidden,
                 " 行"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.gapHint, children: "点击展开 5 行" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.gapHint, children: "点击展开 5 行" })
             ] }, index);
           }
           if (item2.type === "header") {
             const fullKey2 = `${file.path}@${item2.key}#${item2.hash}`;
             const done = viewed2 || reviewedSet.has(fullKey2);
             const current2 = !!navTarget && navTarget.path === file.path && navTarget.rowStart >= item2.start && navTarget.rowStart < item2.end;
-            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx(styles$d.hunkHead, done && styles$d.hunkDone, current2 && styles$d.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
+            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx(styles$c.hunkHead, done && styles$c.hunkDone, current2 && styles$c.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
           }
           const lines2 = itemLines(item2);
           const changed = item2.pair ? item2.pair.changed : item2.row.type !== "equal";
           const commentHere = comment2 && lines2[comment2.side]?.n === comment2.end;
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.row, children: layout === "split" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.row, children: layout === "split" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               renderGutter("before", lines2.before),
               cell2(index, "before", lines2.before, changed && lines2.before ? "del" : void 0),
               renderGutter("after", lines2.after),
@@ -33313,25 +33445,34 @@
             ] }) }),
             (() => {
               const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === "before" ? lines2.before?.n : lines2.after?.n));
-              return attached.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.inlineThread, children: attached.map((entry) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: entry, compact: true }, entry.id)) }) : null;
+              return attached.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.inlineThread, children: attached.map((entry) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: entry, compact: true }, entry.id)) }) : null;
             })(),
-            commentHere && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: styles$d.inlineComment, onSubmit: (event) => {
+            commentHere && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: styles$c.inlineComment, onSubmit: (event) => {
               event.preventDefault();
-              if (!draft.trim()) return;
-              dispatch({ type: "comment/add", comment: { id: uid("c-"), resolved: false, source: "manual", title: "", signalId: "", text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment2.side, start: comment2.start, end: comment2.end, snippet: comment2.snippet } } });
-              setComment(null);
-              setDraft("");
-              dispatch({ type: "toast/show", message: "评论已加入 Review", kind: "success" });
+              submitComment();
             }, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { children: [
                 "评论 ",
                 comment2.side === "before" ? "L" : "R",
                 comment2.start,
                 comment2.end > comment2.start ? `–${comment2.end}` : "",
-                /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { "aria-label": "行内评论", autoFocus: true, value: draft, onChange: (event) => setDraft(event.target.value), onPaste: (event) => void paste.onPaste(event), placeholder: "写下审查意见，可粘贴图片…" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("textarea", { "aria-label": "行内评论", autoFocus: true, value: draft, onChange: (event) => setDraft(event.target.value), onPaste: (event) => void paste.onPaste(event), onKeyDown: (event) => {
+                  if (isSubmitShortcut(event)) {
+                    event.preventDefault();
+                    submitComment();
+                    return;
+                  }
+                  if (isCancelShortcut(event)) {
+                    event.stopPropagation();
+                    if (draft.trim() && !window.confirm("关闭评论框？已输入的内容会丢弃。")) return;
+                    setComment(null);
+                    setDraft("");
+                  }
+                }, placeholder: "写下审查意见，可粘贴图片…" })
               ] }),
-              paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$d.pasteError, children: paste.error }),
+              paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$c.pasteError, children: paste.error }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.shortcut, children: submitShortcutLabel("加入 Review") }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", onClick: () => {
                   setComment(null);
                   setDraft("");
@@ -33343,7 +33484,7 @@
         }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) } })
       ] }),
-      open2 && !wrap2 && items.length > 0 && (visible ? /* @__PURE__ */ jsxRuntimeExports.jsx(DiffHorizontalScroll, { root: root2, split: layout === "split", refresh: `${view.start}:${view.end}` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.scrollbars, "data-split": layout === "split", "aria-hidden": true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.railWrap }) }))
+      open2 && !wrap2 && items.length > 0 && (visible ? /* @__PURE__ */ jsxRuntimeExports.jsx(DiffHorizontalScroll, { root: root2, split: layout === "split", refresh: `${view.start}:${view.end}` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.scrollbars, "data-split": layout === "split", "aria-hidden": true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.railWrap }) }))
     ] });
   });
   const FILE_GAP = 14;
@@ -33538,7 +33679,7 @@
   const skeletonCard = "_skeletonCard_18zei_213";
   const skeletonHead = "_skeletonHead_18zei_215";
   const skeletonLine = "_skeletonLine_18zei_218";
-  const styles$9 = {
+  const styles$8 = {
     stage,
     head: head$3,
     title: title$3,
@@ -33756,17 +33897,17 @@
       const root2 = scroller.current;
       if (!root2) return;
       let frame = 0;
-      const update = () => {
+      const update2 = () => {
         frame = 0;
         setScrollTop(root2.scrollTop);
         setViewport(root2.clientHeight || 800);
       };
       const onScroll = () => {
-        if (!frame) frame = requestAnimationFrame(update);
+        if (!frame) frame = requestAnimationFrame(update2);
       };
-      update();
+      update2();
       root2.addEventListener("scroll", onScroll, { passive: true });
-      const resize = new ResizeObserver(update);
+      const resize = new ResizeObserver(update2);
       resize.observe(root2);
       return () => {
         if (frame) cancelAnimationFrame(frame);
@@ -33921,31 +34062,31 @@
     reactExports.useLayoutEffect(() => {
       if (files.length && !preview && !pending2.length) markOnce("if:diff-done");
     }, [files.length, preview, pending2.length]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$9.stage, "aria-label": "代码改动", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$9.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.title, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$8.stage, "aria-label": "代码改动", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$8.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.title, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(IconBranch, { width: 14, height: 14 }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { title: `${base2} → ${after}`, children: [
             base2,
             " → ",
             after
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$9.count, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.count, children: [
             files.length,
             " 个文件"
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.controls, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.nav, role: "group", "aria-label": "改动导航", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$9.navBtn, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", disabled: !nav2.targets.length || navIndex === 0, onClick: () => step(-1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 13, height: 13 }) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$9.navCount, "aria-live": "polite", title: "当前改动 / 全部改动", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.controls, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.nav, role: "group", "aria-label": "改动导航", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$8.navBtn, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", disabled: !nav2.targets.length || navIndex === 0, onClick: () => step(-1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 13, height: 13 }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.navCount, "aria-live": "polite", title: "当前改动 / 全部改动", children: [
               navIndex < 0 ? "—" : navIndex + 1,
               " / ",
               nav2.targets.length
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$9.navBtn, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", disabled: !nav2.targets.length || navIndex === nav2.targets.length - 1, onClick: () => step(1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 }) })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$8.navBtn, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", disabled: !nav2.targets.length || navIndex === nav2.targets.length - 1, onClick: () => step(1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 }) })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.segmented, role: "group", "aria-label": "Diff 视图", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.segmented, role: "group", "aria-label": "Diff 视图", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": code2.layout === "split", onClick: () => dispatch({ type: "code/layout", layout: "split" }), children: "分栏" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": code2.layout === "unified", onClick: () => dispatch({ type: "code/layout", layout: "unified" }), children: "统一" })
           ] }),
@@ -33953,7 +34094,7 @@
             "button",
             {
               type: "button",
-              className: styles$9.tool,
+              className: styles$8.tool,
               "aria-pressed": code2.wrap,
               onClick: () => dispatch({ type: "code/wrap", wrap: !code2.wrap }),
               children: "自动换行"
@@ -33963,7 +34104,7 @@
             "button",
             {
               type: "button",
-              className: styles$9.tool,
+              className: styles$8.tool,
               onClick: markAll,
               title: "把全部文件标为已查看",
               children: allViewed ? "全部未读" : "全部已读"
@@ -33971,19 +34112,19 @@
           )
         ] })
       ] }),
-      truncated2 && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.truncated, role: "status", children: [
+      truncated2 && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.truncated, role: "status", children: [
         skipped,
         " 个文件超出服务端体积上限，只显示文件头，没有正文。"
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$9.scroll, "data-review-scroll": true, ref: scroller, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.list, children: [
-        preview && !files.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$9.skeletonCards, "data-skeleton": "diff", "aria-label": "正在读取 diff", children: [0, 1, 2].map((card2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.skeletonCard, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.skeletonHead, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.scroll, "data-review-scroll": true, ref: scroller, children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.list, children: [
+        preview && !files.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.skeletonCards, "data-skeleton": "diff", "aria-label": "正在读取 diff", children: [0, 1, 2].map((card2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.skeletonCard, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.skeletonHead, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
           ] }),
-          [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.skeletonLine, style: { width: `${width}%` } }, row2))
+          [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.skeletonLine, style: { width: `${width}%` } }, row2))
         ] }, card2)) }),
-        !files.length && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.empty, children: [
+        !files.length && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.empty, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: "没有文件改动。" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "确认基线正确，或先修改代码。" })
         ] }),
@@ -34012,7 +34153,7 @@
           file.path
         )),
         renderEnd < files.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: Math.max(0, totalHeight - offsets[renderEnd]) } }),
-        files.length > 0 && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$9.tail, children: [
+        files.length > 0 && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$8.tail, children: [
           "已显示 ",
           files.length,
           " 个文件。每段折叠区可上下各展开 5 行。"
@@ -34093,7 +34234,7 @@
   const commentCount = "_commentCount_k3s5j_324";
   const skeleton = "_skeleton_k3s5j_328";
   const collapsePane = "_collapsePane_k3s5j_334";
-  const styles$8 = {
+  const styles$7 = {
     panel: panel$3,
     head: head$2,
     title: title$2,
@@ -34135,11 +34276,11 @@
     collapsePane
   };
   const STATUS_CLASS = {
-    added: styles$8.added,
-    removed: styles$8.removed,
-    modified: styles$8.modified,
-    renamed: styles$8.renamed,
-    unchanged: styles$8.unchanged
+    added: styles$7.added,
+    removed: styles$7.removed,
+    modified: styles$7.modified,
+    renamed: styles$7.renamed,
+    unchanged: styles$7.unchanged
   };
   const STATUS_LETTER = {
     added: "A",
@@ -34163,28 +34304,28 @@
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "details",
           {
-            className: styles$8.dir,
+            className: styles$7.dir,
             open: expanded.has(node.path),
             onToggle: (event) => onToggle(node.path, event.currentTarget.open),
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { "data-tree-dir": node.path, className: `${styles$8.dirRow} ${activeHere ? styles$8.dirRowActive : ""} ${allViewed ? styles$8.dirRowDone : ""}`, style: { paddingLeft: 6 + depth * 12 }, title: node.path, children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { className: styles$8.chevron, width: 12, height: 12 }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx(IconFolder, { width: 13, height: 13, className: styles$8.folder }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.dirName, children: node.name }),
-                aggregate.adds > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.plus, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { "data-tree-dir": node.path, className: `${styles$7.dirRow} ${activeHere ? styles$7.dirRowActive : ""} ${allViewed ? styles$7.dirRowDone : ""}`, style: { paddingLeft: 6 + depth * 12 }, title: node.path, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { className: styles$7.chevron, width: 12, height: 12 }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(IconFolder, { width: 13, height: 13, className: styles$7.folder }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.dirName, children: node.name }),
+                aggregate.adds > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.plus, children: [
                   "+",
                   aggregate.adds
                 ] }),
-                aggregate.dels > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.minus, children: [
+                aggregate.dels > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.minus, children: [
                   "−",
                   aggregate.dels
                 ] }),
-                comments22 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.commentCount, title: `${comments22} 条评论`, children: [
+                comments22 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments22} 条评论`, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 11, height: 11 }),
                   comments22
                 ] }),
-                changed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.count, children: changed }),
-                allViewed && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.check, "aria-label": "已查看", children: "✓" })
+                changed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.count, children: changed }),
+                allViewed && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.check, "aria-label": "已查看", children: "✓" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx(FileRows, { nodes: node.children, stats: stats2, digests, viewed: viewed2, commentCounts, expanded, onToggle, flash, onScreen, active: active2, depth: depth + 1 })
             ]
@@ -34201,31 +34342,31 @@
         "button",
         {
           type: "button",
-          className: `${styles$8.fileRow} ${done ? styles$8.fileRowDone : ""} ${flash === node.path ? styles$8.fileRowFlash : ""} ${tone === "onScreen" ? styles$8.fileRowOnScreen : ""} ${tone === "active" ? styles$8.fileRowActive : ""}`,
+          className: `${styles$7.fileRow} ${done ? styles$7.fileRowDone : ""} ${flash === node.path ? styles$7.fileRowFlash : ""} ${tone === "onScreen" ? styles$7.fileRowOnScreen : ""} ${tone === "active" ? styles$7.fileRowActive : ""}`,
           "data-tree-path": node.path,
           "data-tone": tone || void 0,
           style: { paddingLeft: 22 + depth * 12 },
           title: node.file.old_path ? `${node.file.old_path} → ${node.path}` : node.path,
           onClick: () => dispatch({ type: "code/reveal", file: node.path }),
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name: node.name, size: 14, className: styles$8.fileIcon }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.fileName, children: node.name }),
-            status2 !== "unchanged" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${styles$8.status} ${STATUS_CLASS[status2]}`, children: STATUS_LETTER[status2] }),
-            comments2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.commentCount, title: `${comments2} 条评论`, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name: node.name, size: 14, className: styles$7.fileIcon }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.fileName, children: node.name }),
+            status2 !== "unchanged" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${styles$7.status} ${STATUS_CLASS[status2]}`, children: STATUS_LETTER[status2] }),
+            comments2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments2} 条评论`, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 11, height: 11 }),
               comments2
             ] }),
-            stat2 && (stat2.adds > 0 || stat2.dels > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.diffstat, children: [
-              stat2.adds > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.plus, children: [
+            stat2 && (stat2.adds > 0 || stat2.dels > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.diffstat, children: [
+              stat2.adds > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.plus, children: [
                 "+",
                 stat2.adds
               ] }),
-              stat2.dels > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.minus, children: [
+              stat2.dels > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.minus, children: [
                 "−",
                 stat2.dels
               ] })
             ] }),
-            done && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.check, "aria-label": "已查看", children: "✓" })
+            done && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.check, "aria-label": "已查看", children: "✓" })
           ]
         },
         node.path
@@ -34297,9 +34438,9 @@
     const allOpen = dirs.size > 0 && [...dirs].every((dir2) => expanded.has(dir2));
     const expandedRef = reactExports.useRef(expanded);
     expandedRef.current = expanded;
-    const applyOpen = (update) => {
+    const applyOpen = (update2) => {
       const prev = expandedRef.current;
-      const next = update(prev);
+      const next = update2(prev);
       if (next === prev) return;
       expandedRef.current = next;
       saveTreeOpen(comparison, next);
@@ -34345,41 +34486,41 @@
         return next;
       });
     }, [reveal, code2.revealToken, comparison]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.panel, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.title, children: "变更文件" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.sub, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.panel, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$7.title, children: "变更文件" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.sub, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
             files.length,
             " 个"
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$8.factCount, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.plus, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.factCount, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.plus, children: [
               "+",
               totals.adds
             ] }),
             " ",
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$8.minus, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.minus, children: [
               "−",
               totals.dels
             ] })
           ] }),
-          !filter && dirs.size > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$8.expandAll, "aria-label": allOpen ? "折叠全部目录" : "展开全部目录", "aria-pressed": allOpen, title: allOpen ? "折叠全部目录" : "展开全部目录", onClick: toggleAll, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevrons, { width: 13, height: 13, up: allOpen }) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$8.collapsePane, "aria-label": "收起文件导航", title: "收起文件导航", onClick: () => dispatch({ type: "panel/toggle", panel: "files" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 13, height: 13, style: { transform: "rotate(180deg)" } }) })
+          !filter && dirs.size > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$7.expandAll, "aria-label": allOpen ? "折叠全部目录" : "展开全部目录", "aria-pressed": allOpen, title: allOpen ? "折叠全部目录" : "展开全部目录", onClick: toggleAll, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevrons, { width: 13, height: 13, up: allOpen }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$7.collapsePane, "aria-label": "收起文件导航", title: "收起文件导航", onClick: () => dispatch({ type: "panel/toggle", panel: "files" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 13, height: 13, style: { transform: "rotate(180deg)" } }) })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "input",
         {
-          className: styles$8.filterInput,
+          className: styles$7.filterInput,
           "aria-label": "过滤文件",
           placeholder: "过滤文件…",
           value: filter,
           onChange: (event) => setFilter(event.target.value)
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: scroller, className: styles$8.scroll, children: preview && !files.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.skeleton, "aria-label": "正在读取文件列表", "data-skeleton": "files", children: Array.from({ length: 12 }, (_, index) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${42 + index * 37 % 48}%` } }, index)) }) : tree2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.tree, children: /* @__PURE__ */ jsxRuntimeExports.jsx(FileRows, { nodes: tree2, stats: stats2, digests, viewed: viewed2, commentCounts, expanded: open2, onToggle, flash, onScreen: code2.visible, active: code2.reveal?.file ?? "" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$8.empty, children: "没有可显示的文件" }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.foot, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { ref: scroller, className: styles$7.scroll, children: preview && !files.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$7.skeleton, "aria-label": "正在读取文件列表", "data-skeleton": "files", children: Array.from({ length: 12 }, (_, index) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${42 + index * 37 % 48}%` } }, index)) }) : tree2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$7.tree, children: /* @__PURE__ */ jsxRuntimeExports.jsx(FileRows, { nodes: tree2, stats: stats2, digests, viewed: viewed2, commentCounts, expanded: open2, onToggle, flash, onScreen: code2.visible, active: code2.reveal?.file ?? "" }) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$7.empty, children: "没有可显示的文件" }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.foot, children: [
         viewed2.length,
         "/",
         files.length,
@@ -34387,17 +34528,21 @@
       ] })
     ] });
   }
-  const root$1 = "_root_1hw0z_1";
-  const input$1 = "_input_1hw0z_2";
-  const footer = "_footer_1hw0z_17";
-  const hint = "_hint_1hw0z_18";
-  const error$2 = "_error_1hw0z_19";
-  const styles$7 = {
+  const root$1 = "_root_1rsdw_1";
+  const input$1 = "_input_1rsdw_2";
+  const footer = "_footer_1rsdw_17";
+  const hint = "_hint_1rsdw_18";
+  const error$2 = "_error_1rsdw_19";
+  const actions = "_actions_1rsdw_20";
+  const shortcut = "_shortcut_1rsdw_21";
+  const styles$6 = {
     root: root$1,
     input: input$1,
     footer,
     hint,
-    error: error$2
+    error: error$2,
+    actions,
+    shortcut
   };
   function CommentComposer({
     onSubmit,
@@ -34409,6 +34554,7 @@
   }) {
     const [text2, setText] = reactExports.useState("");
     const textarea = reactExports.useRef(null);
+    const submitLock = reactExports.useRef(false);
     const paste = useImagePaste(text2, setText);
     const canSubmit = text2.trim().length > 0 && !paste.uploading;
     reactExports.useEffect(() => {
@@ -34418,16 +34564,20 @@
       element.style.height = `${Math.min(element.scrollHeight, compact2 ? 120 : 180)}px`;
     }, [text2, compact2]);
     const submit2 = () => {
-      if (!canSubmit) return;
+      if (!canSubmit || submitLock.current) return;
+      submitLock.current = true;
       onSubmit(text2.trim());
       setText("");
+      queueMicrotask(() => {
+        submitLock.current = false;
+      });
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.root, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.root, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "textarea",
         {
           ref: textarea,
-          className: styles$7.input,
+          className: styles$6.input,
           "aria-label": placeholder,
           placeholder,
           rows,
@@ -34436,16 +34586,18 @@
           onChange: (event) => setText(event.target.value),
           onPaste: (event) => void paste.onPaste(event),
           onKeyDown: (event) => {
-            if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
-              event.preventDefault();
-              submit2();
-            }
+            if (!isSubmitShortcut(event)) return;
+            event.preventDefault();
+            submit2();
           }
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$7.footer, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: paste.error ? styles$7.error : styles$7.hint, children: paste.error || (paste.uploading ? "图片上传中…" : "可粘贴图片") }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall btnPrimary", disabled: !canSubmit, onClick: submit2, children: submitLabel })
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.footer, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: paste.error ? styles$6.error : styles$6.hint, children: paste.error || (paste.uploading ? "图片上传中…" : "可粘贴图片") }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$6.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$6.shortcut, children: submitShortcutLabel() }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall btnPrimary", disabled: !canSubmit, onClick: submit2, children: submitLabel })
+        ] })
       ] })
     ] });
   }
@@ -34453,7 +34605,7 @@
   const head$1 = "_head_r9uw8_2";
   const title$1 = "_title_r9uw8_3";
   const count$2 = "_count_r9uw8_4";
-  const close$1 = "_close_r9uw8_5";
+  const close = "_close_r9uw8_5";
   const body$2 = "_body_r9uw8_7";
   const composerWrap = "_composerWrap_r9uw8_8";
   const comments = "_comments_r9uw8_9";
@@ -34462,12 +34614,12 @@
   const foot = "_foot_r9uw8_14";
   const footCount = "_footCount_r9uw8_15";
   const drafts = "_drafts_r9uw8_17";
-  const styles$6 = {
+  const styles$5 = {
     panel: panel$2,
     head: head$1,
     title: title$1,
     count: count$2,
-    close: close$1,
+    close,
     body: body$2,
     composerWrap,
     comments,
@@ -34484,13 +34636,13 @@
       if (state.drawer === "right") dispatch({ type: "drawer/set", drawer: null });
       else dispatch({ type: "panel/toggle", panel: "right" });
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.panel, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$6.title, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.panel, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.title, children: [
           "Review",
-          state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$6.count, children: state.comments.length }) : null
+          state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.count, children: state.comments.length }) : null
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$6.close, type: "button", "aria-label": "关闭评审面板", title: "关闭评审面板", onClick: close2, children: "×" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$5.close, type: "button", "aria-label": "关闭评审面板", title: "关闭评审面板", onClick: close2, children: "×" })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(ReviewTab, {})
     ] });
@@ -34521,8 +34673,8 @@
       setDrafts((current2) => current2.filter((item2) => item2.comparison_id !== draft.comparison_id));
       dispatch({ type: "toast/show", message: `已恢复 ${result.document.comments.length} 条意见${result.adjusted ? `；${result.adjusted} 条失效行号改为不绑定行号` : ""}`, kind: "success" });
     };
-    const body2 = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.body, id: "tab-review", role: "tabpanel", children: [
-      drafts2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$6.drafts, "aria-label": "其他草稿", children: [
+    const body2 = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.body, id: "tab-review", role: "tabpanel", children: [
+      drafts2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$5.drafts, "aria-label": "其他草稿", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           "这个分支还有 ",
           drafts2.length,
@@ -34530,7 +34682,7 @@
         ] }),
         drafts2.map((draft) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", disabled: restoring === draft.comparison_id, onClick: () => restore(draft), children: restoring === draft.comparison_id ? "恢复中…" : `恢复 ${draft.comments} 条` }, draft.comparison_id))
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$6.composerWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.composerWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
         CommentComposer,
         {
           compact: true,
@@ -34550,8 +34702,8 @@
           }
         }
       ) }),
-      state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$6.comments, children: state.comments.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: comment2 }, comment2.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.empty, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$6.emptyIcon, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 22, height: 22 }) }),
+      state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.comments, children: state.comments.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: comment2 }, comment2.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.empty, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.emptyIcon, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 22, height: 22 }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "还没有意见" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "选中代码行即可添加意见" })
       ] })
@@ -34559,8 +34711,8 @@
     const count2 = state.comments.length;
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
       body2,
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$6.foot, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$6.footCount, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.foot, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.footCount, children: [
           count2,
           " 条意见"
         ] }),
@@ -34677,7 +34829,7 @@
   const kindContext = "_kindContext_1ok5f_17";
   const code = "_code_1ok5f_18";
   const more = "_more_1ok5f_21";
-  const styles$5 = {
+  const styles$4 = {
     results,
     panel: panel$1,
     group,
@@ -34694,21 +34846,21 @@
     more
   };
   function kindClass(kind2) {
-    return kind2 === "add" ? styles$5.kindAdd : kind2 === "del" ? styles$5.kindDel : styles$5.kindContext;
+    return kind2 === "add" ? styles$4.kindAdd : kind2 === "del" ? styles$4.kindDel : styles$4.kindContext;
   }
   function rowClass(kind2) {
-    return kind2 === "add" ? styles$5.hitAdd : kind2 === "del" ? styles$5.hitDel : void 0;
+    return kind2 === "add" ? styles$4.hitAdd : kind2 === "del" ? styles$4.hitDel : void 0;
   }
   function SearchHitList({ results: results2, visibleCount, activeIndex = -1, activeRef, onSelect, onMore, variant = "popup" }) {
     const totals = groupTotals(results2);
     let previous = "";
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cx(styles$5.results, variant === "panel" && styles$5.panel), children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cx(styles$4.results, variant === "panel" && styles$4.panel), children: [
       results2.slice(0, visibleCount).map((hit2, index) => {
         const showHeader = hit2.path !== previous;
         previous = hit2.path;
         const parts = snippet(hit2);
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(reactExports.Fragment, { children: [
-          showHeader && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.group, children: [
+          showHeader && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$4.group, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name: hit2.path, size: 12 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: hit2.path }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: totals.get(hit2.path) })
@@ -34719,14 +34871,14 @@
               ref: index === activeIndex ? activeRef : void 0,
               type: "button",
               "data-kind": hit2.kind,
-              className: cx(styles$5.hit, rowClass(hit2.kind), index === activeIndex && styles$5.active),
+              className: cx(styles$4.hit, rowClass(hit2.kind), index === activeIndex && styles$4.active),
               "aria-current": index === activeIndex ? "true" : void 0,
               title: hit2.text.trim(),
               onClick: () => onSelect(index),
               children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.line, children: hit2.line }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$5.kind, kindClass(hit2.kind)), children: kindLabel(hit2.kind) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.code, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$4.line, children: hit2.line }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$4.kind, kindClass(hit2.kind)), children: kindLabel(hit2.kind) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$4.code, children: [
                   parts.before,
                   /* @__PURE__ */ jsxRuntimeExports.jsx("mark", { children: parts.match }),
                   parts.after
@@ -34736,7 +34888,7 @@
           )
         ] }, `${hit2.path}:${hit2.side}:${hit2.line}`);
       }),
-      results2.length > visibleCount && onMore && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$5.more, onClick: onMore, children: [
+      results2.length > visibleCount && onMore && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$4.more, onClick: onMore, children: [
         "显示更多（还有 ",
         results2.length - visibleCount,
         " 行）"
@@ -34744,16 +34896,16 @@
     ] });
   }
   const root = "_root_1l5hd_1";
-  const bar$1 = "_bar_1l5hd_17";
+  const bar = "_bar_1l5hd_17";
   const input = "_input_1l5hd_18";
   const exact = "_exact_1l5hd_20";
   const exactOn = "_exactOn_1l5hd_22";
   const count$1 = "_count_1l5hd_23";
   const icon = "_icon_1l5hd_24";
   const empty$1 = "_empty_1l5hd_27";
-  const styles$4 = {
+  const styles$3 = {
     root,
-    bar: bar$1,
+    bar,
     input,
     exact,
     exactOn,
@@ -34927,14 +35079,14 @@
       return () => document.removeEventListener("pointerdown", onPointerDown, true);
     }, [open2, onClose]);
     if (!open2) return null;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: root2, className: styles$4.root, role: "dialog", "aria-label": "搜索全部 diff", "data-search-panel": "true", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$4.bar, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: root2, className: styles$3.root, role: "dialog", "aria-label": "搜索全部 diff", "data-search-panel": "true", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$3.bar, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 15, height: 15 }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "input",
           {
             ref: input2,
-            className: styles$4.input,
+            className: styles$3.input,
             value: query,
             onChange: (event) => setQuery(event.target.value),
             onKeyDown: (event) => {
@@ -34956,14 +35108,14 @@
             spellCheck: false
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$4.exact, match.caseSensitive && styles$4.exactOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$4.exact, match.wholeWord && styles$4.exactOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$4.count, children: results2.length ? `${Math.min(active2 + 1, results2.length)} / ${results2.length}` : "0" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$4.icon, "aria-label": "上一个匹配", title: "上一个匹配 (Shift+Enter)", disabled: !results2.length, onClick: () => select2(active2 - 1), children: "↑" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$4.icon, "aria-label": "下一个匹配", title: "下一个匹配 (Enter)", disabled: !results2.length, onClick: () => select2(active2 + 1), children: "↓" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$4.icon, "aria-label": "关闭搜索", title: "关闭搜索 (Esc)", onClick: onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconClose, { width: 13, height: 13 }) })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$3.exact, match.caseSensitive && styles$3.exactOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$3.exact, match.wholeWord && styles$3.exactOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$3.count, children: results2.length ? `${Math.min(active2 + 1, results2.length)} / ${results2.length}` : "0" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$3.icon, "aria-label": "上一个匹配", title: "上一个匹配 (Shift+Enter)", disabled: !results2.length, onClick: () => select2(active2 - 1), children: "↑" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$3.icon, "aria-label": "下一个匹配", title: "下一个匹配 (Enter)", disabled: !results2.length, onClick: () => select2(active2 + 1), children: "↓" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$3.icon, "aria-label": "关闭搜索", title: "关闭搜索 (Esc)", onClick: onClose, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconClose, { width: 13, height: 13 }) })
       ] }),
-      !deferred.trim() ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$4.empty, children: "输入关键词，搜索全部文件的 diff。" }) : !results2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$4.empty, children: "没有匹配。" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+      !deferred.trim() ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$3.empty, children: "输入关键词，搜索全部文件的 diff。" }) : !results2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$3.empty, children: "没有匹配。" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
         SearchHitList,
         {
           results: results2,
@@ -34992,7 +35144,7 @@
   const clear = "_clear_frupa_17";
   const body = "_body_frupa_19";
   const empty = "_empty_frupa_20";
-  const styles$3 = {
+  const styles$2 = {
     panel,
     open,
     resizer: resizer$1,
@@ -35107,11 +35259,11 @@
       const hit2 = results2[index];
       if (hit2) dispatch({ type: "code/reveal", file: hit2.path, line: hit2.line, side: hit2.side });
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: panel2, style: { "--symbol-height": `${height}px` }, className: cx(styles$3.panel, open2 && styles$3.open), "aria-label": "符号引用", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: panel2, style: { "--symbol-height": `${height}px` }, className: cx(styles$2.panel, open2 && styles$2.open), "aria-label": "符号引用", children: [
       open2 && /* @__PURE__ */ jsxRuntimeExports.jsx(
         "div",
         {
-          className: styles$3.resizer,
+          className: styles$2.resizer,
           role: "separator",
           "aria-orientation": "horizontal",
           "aria-label": "调整符号面板高度",
@@ -35121,24 +35273,24 @@
           onDoubleClick: () => apply(DEFAULT_HEIGHT)
         }
       ),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$3.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$3.headToggle, "aria-expanded": open2, "aria-controls": "symbol-body", onClick: toggle2, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 12, height: 12, className: cx(styles$3.chevron, open2 && styles$3.chevronOpen) }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$3.title, children: "符号" }),
-          word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$3.current, title: word.trim(), children: word.trim() }),
-          word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$3.count, children: results2.length })
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$2.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$2.headToggle, "aria-expanded": open2, "aria-controls": "symbol-body", onClick: toggle2, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 12, height: 12, className: cx(styles$2.chevron, open2 && styles$2.chevronOpen) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$2.title, children: "符号" }),
+          word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$2.current, title: word.trim(), children: word.trim() }),
+          word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$2.count, children: results2.length })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$3.tools, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$3.flag, match.caseSensitive && styles$3.flagOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$3.flag, match.wholeWord && styles$3.flagOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
-          word && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$3.clear, "aria-label": "清除符号", title: "清除符号", onClick: () => dispatch({ type: "code/word", word: "" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconClose, { width: 11, height: 11 }) })
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$2.tools, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$2.flag, match.caseSensitive && styles$2.flagOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$2.flag, match.wholeWord && styles$2.flagOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
+          word && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$2.clear, "aria-label": "清除符号", title: "清除符号", onClick: () => dispatch({ type: "code/word", word: "" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconClose, { width: 11, height: 11 }) })
         ] })
       ] }),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { id: "symbol-body", className: styles$3.body, children: !deferred ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: styles$3.empty, children: [
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { id: "symbol-body", className: styles$2.body, children: !deferred ? /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: styles$2.empty, children: [
         "点击 diff 里的标识符查看引用。",
         /* @__PURE__ */ jsxRuntimeExports.jsx("br", {}),
         "结果按全局搜索的口径列出，点击行跳转。"
-      ] }) : !results2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$3.empty, children: "没有匹配。" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+      ] }) : !results2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$2.empty, children: "没有匹配。" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
         SearchHitList,
         {
           variant: "panel",
@@ -35150,77 +35302,6 @@
         },
         deferred
       ) })
-    ] });
-  }
-  const bar = "_bar_1pzow_1";
-  const text = "_text_1pzow_2";
-  const link = "_link_1pzow_3";
-  const close = "_close_1pzow_5";
-  const styles$2 = {
-    bar,
-    text,
-    link,
-    close
-  };
-  const DISMISS_KEY = "intentflow.update.dismissed";
-  function dismissed(latest2) {
-    try {
-      return window.localStorage.getItem(DISMISS_KEY) === latest2;
-    } catch {
-      return false;
-    }
-  }
-  function UpdateBanner() {
-    const source2 = useWorkbenchSource();
-    const [status2, setStatus] = reactExports.useState(null);
-    const [hidden, setHidden] = reactExports.useState(false);
-    reactExports.useEffect(() => {
-      if (source2?.updateCheck === false) return;
-      let cancelled = false;
-      let timer;
-      let tries = 0;
-      const load = async () => {
-        try {
-          const next = await fetchUpdateStatus();
-          if (cancelled) return;
-          setStatus(next);
-          if (!next.checked_at && tries < 4) {
-            tries += 1;
-            timer = window.setTimeout(load, 600);
-          }
-        } catch {
-        }
-      };
-      void load();
-      return () => {
-        cancelled = true;
-        if (timer !== void 0) window.clearTimeout(timer);
-      };
-    }, [source2]);
-    if (!status2?.available || !status2.latest || hidden || dismissed(status2.latest)) return null;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$2.bar, role: "status", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$2.text, children: [
-        "新版本 ",
-        /* @__PURE__ */ jsxRuntimeExports.jsx("strong", { children: status2.latest }),
-        " 可用"
-      ] }),
-      status2.url && /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$2.link, href: status2.url, target: "_blank", rel: "noreferrer", children: "查看更新说明" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(
-        "button",
-        {
-          type: "button",
-          className: styles$2.close,
-          "aria-label": "关闭更新提示",
-          onClick: () => {
-            try {
-              window.localStorage.setItem(DISMISS_KEY, status2.latest);
-            } catch {
-            }
-            setHidden(true);
-          },
-          children: "×"
-        }
-      )
     ] });
   }
   const toast = "_toast_1ap7z_1";
@@ -35477,7 +35558,6 @@
     ] });
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: shell2, className: styles.shell, "data-right": panels.right, "data-resizing": dragging || leftDragging, "data-preview": preview, style: { "--review-width": `${width}px`, "--left-width": `${leftWidth}px` }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles.workspace, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx(UpdateBanner, {}),
         /* @__PURE__ */ jsxRuntimeExports.jsx(TopBar, { onSearch: () => setSearchOpen(true) }),
         error2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles.errorBar, role: "alert", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: error2 }),
@@ -36460,8 +36540,8 @@ ${markup}`.matchAll(markerRe), (m) => m[1]))];
       const body2 = own || box?.querySelector(selector);
       if (!body2) continue;
       const thread = box.closest("[data-path], [data-file-path], .js-file, .js-resolvable-timeline-thread-container");
-      const link2 = thread?.querySelector('a[href*="#diff-"]')?.getAttribute("href") || box.querySelector('a[href*="#diff-"]')?.getAttribute("href") || "";
-      const pos = /([LR])(\d+)(?:-([LR])(\d+))?$/.exec(link2);
+      const link = thread?.querySelector('a[href*="#diff-"]')?.getAttribute("href") || box.querySelector('a[href*="#diff-"]')?.getAttribute("href") || "";
+      const pos = /([LR])(\d+)(?:-([LR])(\d+))?$/.exec(link);
       const row2 = box.closest("[data-line-number], [data-line], tr");
       const path2 = thread?.getAttribute("data-path") || thread?.getAttribute("data-file-path") || thread?.querySelector(".file-header")?.getAttribute("data-path");
       const anchor = (key) => box.getAttribute(key) || row2?.getAttribute(key) || thread?.getAttribute(key);
@@ -37680,7 +37760,7 @@ ${unmapped.join("\n")}`);
       else setTimeout(reconcile, 1200);
     }
   }
-  function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate } = {}) {
+  function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate, releaseNotes } = {}) {
     const controller = new AbortController();
     const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
     const listeners2 = /* @__PURE__ */ new Set();
@@ -37706,11 +37786,11 @@ ${unmapped.join("\n")}`);
       });
       const current2 = { ready };
       attempt = current2;
-      const emit = (payload, revisions, update) => {
+      const emit = (payload, revisions, update2) => {
         resolve({ payload, revisions });
         for (const listener of listeners2) {
           try {
-            listener(payload, update);
+            listener(payload, update2);
           } catch {
           }
         }
@@ -37771,6 +37851,7 @@ ${posting}`);
       updateCheck: false,
       version,
       checkUpdate,
+      releaseNotes,
       preview,
       fetchFile: (path2) => reader.fetchFile(path2),
       fetchPayload: async () => (await load().ready).payload,
@@ -37795,9 +37876,52 @@ ${posting}`);
   const HEADER = /^\/\/\s*@version\s+(\S+)\s*$/m;
   const MAX_BYTES = 4096;
   const TIMEOUT = 8e3;
+  const RELEASE_PAGE = "https://github.com/wlingze/intentflow/releases/tag";
   function parseVersion(text2) {
     const match = HEADER.exec(String(text2 ?? ""));
     return match ? match[1] : "";
+  }
+  function parseReleaseNotes(html, createDoc = (text2) => new DOMParser().parseFromString(text2, "text/html")) {
+    if (!html) return "";
+    const body2 = createDoc(String(html)).querySelector(".markdown-body");
+    if (!body2) return "";
+    return [...body2.querySelectorAll("p, li, h1, h2, h3, h4")].map((node) => (node.textContent ?? "").trim()).filter(Boolean).join("\n");
+  }
+  function fetchReleaseNotes(version, { gm = globalThis.GM_xmlhttpRequest, timeout = TIMEOUT, parse: parse2 = parseReleaseNotes } = {}) {
+    const tag = /^v/i.test(String(version ?? "")) ? version : `v${version}`;
+    return new Promise((resolve, reject) => {
+      if (typeof gm !== "function") {
+        reject(new Error("GM 请求不可用"));
+        return;
+      }
+      try {
+        gm({
+          method: "GET",
+          url: `${RELEASE_PAGE}/${encodeURIComponent(tag)}`,
+          timeout,
+          anonymous: false,
+          nocache: true,
+          headers: { Accept: "text/html" },
+          onload: (response) => {
+            const status2 = response?.status ?? 0;
+            if (status2 < 200 || status2 >= 400) {
+              reject(new Error(`HTTP ${status2}`));
+              return;
+            }
+            try {
+              resolve(parse2(response.responseText || ""));
+            } catch (error2) {
+              reject(error2 instanceof Error ? error2 : new Error(String(error2)));
+            }
+          },
+          onerror: () => reject(new Error("网络错误")),
+          ontimeout: () => reject(new Error("读取更新说明超时")),
+          onabort: () => reject(new Error("已取消"))
+        });
+      } catch (error2) {
+        reject(error2 instanceof Error ? error2 : new Error(String(error2)));
+      }
+    });
   }
   function fetchLatestVersion({
     gm = globalThis.GM_xmlhttpRequest,
@@ -37848,7 +37972,7 @@ ${posting}`);
   }
   const HASH = "#intentflow";
   const TAB = "data-intentflow-tab";
-  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_1595p_1 { position: relative; }\n._trigger_1595p_2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 12px; }\n._menu_1595p_3 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: min(380px, calc(100vw - 20px));\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._submitBlock_1595p_15 { display: flex; flex-direction: column; gap: 8px; padding: 9px 8px 10px; }\n._submitHead_1595p_16 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n._submitHead_1595p_16 b { font-size: 12px; font-weight: 600; }\n._submitHead_1595p_16 span { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._verdict_1595p_19 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }\n._verdict_1595p_19 button {\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-right: 1px solid var(--line);\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._verdict_1595p_19 button:last-child { border-right: 0; }\n._verdict_1595p_19 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._verdict_1595p_19 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._verdict_1595p_19 button:disabled { opacity: .55; }\n._summary_1595p_33 {\n  width: 100%;\n  min-height: 52px;\n  padding: 7px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12px/1.5 var(--sans);\n  resize: vertical;\n}\n._summary_1595p_33:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }\n._error_1595p_45 { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }\n._submitActions_1595p_46 { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }\n._cancel_1595p_47 {\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._cancel_1595p_47:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._submit_1595p_15 { height: 30px; padding: 0 14px; font-size: 12px; }\n._sectionLabel_1595p_58 { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }\n._row_1595p_59 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }\n._row_1595p_59 + ._row_1595p_59 { border-top: 1px solid var(--line); }\n._label_1595p_61 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n._label_1595p_61 b { font-size: 12px; font-weight: 600; }\n._label_1595p_61 em { color: var(--faint); font-size: 10.5px; font-style: normal; }\n._action_1595p_64 { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }\n._action_1595p_64:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }\n._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr) auto; }\n._publishControls_1595p_67 { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n._decision_1595p_68 { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }\n._decision_1595p_68 button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }\n._decision_1595p_68 button:last-child { border-right: 0; }\n._decision_1595p_68 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._decision_1595p_68 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._decision_1595p_68 button:disabled { opacity: .55; }\n._publish_1595p_66 { flex: 0 0 auto; min-width: 68px; }\n._spinner_1595p_75 { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_1595p_75 .7s linear infinite; }\n@keyframes _spin_1595p_75 { to { transform: rotate(360deg); } }\n._goodbye_1595p_77 {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-content: center;\n  justify-items: center;\n  gap: 10px;\n  padding: 24px;\n  background: var(--panel);\n  color: var(--dim);\n  text-align: center;\n}\n._goodbye_1595p_77 h1 { margin: 4px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; }\n._goodbye_1595p_77 p { margin: 0; font-size: 13px; }\n._goodbyeMark_1595p_92 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n\n._action_1595p_64:disabled { opacity: 0.6; cursor: progress; }\n._footer_1595p_95 { grid-template-columns: minmax(0, 1fr) auto; }\n._action_1595p_64._danger_1595p_96 { color: var(--red); }\n._action_1595p_64._danger_1595p_96:hover { border-color: var(--red); background: var(--panel-2); }\n@media (max-width: 1200px) {\n  ._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr); align-items: start; }\n  ._publishControls_1595p_67 { justify-content: flex-start; }\n}\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_1595p_75 { animation-duration: 1.6s; }\n}\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_1aun7_1 { position: relative; display: flex; flex: none; }\n\n._chip_1aun7_3 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 26px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px var(--mono);\n  white-space: nowrap;\n}\n\n._chip_1aun7_3:hover { border-color: var(--line-strong); color: var(--ink); }\n._chip_1aun7_3[data-update='true'] { border-color: var(--green-line); color: var(--green); background: var(--green-soft); }\n\n._dot_1aun7_20 { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }\n._chip_1aun7_3[data-update='true'] ._dot_1aun7_20 { background: var(--green); }\n\n._menu_1aun7_23 {\n  position: absolute;\n  top: calc(100% + 6px);\n  right: 0;\n  z-index: 120;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 216px;\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  font-size: 12px;\n}\n\n._row_1aun7_40 { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--dim); }\n._row_1aun7_40 b { color: var(--ink); font: 11px var(--mono); }\n\n._hint_1aun7_43 { margin: 0; color: var(--faint); font-size: 11px; }\n._hint_1aun7_43[data-error] { color: var(--red); }\n\n._action_1aun7_46 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: 28px;\n  border-radius: 6px;\n  background: var(--green);\n  color: #04120c;\n  font-weight: 600;\n  text-decoration: none;\n}\n\n:root[data-theme='light'] ._action_1aun7_46, :host([data-theme='light']) ._action_1aun7_46 { color: #fff; }\n._action_1aun7_46:hover { background: color-mix(in srgb, var(--green) 86%, white); }\n\n._check_1aun7_61 {\n  height: 26px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font-size: 11px;\n}\n\n._check_1aun7_61:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._check_1aun7_61:disabled { opacity: 0.55; cursor: progress; }\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1vnyl_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1vnyl_2 { border-color: var(--line); }\n._isViewed_1vnyl_2 ._head_1vnyl_3 { opacity: 0.72; }\n._head_1vnyl_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1vnyl_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1vnyl_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1vnyl_7 { color: var(--faint); }\n._oldPath_1vnyl_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1vnyl_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1vnyl_10 { margin-right: -2px; }\n._path_1vnyl_6 b { font-weight: 600; }\n._viewed_1vnyl_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1vnyl_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1vnyl_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1vnyl_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1vnyl_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1vnyl_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1vnyl_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1vnyl_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1vnyl_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1vnyl_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1vnyl_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1vnyl_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1vnyl_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1vnyl_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1vnyl_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1vnyl_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1vnyl_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1vnyl_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1vnyl_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1vnyl_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1vnyl_32 { color: var(--green); }._minus_1vnyl_32 { color: var(--red); }\n._body_1vnyl_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1vnyl_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1vnyl_35 ._row_1vnyl_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1vnyl_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1vnyl_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1vnyl_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1vnyl_34:hover ._commentAdd_1vnyl_38, ._commentAdd_1vnyl_38:focus-visible { opacity: 1; }\n._cell_1vnyl_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1vnyl_40::-webkit-scrollbar { display: none; }\n._code_1vnyl_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1vnyl_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1vnyl_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1vnyl_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1vnyl_40[data-scroll-side='before'] ._code_1vnyl_42 { min-width: max(100%, var(--before-w)); }\n._cell_1vnyl_40[data-scroll-side='after'] ._code_1vnyl_42 { min-width: max(100%, var(--after-w)); }\n._sign_1vnyl_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1vnyl_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1vnyl_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1vnyl_51 { background: var(--bg-soft); }\n._add_1vnyl_49 ._sign_1vnyl_48 { color: var(--green); }._del_1vnyl_50 ._sign_1vnyl_48 { color: var(--red); }\n._target_1vnyl_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1vnyl_54 ._cell_1vnyl_40, ._wrap_1vnyl_54 ._code_1vnyl_42 { height: auto; min-height: 22px; }\n._wrap_1vnyl_54 ._cell_1vnyl_40 ._code_1vnyl_42 { min-width: 0; }\n._wrap_1vnyl_54 ._code_1vnyl_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1vnyl_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1vnyl_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1vnyl_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1vnyl_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1vnyl_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1vnyl_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1vnyl_63:hover { color: var(--ink); }\n._gapHint_1vnyl_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1vnyl_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1vnyl_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1vnyl_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1vnyl_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1vnyl_70 { color: var(--faint); }\n._pasteError_1vnyl_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1vnyl_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1vnyl_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1vnyl_73 label { display: block; color: var(--ink); }\n._inlineComment_1vnyl_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1vnyl_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._scrollbars_1vnyl_77 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1vnyl_77[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1vnyl_79 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1vnyl_77 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1vnyl_77[data-split='true'] ._railWrap_1vnyl_79 { margin-left: 48px; }\n._scrollbar_1vnyl_77::-webkit-scrollbar { display: none; }\n._scrollThumb_1vnyl_83 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1vnyl_83:hover { background: var(--faint); }\n._scrollThumb_1vnyl_83:active { cursor: grabbing; }\n._beforeTrack_1vnyl_86 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1vnyl_87 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1vnyl_58 em { display: none; } ._viewed_1vnyl_12 span { display: none; } ._path_1vnyl_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1vnyl_92 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1vnyl_92 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1vnyl_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1vnyl_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1vnyl_92 span { animation: none; } }\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._comment_1haec_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1haec_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1haec_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1haec_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1haec_4:hover { text-decoration: underline; }\n._head_1haec_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1haec_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1haec_7 > :first-child { margin-right: auto; }\n._actions_1haec_7 ._btn_1haec_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1haec_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._error_1haec_11 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1haec_12 { background: var(--panel-2); }\n._edit_1haec_13 { padding: 8px 10px 4px; }\n._edit_1haec_13 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1haec_15 { border-radius: 5px; margin: 0; }\n._compact_1haec_15 ._actions_1haec_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1haec_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1hw0z_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1hw0z_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1hw0z_2:focus { outline: none; }\n._input_1hw0z_2::placeholder { color: var(--faint); }\n._footer_1hw0z_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1hw0z_18 { color: var(--faint); font-size: 10.5px; }\n._error_1hw0z_19 { color: var(--red); font-size: 10.5px; }\n._panel_r9uw8_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_r9uw8_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_r9uw8_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._count_r9uw8_4 { min-width: 16px; padding: 1px 4px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_r9uw8_5 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_r9uw8_5:hover { background: var(--panel-2); color: var(--ink); }\n._body_r9uw8_7 { flex: 1; min-height: 0; overflow: auto; padding: 0 12px; }\n._composerWrap_r9uw8_8 { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--panel); }\n._comments_r9uw8_9 { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 14px; }\n._empty_r9uw8_10 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 44px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_r9uw8_11 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--faint); }\n._empty_r9uw8_10 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_r9uw8_10 span:last-child { color: var(--faint); font-size: 11.5px; }\n._foot_r9uw8_14 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_r9uw8_15 { color: var(--dim); font-size: 12px; }\n._foot_r9uw8_14 button { margin-left: auto; }\n._drafts_r9uw8_17 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 6px; background: var(--amber-soft); color: var(--dim); font-size: 11px; }\n._drafts_r9uw8_17 button { height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._bar_1pzow_1 { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 14px; background: color-mix(in srgb, var(--blue) 8%, var(--panel)); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 12px; }\n._text_1pzow_2 strong { font-family: var(--mono); font-weight: 600; }\n._link_1pzow_3 { color: var(--blue); text-decoration: none; }\n._link_1pzow_3:hover { text-decoration: underline; }\n._close_1pzow_5 { margin-left: auto; padding: 2px 5px; border: 0; background: transparent; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }\n._close_1pzow_5:hover, ._close_1pzow_5:focus-visible { color: var(--ink); }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]) {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
+  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_1cwca_1 { position: relative; }\n._trigger_1cwca_2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 12px; }\n._menu_1cwca_3 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: min(380px, calc(100vw - 20px));\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._submitBlock_1cwca_15 { display: flex; flex-direction: column; gap: 8px; padding: 9px 8px 10px; }\n._submitHead_1cwca_16 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n._submitHead_1cwca_16 b { font-size: 12px; font-weight: 600; }\n._submitHead_1cwca_16 span { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._verdict_1cwca_19 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }\n._verdict_1cwca_19 button {\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-right: 1px solid var(--line);\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._verdict_1cwca_19 button:last-child { border-right: 0; }\n._verdict_1cwca_19 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._verdict_1cwca_19 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._verdict_1cwca_19 button:disabled { opacity: .55; }\n._summary_1cwca_33 {\n  width: 100%;\n  min-height: 52px;\n  padding: 7px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12px/1.5 var(--sans);\n  resize: vertical;\n}\n._summary_1cwca_33:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }\n._summaryHint_1cwca_45 { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }\n._error_1cwca_46 { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }\n._submitActions_1cwca_47 { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }\n._cancel_1cwca_48 {\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._cancel_1cwca_48:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._submit_1cwca_15 { height: 30px; padding: 0 14px; font-size: 12px; }\n._sectionLabel_1cwca_59 { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }\n._row_1cwca_60 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }\n._row_1cwca_60 + ._row_1cwca_60 { border-top: 1px solid var(--line); }\n._label_1cwca_62 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n._label_1cwca_62 b { font-size: 12px; font-weight: 600; }\n._label_1cwca_62 em { color: var(--faint); font-size: 10.5px; font-style: normal; }\n._action_1cwca_65 { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }\n._action_1cwca_65:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }\n._publishRow_1cwca_67 { grid-template-columns: minmax(0, 1fr) auto; }\n._publishControls_1cwca_68 { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n._decision_1cwca_69 { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }\n._decision_1cwca_69 button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }\n._decision_1cwca_69 button:last-child { border-right: 0; }\n._decision_1cwca_69 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._decision_1cwca_69 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._decision_1cwca_69 button:disabled { opacity: .55; }\n._publish_1cwca_67 { flex: 0 0 auto; min-width: 68px; }\n._spinner_1cwca_76 { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_1cwca_76 .7s linear infinite; }\n@keyframes _spin_1cwca_76 { to { transform: rotate(360deg); } }\n._goodbye_1cwca_78 {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-content: center;\n  justify-items: center;\n  gap: 10px;\n  padding: 24px;\n  background: var(--panel);\n  color: var(--dim);\n  text-align: center;\n}\n._goodbye_1cwca_78 h1 { margin: 4px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; }\n._goodbye_1cwca_78 p { margin: 0; font-size: 13px; }\n._goodbyeMark_1cwca_93 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n\n._action_1cwca_65:disabled { opacity: 0.6; cursor: progress; }\n._footer_1cwca_96 { grid-template-columns: minmax(0, 1fr) auto; }\n._action_1cwca_65._danger_1cwca_97 { color: var(--red); }\n._action_1cwca_65._danger_1cwca_97:hover { border-color: var(--red); background: var(--panel-2); }\n@media (max-width: 1200px) {\n  ._publishRow_1cwca_67 { grid-template-columns: minmax(0, 1fr); align-items: start; }\n  ._publishControls_1cwca_68 { justify-content: flex-start; }\n}\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_1cwca_76 { animation-duration: 1.6s; }\n}\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_vdixo_1 { position: relative; display: flex; flex: none; }\n\n/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */\n._badge_vdixo_4 {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 1px solid var(--amber-line);\n  border-radius: 999px;\n  background: var(--amber-soft);\n  color: var(--amber);\n  font: 9.5px/1 var(--mono);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n._badge_vdixo_4:hover, ._badge_vdixo_4:focus-visible { border-color: var(--amber); }\n._dot_vdixo_20 { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }\n\n._panel_vdixo_22 {\n  position: absolute;\n  top: calc(100% + 9px);\n  left: -4px;\n  z-index: 130;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  color: var(--ink);\n  font-size: 12px;\n}\n\n._versions_vdixo_41 { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }\n._versions_vdixo_41 b { color: var(--ink); font-weight: 600; }\n._arrow_vdixo_43 { color: var(--faint); }\n\n._notes_vdixo_45 {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  max-height: 92px;\n  overflow: hidden;\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1.5;\n}\n._notes_vdixo_45 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._notes_vdixo_45 li::before { content: '·'; margin-right: 5px; color: var(--faint); }\n\n._notesLink_vdixo_61 { color: var(--blue); font-size: 11px; text-decoration: none; }\n._notesLink_vdixo_61:hover { text-decoration: underline; }\n\n._actions_vdixo_64 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }\n._dismiss_vdixo_65 {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--faint);\n  font-size: 11px;\n  cursor: pointer;\n}\n._dismiss_vdixo_65:hover { color: var(--ink); }\n._update_vdixo_74 { text-decoration: none; }\n\n@media(max-width: 650px) {\n  ._panel_vdixo_22 { left: -32px; }\n}\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1kw9t_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1kw9t_2 { border-color: var(--line); }\n._isViewed_1kw9t_2 ._head_1kw9t_3 { opacity: 0.72; }\n._head_1kw9t_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1kw9t_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1kw9t_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1kw9t_7 { color: var(--faint); }\n._oldPath_1kw9t_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1kw9t_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1kw9t_10 { margin-right: -2px; }\n._path_1kw9t_6 b { font-weight: 600; }\n._viewed_1kw9t_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1kw9t_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1kw9t_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1kw9t_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1kw9t_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1kw9t_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1kw9t_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1kw9t_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1kw9t_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1kw9t_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1kw9t_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1kw9t_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1kw9t_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1kw9t_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1kw9t_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1kw9t_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1kw9t_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1kw9t_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1kw9t_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1kw9t_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1kw9t_32 { color: var(--green); }._minus_1kw9t_32 { color: var(--red); }\n._body_1kw9t_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1kw9t_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1kw9t_35 ._row_1kw9t_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1kw9t_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1kw9t_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1kw9t_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1kw9t_34:hover ._commentAdd_1kw9t_38, ._commentAdd_1kw9t_38:focus-visible { opacity: 1; }\n._cell_1kw9t_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1kw9t_40::-webkit-scrollbar { display: none; }\n._code_1kw9t_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1kw9t_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1kw9t_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1kw9t_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1kw9t_40[data-scroll-side='before'] ._code_1kw9t_42 { min-width: max(100%, var(--before-w)); }\n._cell_1kw9t_40[data-scroll-side='after'] ._code_1kw9t_42 { min-width: max(100%, var(--after-w)); }\n._sign_1kw9t_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1kw9t_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1kw9t_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1kw9t_51 { background: var(--bg-soft); }\n._add_1kw9t_49 ._sign_1kw9t_48 { color: var(--green); }._del_1kw9t_50 ._sign_1kw9t_48 { color: var(--red); }\n._target_1kw9t_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1kw9t_54 ._cell_1kw9t_40, ._wrap_1kw9t_54 ._code_1kw9t_42 { height: auto; min-height: 22px; }\n._wrap_1kw9t_54 ._cell_1kw9t_40 ._code_1kw9t_42 { min-width: 0; }\n._wrap_1kw9t_54 ._code_1kw9t_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1kw9t_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1kw9t_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1kw9t_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1kw9t_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1kw9t_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1kw9t_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1kw9t_63:hover { color: var(--ink); }\n._gapHint_1kw9t_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1kw9t_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1kw9t_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1kw9t_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1kw9t_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1kw9t_70 { color: var(--faint); }\n._pasteError_1kw9t_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1kw9t_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1kw9t_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1kw9t_73 label { display: block; color: var(--ink); }\n._inlineComment_1kw9t_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1kw9t_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._inlineComment_1kw9t_73 ._shortcut_1kw9t_77 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._scrollbars_1kw9t_78 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1kw9t_78[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1kw9t_80 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1kw9t_78 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1kw9t_78[data-split='true'] ._railWrap_1kw9t_80 { margin-left: 48px; }\n._scrollbar_1kw9t_78::-webkit-scrollbar { display: none; }\n._scrollThumb_1kw9t_84 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1kw9t_84:hover { background: var(--faint); }\n._scrollThumb_1kw9t_84:active { cursor: grabbing; }\n._beforeTrack_1kw9t_87 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1kw9t_88 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1kw9t_58 em { display: none; } ._viewed_1kw9t_12 span { display: none; } ._path_1kw9t_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1kw9t_93 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1kw9t_93 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1kw9t_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1kw9t_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1kw9t_93 span { animation: none; } }\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._comment_1scln_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1scln_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1scln_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1scln_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1scln_4:hover { text-decoration: underline; }\n._head_1scln_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1scln_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1scln_7 > :first-child { margin-right: auto; }\n._actions_1scln_7 ._btn_1scln_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1scln_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._shortcut_1scln_11 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._error_1scln_12 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1scln_13 { background: var(--panel-2); }\n._edit_1scln_14 { padding: 8px 10px 4px; }\n._edit_1scln_14 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1scln_16 { border-radius: 5px; margin: 0; }\n._compact_1scln_16 ._actions_1scln_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1scln_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1rsdw_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1rsdw_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1rsdw_2:focus { outline: none; }\n._input_1rsdw_2::placeholder { color: var(--faint); }\n._footer_1rsdw_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1rsdw_18 { color: var(--faint); font-size: 10.5px; }\n._error_1rsdw_19 { color: var(--red); font-size: 10.5px; }\n._actions_1rsdw_20 { display: flex; align-items: center; gap: 8px; }\n._shortcut_1rsdw_21 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._panel_r9uw8_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_r9uw8_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_r9uw8_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._count_r9uw8_4 { min-width: 16px; padding: 1px 4px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_r9uw8_5 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_r9uw8_5:hover { background: var(--panel-2); color: var(--ink); }\n._body_r9uw8_7 { flex: 1; min-height: 0; overflow: auto; padding: 0 12px; }\n._composerWrap_r9uw8_8 { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--panel); }\n._comments_r9uw8_9 { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 14px; }\n._empty_r9uw8_10 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 44px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_r9uw8_11 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--faint); }\n._empty_r9uw8_10 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_r9uw8_10 span:last-child { color: var(--faint); font-size: 11.5px; }\n._foot_r9uw8_14 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_r9uw8_15 { color: var(--dim); font-size: 12px; }\n._foot_r9uw8_14 button { margin-left: auto; }\n._drafts_r9uw8_17 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 6px; background: var(--amber-soft); color: var(--dim); font-size: 11px; }\n._drafts_r9uw8_17 button { height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]) {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
 #root, #root > div { height: 100%; min-height: 0; }`;
   let active = null;
   let tabEl = null;
@@ -37869,7 +37993,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     document.head.append(style);
   }
   function findTabList() {
-    const files = document.getElementById("prs-files-anchor-tab") || [...document.querySelectorAll("a[href]")].find((link2) => /\/(?:files|changes)$/.test(new URL(link2.href).pathname) && /Files changed/i.test(link2.textContent || ""));
+    const files = document.getElementById("prs-files-anchor-tab") || [...document.querySelectorAll("a[href]")].find((link) => /\/(?:files|changes)$/.test(new URL(link.href).pathname) && /Files changed/i.test(link.textContent || ""));
     if (!files || !files.parentElement) return null;
     const item2 = files.closest("li") || files;
     if (!item2.parentElement) return null;
@@ -38032,11 +38156,12 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.37.2",
+      version: "0.4.37.3",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
-      }
+      },
+      releaseNotes: (version) => fetchReleaseNotes(version)
     });
     try {
       performance.mark("if:source-ready");
