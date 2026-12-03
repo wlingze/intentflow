@@ -290,6 +290,12 @@ details[open] > .dirRow > .chevron {
   color: var(--faint);
 }
 
+/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */
+.dirRowActive .dirName,
+.dirRowActive .folder {
+  color: var(--blue);
+}
+
 .dirRowDone .folder {
   color: var(--faint);
 }
