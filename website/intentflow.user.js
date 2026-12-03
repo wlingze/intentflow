@@ -1,7 +1,11 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.36
+// @version      0.4.37
+// @author       wlingze
+// @homepageURL  https://wlingze.github.io/intentflow/
+// @supportURL   https://github.com/wlingze/intentflow/issues
+// @license      Apache-2.0
 // @updateURL    https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js
 // @downloadURL  https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js
 // @description  在 GitHub PR 的 tab 栏追加 intentflow：页面会话读取 diff 与评论，页面写接口提交 review。
@@ -3294,15 +3298,15 @@
       return value2;
     }
     var AbortControllerLocal = "undefined" !== typeof AbortController ? AbortController : function() {
-      var listeners = [], signal = this.signal = {
+      var listeners2 = [], signal = this.signal = {
         aborted: false,
         addEventListener: function(type, listener) {
-          listeners.push(listener);
+          listeners2.push(listener);
         }
       };
       this.abort = function() {
         signal.aborted = true;
-        listeners.forEach(function(listener) {
+        listeners2.forEach(function(listener) {
           return listener();
         });
       };
@@ -3364,33 +3368,33 @@
     function pingEngtangledActionScope() {
       if (0 === --currentEntangledPendingCount && (entangledTransitionTypes = null, null !== currentEntangledListeners)) {
         null !== currentEntangledActionThenable && (currentEntangledActionThenable.status = "fulfilled");
-        var listeners = currentEntangledListeners;
+        var listeners2 = currentEntangledListeners;
         currentEntangledListeners = null;
         currentEntangledLane = 0;
         currentEntangledActionThenable = null;
-        for (var i = 0; i < listeners.length; i++) (0, listeners[i])();
+        for (var i = 0; i < listeners2.length; i++) (0, listeners2[i])();
       }
     }
     function chainThenableValue(thenable, result) {
-      var listeners = [], thenableWithOverride = {
+      var listeners2 = [], thenableWithOverride = {
         status: "pending",
         value: null,
         reason: null,
         then: function(resolve) {
-          listeners.push(resolve);
+          listeners2.push(resolve);
         }
       };
       thenable.then(
         function() {
           thenableWithOverride.status = "fulfilled";
           thenableWithOverride.value = result;
-          for (var i = 0; i < listeners.length; i++) (0, listeners[i])(result);
+          for (var i = 0; i < listeners2.length; i++) (0, listeners2[i])(result);
         },
         function(error2) {
           thenableWithOverride.status = "rejected";
           thenableWithOverride.reason = error2;
-          for (error2 = 0; error2 < listeners.length; error2++)
-            (0, listeners[error2])(void 0);
+          for (error2 = 0; error2 < listeners2.length; error2++)
+            (0, listeners2[error2])(void 0);
         }
       );
       return thenableWithOverride;
@@ -4393,7 +4397,7 @@
     function basicStateReducer(state, action2) {
       return "function" === typeof action2 ? action2(state) : action2;
     }
-    function updateReducer(reducer2) {
+    function updateReducer2(reducer2) {
       var hook = updateWorkInProgressHook();
       return updateReducerImpl(hook, currentHook, reducer2);
     }
@@ -4753,7 +4757,7 @@
         currentStateHook,
         actionStateReducer
       )[0];
-      stateHook = updateReducer(basicStateReducer)[0];
+      stateHook = updateReducer2(basicStateReducer)[0];
       if ("object" === typeof currentStateHook && null !== currentStateHook && "function" === typeof currentStateHook.then)
         try {
           var state = useThenable(currentStateHook);
@@ -5345,10 +5349,10 @@
       useInsertionEffect: updateInsertionEffect,
       useLayoutEffect: updateLayoutEffect,
       useMemo: updateMemo,
-      useReducer: updateReducer,
+      useReducer: updateReducer2,
       useRef: updateRef,
       useState: function() {
-        return updateReducer(basicStateReducer);
+        return updateReducer2(basicStateReducer);
       },
       useDebugValue: mountDebugValue,
       useDeferredValue: function(value2, initialValue) {
@@ -5361,7 +5365,7 @@
         );
       },
       useTransition: function() {
-        var booleanOrThenable = updateReducer(basicStateReducer)[0], start = updateWorkInProgressHook().memoizedState;
+        var booleanOrThenable = updateReducer2(basicStateReducer)[0], start = updateWorkInProgressHook().memoizedState;
         return [
           "boolean" === typeof booleanOrThenable ? booleanOrThenable : useThenable(booleanOrThenable),
           start
@@ -11139,15 +11143,15 @@
       };
     }
     function accumulateTwoPhaseListeners(targetFiber, reactName) {
-      for (var captureName = reactName + "Capture", listeners = []; null !== targetFiber; ) {
+      for (var captureName = reactName + "Capture", listeners2 = []; null !== targetFiber; ) {
         var _instance2 = targetFiber, stateNode = _instance2.stateNode;
         _instance2 = _instance2.tag;
-        5 !== _instance2 && 26 !== _instance2 && 27 !== _instance2 || null === stateNode || (_instance2 = getListener(targetFiber, captureName), null != _instance2 && listeners.unshift(
+        5 !== _instance2 && 26 !== _instance2 && 27 !== _instance2 || null === stateNode || (_instance2 = getListener(targetFiber, captureName), null != _instance2 && listeners2.unshift(
           createDispatchListener(targetFiber, _instance2, stateNode)
-        ), _instance2 = getListener(targetFiber, reactName), null != _instance2 && listeners.push(
+        ), _instance2 = getListener(targetFiber, reactName), null != _instance2 && listeners2.push(
           createDispatchListener(targetFiber, _instance2, stateNode)
         ));
-        if (3 === targetFiber.tag) return listeners;
+        if (3 === targetFiber.tag) return listeners2;
         targetFiber = targetFiber.return;
       }
       return [];
@@ -11160,18 +11164,18 @@
       return inst ? inst : null;
     }
     function accumulateEnterLeaveListenersForEvent(dispatchQueue, event, target2, common, inCapturePhase) {
-      for (var registrationName = event._reactName, listeners = []; null !== target2 && target2 !== common; ) {
+      for (var registrationName = event._reactName, listeners2 = []; null !== target2 && target2 !== common; ) {
         var _instance3 = target2, alternate = _instance3.alternate, stateNode = _instance3.stateNode;
         _instance3 = _instance3.tag;
         if (null !== alternate && alternate === common) break;
-        5 !== _instance3 && 26 !== _instance3 && 27 !== _instance3 || null === stateNode || (alternate = stateNode, inCapturePhase ? (stateNode = getListener(target2, registrationName), null != stateNode && listeners.unshift(
+        5 !== _instance3 && 26 !== _instance3 && 27 !== _instance3 || null === stateNode || (alternate = stateNode, inCapturePhase ? (stateNode = getListener(target2, registrationName), null != stateNode && listeners2.unshift(
           createDispatchListener(target2, stateNode, alternate)
-        )) : inCapturePhase || (stateNode = getListener(target2, registrationName), null != stateNode && listeners.push(
+        )) : inCapturePhase || (stateNode = getListener(target2, registrationName), null != stateNode && listeners2.push(
           createDispatchListener(target2, stateNode, alternate)
         )));
         target2 = target2.return;
       }
-      0 !== listeners.length && dispatchQueue.push({ event, listeners });
+      0 !== listeners2.length && dispatchQueue.push({ event, listeners: listeners2 });
     }
     var NORMALIZE_NEWLINES_REGEX = /\r\n?/g, NORMALIZE_NULL_AND_REPLACEMENT_REGEX = /\u0000|\uFFFD/g;
     function normalizeMarkupForTextOrAttribute(markup) {
@@ -12303,8 +12307,8 @@
       if (null != optionsOrUseCapture && "boolean" !== typeof optionsOrUseCapture && (signal = optionsOrUseCapture.signal || null, null !== signal && signal.aborted))
         return;
       null === this._eventListeners && (this._eventListeners = []);
-      var listeners = this._eventListeners;
-      if (-1 === indexOfEventListener(listeners, type, listener, optionsOrUseCapture)) {
+      var listeners2 = this._eventListeners;
+      if (-1 === indexOfEventListener(listeners2, type, listener, optionsOrUseCapture)) {
         var fragmentInstance = this, attachedListener = listener;
         null != optionsOrUseCapture && "boolean" !== typeof optionsOrUseCapture && true === optionsOrUseCapture.once && (attachedListener = function(event) {
           fragmentInstance.removeEventListener(
@@ -12321,7 +12325,7 @@
           optionsOrUseCapture
         ), signal.addEventListener("abort", cleanup, { once: true }), cleanup = signal.removeEventListener.bind(signal, "abort", cleanup));
         signal = getAttachOptions(optionsOrUseCapture);
-        listeners.push({
+        listeners2.push({
           type,
           listener,
           optionsOrUseCapture,
@@ -12337,7 +12341,7 @@
           signal
         );
       }
-      this._eventListeners = listeners;
+      this._eventListeners = listeners2;
     };
     function addEventListenerToChild(child, type, listener, optionsOrUseCapture) {
       getInstanceFromHostFiber(child).addEventListener(
@@ -12348,14 +12352,14 @@
       return false;
     }
     FragmentInstance.prototype.removeEventListener = function(type, listener, optionsOrUseCapture) {
-      var listeners = this._eventListeners;
-      if (null !== listeners && (listener = indexOfEventListener(
-        listeners,
+      var listeners2 = this._eventListeners;
+      if (null !== listeners2 && (listener = indexOfEventListener(
+        listeners2,
         type,
         listener,
         optionsOrUseCapture
       ), -1 !== listener)) {
-        var _listeners$index = listeners[listener];
+        var _listeners$index = listeners2[listener];
         optionsOrUseCapture = _listeners$index.attachedListener;
         var cleanup = _listeners$index.cleanup;
         _listeners$index = getAttachOptions(_listeners$index.optionsOrUseCapture);
@@ -12367,7 +12371,7 @@
           optionsOrUseCapture,
           _listeners$index
         );
-        listeners.splice(listener, 1);
+        listeners2.splice(listener, 1);
         null !== cleanup && cleanup();
       }
     };
@@ -14693,12 +14697,12 @@
     if (!dispatch) throw new Error("useAppDispatch 必须在 AppProvider 内使用");
     return dispatch;
   }
-  const root$4 = "_root_q13bw_1";
+  const root$5 = "_root_q13bw_1";
   const select = "_select_q13bw_8";
   const busy = "_busy_q13bw_30";
   const dirty = "_dirty_q13bw_36";
-  const styles$h = {
-    root: root$4,
+  const styles$i = {
+    root: root$5,
     select,
     busy,
     dirty
@@ -14732,11 +14736,11 @@
         dispatch({ type: "toast/show", message: `切换失败：${message}`, kind: "error" });
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$i.root, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "select",
         {
-          className: styles$h.select,
+          className: styles$i.select,
           "aria-label": "比较范围",
           value: current2,
           disabled: !!revisionLoading,
@@ -14744,8 +14748,8 @@
           children: revisions.revisions.map((revision) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: revision.id, children: labelOf(revision) }, revision.id))
         }
       ),
-      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.busy, children: "读取中…" }),
-      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.dirty, title: "工作区有未提交改动", children: "●" })
+      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.busy, children: "读取中…" }),
+      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.dirty, title: "工作区有未提交改动", children: "●" })
     ] });
   }
   const MAX_EDIT_DISTANCE = 2e3;
@@ -15032,16 +15036,16 @@
     }
     return 0;
   }
-  const cache$2 = /* @__PURE__ */ new WeakMap();
+  const cache$3 = /* @__PURE__ */ new WeakMap();
   function compute(file) {
     const rows = diffLines(file.before ?? "", file.after ?? "");
     return { rows, stats: diffStats(rows), hunks: buildHunks(rows, { maxLines: Number.MAX_SAFE_INTEGER }) };
   }
   function fileDiff(file) {
-    let value2 = cache$2.get(file);
+    let value2 = cache$3.get(file);
     if (!value2) {
       value2 = compute(file);
-      cache$2.set(file, value2);
+      cache$3.set(file, value2);
     }
     return value2;
   }
@@ -15103,7 +15107,21 @@
         return left2.name.localeCompare(right2.name);
       });
     };
-    return sortNodes(root2.children);
+    return compactTree(sortNodes(root2.children));
+  }
+  function compactTree(nodes) {
+    for (const node of nodes) {
+      if (node.type !== "dir") continue;
+      node.children = compactTree(node.children);
+      let child = node.children[0];
+      while (node.children.length === 1 && child.type === "dir") {
+        node.name = `${node.name}/${child.name}`;
+        node.path = child.path;
+        node.children = child.children;
+        child = node.children[0];
+      }
+    }
+    return nodes;
   }
   function dirAncestors(path2) {
     const parts = path2.split("/");
@@ -15113,6 +15131,14 @@
   }
   function autoExpanded(nodes) {
     const open2 = /* @__PURE__ */ new Set();
+    const compacted = (list2) => {
+      for (const node of list2) {
+        if (node.type !== "dir") continue;
+        if (node.name.includes("/")) open2.add(node.path);
+        compacted(node.children);
+      }
+    };
+    compacted(nodes);
     let level = nodes;
     while (level.length === 1 && level[0].type === "dir") {
       const dir2 = level[0];
@@ -15199,6 +15225,31 @@
   function appActiveElement() {
     const host = document.getElementById(HOST_ID);
     return host?.shadowRoot?.activeElement ?? document.activeElement;
+  }
+  const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+  function containTypingKeys(container) {
+    const onKeyDown = (event) => {
+      const target2 = event.target;
+      if (target2?.closest?.(TYPING)) event.stopPropagation();
+    };
+    container.addEventListener("keydown", onKeyDown);
+    return () => container.removeEventListener("keydown", onKeyDown);
+  }
+  let open$1 = false;
+  const listeners = /* @__PURE__ */ new Set();
+  function setGitHubReviewOpen(value2) {
+    if (open$1 === value2) return;
+    open$1 = value2;
+    for (const listener of listeners) listener();
+  }
+  function githubReviewOpen() {
+    return open$1;
+  }
+  function subscribeGitHubReview(listener) {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
   }
   async function copyText(text2) {
     try {
@@ -15339,6 +15390,9 @@
   function IconChevronDown(props) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { ...base$1(props), children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "m6 9 6 6 6-6" }) });
   }
+  function IconChevronUp(props) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { ...base$1(props), children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "m6 15 6-6 6 6" }) });
+  }
   function IconChevronRight(props) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { ...base$1(props), children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "m9 6 6 6-6 6" }) });
   }
@@ -15401,9 +15455,9 @@
       /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M12 2v3M12 19v3M2 12h3M19 12h3" })
     ] });
   }
-  const root$3 = "_root_1595p_1";
+  const root$4 = "_root_1595p_1";
   const trigger = "_trigger_1595p_2";
-  const menu$1 = "_menu_1595p_3";
+  const menu$2 = "_menu_1595p_3";
   const submitBlock = "_submitBlock_1595p_15";
   const submitHead = "_submitHead_1595p_16";
   const verdict = "_verdict_1595p_19";
@@ -15413,9 +15467,9 @@
   const cancel = "_cancel_1595p_47";
   const submit$1 = "_submit_1595p_15";
   const sectionLabel = "_sectionLabel_1595p_58";
-  const row$2 = "_row_1595p_59";
+  const row$3 = "_row_1595p_59";
   const label = "_label_1595p_61";
-  const action = "_action_1595p_64";
+  const action$1 = "_action_1595p_64";
   const publishRow = "_publishRow_1595p_66";
   const publishControls = "_publishControls_1595p_67";
   const decision = "_decision_1595p_68";
@@ -15425,10 +15479,10 @@
   const goodbyeMark = "_goodbyeMark_1595p_92";
   const footer$1 = "_footer_1595p_95";
   const danger = "_danger_1595p_96";
-  const styles$g = {
-    root: root$3,
+  const styles$h = {
+    root: root$4,
     trigger,
-    menu: menu$1,
+    menu: menu$2,
     submitBlock,
     submitHead,
     verdict,
@@ -15438,9 +15492,9 @@
     cancel,
     submit: submit$1,
     sectionLabel,
-    row: row$2,
+    row: row$3,
     label,
-    action,
+    action: action$1,
     publishRow,
     publishControls,
     decision,
@@ -15474,6 +15528,7 @@
     const [summary2, setSummary] = reactExports.useState("");
     const [phase, setPhase] = reactExports.useState("idle");
     const [error2, setError] = reactExports.useState("");
+    const githubReview = reactExports.useSyncExternalStore(subscribeGitHubReview, githubReviewOpen, githubReviewOpen);
     const submissionEnabled = Boolean(state.payload?.submission?.enabled);
     const busy2 = phase === "sending";
     const settled = phase === "done" || phase === "cancelled";
@@ -15485,6 +15540,9 @@
       const ok = await copyText(markdown2());
       toast2(ok ? "Review Markdown 已复制" : "复制失败", ok ? "success" : "error");
     };
+    reactExports.useEffect(() => {
+      if (githubReview) setOpen(false);
+    }, [githubReview]);
     reactExports.useEffect(() => {
       if (!open2) return;
       const onPointerDown = (event2) => {
@@ -15526,8 +15584,8 @@
     if (!state.payload) return null;
     if (settled) {
       const submitted = phase === "done";
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.goodbye, role: "status", "aria-live": "polite", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.goodbyeMark, children: "if" }),
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.goodbye, role: "status", "aria-live": "polite", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.goodbyeMark, children: "if" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: submitted ? "审阅已提交" : "审阅已取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: submitted ? "agent 已收到结果，可以关闭此页面。" : "agent 已收到取消结果，可以关闭此页面。" })
       ] });
@@ -15603,13 +15661,19 @@
         toast2(`关闭失败：${error22 instanceof Error ? error22.message : String(error22)}`, "error");
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: rootRef, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, ref: rootRef, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
           type: "button",
-          className: `btn btnPrimary ${styles$g.trigger}`,
-          onClick: () => setOpen((value2) => !value2),
+          className: `btn btnPrimary ${styles$h.trigger}`,
+          onClick: () => {
+            if (githubReview) {
+              toast2("GitHub 的评审面板已打开，请在那里完成提交", "info");
+              return;
+            }
+            setOpen((value2) => !value2);
+          },
           "aria-haspopup": "dialog",
           "aria-expanded": open2,
           disabled: !!state.revisionLoading,
@@ -15620,17 +15684,17 @@
           ]
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.menu, role: "dialog", "aria-label": "提交评审", children: [
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.menu, role: "dialog", "aria-label": "提交评审", children: [
         submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitBlock, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitHead, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitBlock, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitHead, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "提交并关闭" }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
                 unresolved,
                 " 条意见"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.verdict, role: "group", "aria-label": "审阅结论", children: VERDICTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.verdict, role: "group", "aria-label": "审阅结论", children: VERDICTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
@@ -15645,7 +15709,7 @@
             /* @__PURE__ */ jsxRuntimeExports.jsx(
               "textarea",
               {
-                className: styles$g.summary,
+                className: styles$h.summary,
                 "aria-label": "审阅总结",
                 placeholder: "总结（可选）",
                 rows: 2,
@@ -15655,37 +15719,37 @@
                 onChange: (event2) => setSummary(event2.target.value)
               }
             ),
-            error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.error, role: "alert", children: error2 }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitActions, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.cancel, disabled: busy2, onClick: () => void cancel2(), children: "取消审阅" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `btn btnPrimary ${styles$g.submit}`, disabled: busy2, onClick: () => void send(), children: busy2 ? "提交中…" : "提交并关闭" })
+            error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.error, role: "alert", children: error2 }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.submitActions, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.cancel, disabled: busy2, onClick: () => void cancel2(), children: "取消审阅" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `btn btnPrimary ${styles$h.submit}`, disabled: busy2, onClick: () => void send(), children: busy2 ? "提交中…" : "提交并关闭" })
             ] })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.sectionLabel, children: "导出副本" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.sectionLabel, children: "导出副本" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Markdown" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "人类可读的评审" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 Markdown", onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 Markdown 文件", onClick: () => save(markdown2(), "md", "Markdown", "text/markdown;charset=utf-8"), children: "保存文件" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "复制 Markdown", onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "保存 Markdown 文件", onClick: () => save(markdown2(), "md", "Markdown", "text/markdown;charset=utf-8"), children: "保存文件" })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "JSON" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "完整评审数据" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 JSON", onClick: () => void copy(json2(), "JSON"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 JSON 文件", onClick: () => save(json2(), "json", "JSON", "application/json;charset=utf-8"), children: "保存文件" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "复制 JSON", onClick: () => void copy(json2(), "JSON"), children: "复制" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$h.action, "aria-label": "保存 JSON 文件", onClick: () => save(json2(), "json", "JSON", "application/json;charset=utf-8"), children: "保存文件" })
         ] }),
-        state.publishLabel && source2.publishReview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.publishRow}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
+        state.publishLabel && source2.publishReview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$h.row} ${styles$h.publishRow}`, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: state.publishLabel }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "用当前登录会话提交到 PR" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.publishControls, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.decision, role: "group", "aria-label": "提交方式", children: PUBLISH_EVENTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.publishControls, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.decision, role: "group", "aria-label": "提交方式", children: PUBLISH_EVENTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
               "button",
               {
                 type: "button",
@@ -15701,25 +15765,25 @@
               "button",
               {
                 type: "button",
-                className: `btn btnSmall btnPrimary ${styles$g.publish}`,
+                className: `btn btnSmall btnPrimary ${styles$h.publish}`,
                 "aria-label": "发布到 GitHub",
                 "aria-busy": publishing,
                 onClick: () => void publish2(),
                 disabled: publishing,
                 children: publishing ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.spinner, "aria-hidden": "true" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.spinner, "aria-hidden": "true" }),
                   "发布中"
                 ] }) : "发布"
               }
             )
           ] })
         ] }),
-        state.payload.capabilities?.shutdown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.footer}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
+        state.payload.capabilities?.shutdown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$h.row} ${styles$h.footer}`, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.label, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "服务" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "关闭本地工作台" })
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `${styles$g.action} ${styles$g.danger}`, "aria-label": "关闭服务", onClick: () => void shutdown(), disabled: closing, children: closing ? "关闭中…" : "关闭服务" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `${styles$h.action} ${styles$h.danger}`, "aria-label": "关闭服务", onClick: () => void shutdown(), disabled: closing, children: closing ? "关闭中…" : "关闭服务" })
         ] })
       ] })
     ] });
@@ -15765,13 +15829,13 @@
     media.addEventListener?.("change", onChange);
     return () => media.removeEventListener?.("change", onChange);
   }
-  const root$2 = "_root_10eys_1";
-  const menu = "_menu_10eys_2";
-  const row$1 = "_row_10eys_14";
-  const styles$f = {
-    root: root$2,
-    menu,
-    row: row$1
+  const root$3 = "_root_10eys_1";
+  const menu$1 = "_menu_10eys_2";
+  const row$2 = "_row_10eys_14";
+  const styles$g = {
+    root: root$3,
+    menu: menu$1,
+    row: row$2
   };
   const MODES$2 = ["system", "light", "dark"];
   const ICONS = { system: IconMonitor, light: IconSun, dark: IconMoon };
@@ -15807,7 +15871,7 @@
       setOpen(false);
     };
     const Current = ICONS[mode];
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, ref: root2, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: root2, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "button",
         {
@@ -15821,15 +15885,151 @@
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Current, { width: 16, height: 16 })
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$f.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
         const Icon = ICONS[item2];
         const active2 = item2 === mode;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$f.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$g.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { width: 15, height: 15 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: themeLabel(item2) }),
           active2 && /* @__PURE__ */ jsxRuntimeExports.jsx(IconCheck, { width: 13, height: 13 })
         ] }, item2);
       }) })
+    ] });
+  }
+  function compareVersions(left2, right2) {
+    const a = segments(left2);
+    const b = segments(right2);
+    const length = Math.max(a.length, b.length);
+    for (let index = 0; index < length; index++) {
+      const difference = (a[index] ?? 0) - (b[index] ?? 0);
+      if (difference !== 0) return difference > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+  function isNewer(latest2, current2) {
+    return compareVersions(latest2, current2) > 0;
+  }
+  function segments(value2) {
+    const clean2 = String(value2 ?? "").trim().replace(/^v/i, "");
+    const main2 = clean2.split(/[-+]/, 1)[0] ?? "";
+    if (!main2) return [];
+    return main2.split(".").map((part) => Number.parseInt(part, 10)).filter((part) => Number.isFinite(part));
+  }
+  function initialUpdate(current2) {
+    return { status: "idle", current: current2, manual: false };
+  }
+  function updateReducer(state, event) {
+    switch (event.type) {
+      case "check":
+        return { ...state, status: "checking", manual: event.manual || state.manual };
+      case "success": {
+        const latest2 = event.latest?.trim() ?? "";
+        if (!latest2) {
+          return state.manual ? { ...state, status: "failed" } : { ...state, status: "idle" };
+        }
+        return {
+          ...state,
+          status: isNewer(latest2, state.current) ? "available" : "current",
+          latest: latest2,
+          url: event.url
+        };
+      }
+      case "failure":
+        return state.manual ? { ...state, status: "failed" } : { ...state, status: "idle" };
+      default:
+        return state;
+    }
+  }
+  const root$2 = "_root_1aun7_1";
+  const chip = "_chip_1aun7_3";
+  const dot$1 = "_dot_1aun7_20";
+  const menu = "_menu_1aun7_23";
+  const row$1 = "_row_1aun7_40";
+  const hint$1 = "_hint_1aun7_43";
+  const action = "_action_1aun7_46";
+  const check$1 = "_check_1aun7_61";
+  const styles$f = {
+    root: root$2,
+    chip,
+    dot: dot$1,
+    menu,
+    row: row$1,
+    hint: hint$1,
+    action,
+    check: check$1
+  };
+  function UserscriptUpdate() {
+    const source2 = useWorkbenchSource();
+    const current2 = source2.version ?? "";
+    const check2 = source2.checkUpdate;
+    const [state, setState] = reactExports.useState(() => initialUpdate(current2));
+    const [open2, setOpen] = reactExports.useState(false);
+    const root2 = reactExports.useRef(null);
+    const run = reactExports.useCallback(async (manual) => {
+      if (!check2) return;
+      setState((previous) => updateReducer(previous, { type: "check", manual }));
+      try {
+        const info = await check2();
+        setState((previous) => updateReducer(previous, { type: "success", latest: info?.latest ?? null, url: info?.url }));
+      } catch {
+        setState((previous) => updateReducer(previous, { type: "failure" }));
+      }
+    }, [check2]);
+    reactExports.useEffect(() => {
+      void run(false);
+    }, [run]);
+    reactExports.useEffect(() => {
+      if (!open2) return;
+      const onPointerDown = (event) => {
+        if (!root2.current || !event.composedPath().includes(root2.current)) setOpen(false);
+      };
+      const onKeyDown = (event) => {
+        if (event.key === "Escape") setOpen(false);
+      };
+      window.addEventListener("pointerdown", onPointerDown);
+      window.addEventListener("keydown", onKeyDown);
+      return () => {
+        window.removeEventListener("pointerdown", onPointerDown);
+        window.removeEventListener("keydown", onKeyDown);
+      };
+    }, [open2]);
+    if (!current2) return null;
+    const available = state.status === "available";
+    const busy2 = state.status === "checking";
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, ref: root2, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          className: styles$f.chip,
+          "data-update": available || void 0,
+          "aria-haspopup": "menu",
+          "aria-expanded": open2,
+          "aria-label": `油猴脚本版本 ${current2}${available ? `，有新版本 ${state.latest}` : ""}`,
+          title: available ? `发现新版本 ${state.latest}` : `油猴脚本 v${current2}`,
+          onClick: () => setOpen((value2) => !value2),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.dot, "data-new": available || void 0, "aria-hidden": true }),
+            "v",
+            current2
+          ]
+        }
+      ),
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.menu, role: "menu", "aria-label": "脚本更新", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "当前版本" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: current2 })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.row, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "最新版本" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: state.latest ?? (busy2 ? "检查中…" : "未确认") })
+        ] }),
+        state.status === "available" && state.url && /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$f.action, href: state.url, target: "_blank", rel: "noreferrer", role: "menuitem", children: "立即更新" }),
+        state.status === "current" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, children: "已是最新版本。" }),
+        state.status === "failed" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, "data-error": true, children: "检查失败，请稍后再试。" }),
+        state.status === "idle" && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.hint, children: "离线时不会打扰你。" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.check, onClick: () => void run(true), disabled: busy2, role: "menuitem", children: "重新检查" })
+      ] })
     ] });
   }
   function baseSummary(review) {
@@ -15841,22 +16041,22 @@
     }
     return parts.join(" · ");
   }
-  const top = "_top_10hss_1";
-  const mark$2 = "_mark_10hss_2";
-  const identity = "_identity_10hss_3";
-  const repo = "_repo_10hss_4";
-  const branchRow = "_branchRow_10hss_5";
-  const branch$1 = "_branch_10hss_5";
-  const local = "_local_10hss_7";
-  const base = "_base_10hss_8";
-  const stats = "_stats_10hss_10";
-  const plus$2 = "_plus_10hss_11";
-  const minus$2 = "_minus_10hss_11";
-  const actions$1 = "_actions_10hss_12";
-  const searchWrap = "_searchWrap_10hss_14";
-  const wideOnly = "_wideOnly_10hss_17";
-  const narrowOnly = "_narrowOnly_10hss_17";
-  const themeWrap = "_themeWrap_10hss_18";
+  const top = "_top_w38o1_1";
+  const mark$2 = "_mark_w38o1_2";
+  const identity = "_identity_w38o1_3";
+  const repo = "_repo_w38o1_4";
+  const branchRow = "_branchRow_w38o1_5";
+  const branch$1 = "_branch_w38o1_5";
+  const local = "_local_w38o1_7";
+  const base = "_base_w38o1_8";
+  const stats = "_stats_w38o1_10";
+  const plus$2 = "_plus_w38o1_11";
+  const minus$2 = "_minus_w38o1_11";
+  const actions$1 = "_actions_w38o1_12";
+  const searchWrap = "_searchWrap_w38o1_14";
+  const wideOnly = "_wideOnly_w38o1_17";
+  const narrowOnly = "_narrowOnly_w38o1_17";
+  const themeWrap = "_themeWrap_w38o1_18";
   const styles$e = {
     top,
     mark: mark$2,
@@ -15915,6 +16115,7 @@
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.actions, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx(UserscriptUpdate, {}),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.searchWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "搜索全部 diff", title: "搜索全部 diff (Ctrl+F)", onClick: onSearch, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 16, height: 16 }) }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.wideOnly, role: "group", "aria-label": "面板开关", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "文件导航", "aria-pressed": panels.files, title: "文件导航", onClick: () => dispatch({ type: "panel/toggle", panel: "files" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconFiles, { width: 16, height: 16 }) }),
@@ -16141,7 +16342,7 @@
     });
   }
   const TYPES$2 = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-  const MAX_BYTES = 1.5 * 1024 * 1024;
+  const MAX_BYTES$1 = 1.5 * 1024 * 1024;
   function readAsDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -16165,7 +16366,7 @@
       try {
         let token = "";
         for (const file of files) {
-          if (file.size > MAX_BYTES) throw new Error("单张图片不能超过 1.5MB（图片存在浏览器里）");
+          if (file.size > MAX_BYTES$1) throw new Error("单张图片不能超过 1.5MB（图片存在浏览器里）");
           token += `![图片](${await readAsDataUrl(file)})`;
         }
         onChange(`${value2.slice(0, start)}${token}${value2.slice(end)}`);
@@ -22099,7 +22300,7 @@
       m.contains = m.contains.concat(CONTAINABLE);
     });
     CONTAINABLE = CONTAINABLE.concat(BOLD, ITALIC);
-    const HEADER = {
+    const HEADER2 = {
       className: "section",
       variants: [
         {
@@ -22139,7 +22340,7 @@
         "mkd"
       ],
       contains: [
-        HEADER,
+        HEADER2,
         INLINE_HTML,
         LIST,
         // must come before BOLD/ITALIC so that a `***` or `___` thematic break
@@ -28409,17 +28610,17 @@
     return offset === code2.length ? spans : null;
   }
   const CACHE_LIMIT = 4e3;
-  const cache$1 = /* @__PURE__ */ new Map();
+  const cache$2 = /* @__PURE__ */ new Map();
   for (const [id, grammar] of Object.entries(GRAMMARS)) HighlightJS.registerLanguage(id, grammar);
   function spansFor(code2, language) {
     const id = normalizeLanguage(language);
     const grammar = GRAMMARS[id];
     if (!grammar || !code2) return [];
     const key = `${id}\0${code2}`;
-    const hit2 = cache$1.get(key);
+    const hit2 = cache$2.get(key);
     if (hit2) {
-      cache$1.delete(key);
-      cache$1.set(key, hit2);
+      cache$2.delete(key);
+      cache$2.set(key, hit2);
       return hit2;
     }
     let spans = [];
@@ -28429,10 +28630,10 @@
     } catch {
       spans = [];
     }
-    cache$1.set(key, spans);
-    if (cache$1.size > CACHE_LIMIT) {
-      const oldest = cache$1.keys().next().value;
-      if (oldest !== void 0) cache$1.delete(oldest);
+    cache$2.set(key, spans);
+    if (cache$2.size > CACHE_LIMIT) {
+      const oldest = cache$2.keys().next().value;
+      if (oldest !== void 0) cache$2.delete(oldest);
     }
     return spans;
   }
@@ -28580,60 +28781,61 @@
     }
     return column;
   }
-  const card = "_card_i4kdc_1";
-  const isViewed = "_isViewed_i4kdc_2";
-  const head$5 = "_head_i4kdc_3";
-  const toggle = "_toggle_i4kdc_5";
-  const path = "_path_i4kdc_6";
-  const dir$1 = "_dir_i4kdc_7";
-  const oldPath = "_oldPath_i4kdc_8";
-  const arrow = "_arrow_i4kdc_9";
-  const fileIcon$1 = "_fileIcon_i4kdc_10";
-  const viewed = "_viewed_i4kdc_12";
-  const locate = "_locate_i4kdc_15";
-  const badge = "_badge_i4kdc_18";
-  const badge_added = "_badge_added_i4kdc_19";
-  const badge_removed = "_badge_removed_i4kdc_20";
-  const badge_modified = "_badge_modified_i4kdc_21";
-  const badge_renamed = "_badge_renamed_i4kdc_22";
-  const openAll = "_openAll_i4kdc_23";
-  const stat = "_stat_i4kdc_25";
-  const plus$1 = "_plus_i4kdc_26";
-  const minus$1 = "_minus_i4kdc_26";
-  const body$4 = "_body_i4kdc_27";
-  const row = "_row_i4kdc_28";
-  const splitMode = "_splitMode_i4kdc_29";
-  const gutter = "_gutter_i4kdc_30";
-  const lineNo = "_lineNo_i4kdc_31";
-  const commentAdd = "_commentAdd_i4kdc_32";
-  const cell = "_cell_i4kdc_34";
-  const code$1 = "_code_i4kdc_36";
-  const source = "_source_i4kdc_37";
-  const picked = "_picked_i4kdc_38";
-  const sign = "_sign_i4kdc_42";
-  const add = "_add_i4kdc_43";
-  const del = "_del_i4kdc_44";
-  const blank = "_blank_i4kdc_45";
-  const target = "_target_i4kdc_47";
-  const wrap = "_wrap_i4kdc_48";
-  const gap = "_gap_i4kdc_51";
-  const expanders = "_expanders_i4kdc_52";
-  const expandUp = "_expandUp_i4kdc_54";
-  const gapLabel = "_gapLabel_i4kdc_57";
-  const hunkHead = "_hunkHead_i4kdc_60";
-  const clean = "_clean_i4kdc_61";
-  const hunkDone = "_hunkDone_i4kdc_63";
-  const pasteError = "_pasteError_i4kdc_64";
-  const inlineThread = "_inlineThread_i4kdc_65";
-  const inlineComment = "_inlineComment_i4kdc_66";
-  const scrollbars = "_scrollbars_i4kdc_70";
-  const railWrap = "_railWrap_i4kdc_72";
-  const scrollbar = "_scrollbar_i4kdc_70";
-  const scrollThumb = "_scrollThumb_i4kdc_76";
-  const beforeTrack = "_beforeTrack_i4kdc_79";
-  const afterTrack = "_afterTrack_i4kdc_80";
-  const pending$1 = "_pending_i4kdc_85";
-  const pendingPulse = "_pendingPulse_i4kdc_1";
+  const card = "_card_166xx_1";
+  const isViewed = "_isViewed_166xx_2";
+  const head$5 = "_head_166xx_3";
+  const toggle = "_toggle_166xx_5";
+  const path = "_path_166xx_6";
+  const dir$1 = "_dir_166xx_7";
+  const oldPath = "_oldPath_166xx_8";
+  const arrow = "_arrow_166xx_9";
+  const fileIcon$1 = "_fileIcon_166xx_10";
+  const viewed = "_viewed_166xx_12";
+  const locate = "_locate_166xx_15";
+  const badge = "_badge_166xx_18";
+  const badge_added = "_badge_added_166xx_19";
+  const badge_removed = "_badge_removed_166xx_20";
+  const badge_modified = "_badge_modified_166xx_21";
+  const badge_renamed = "_badge_renamed_166xx_22";
+  const openAll = "_openAll_166xx_23";
+  const stat = "_stat_166xx_25";
+  const plus$1 = "_plus_166xx_26";
+  const minus$1 = "_minus_166xx_26";
+  const body$4 = "_body_166xx_27";
+  const row = "_row_166xx_28";
+  const splitMode = "_splitMode_166xx_29";
+  const gutter = "_gutter_166xx_30";
+  const lineNo = "_lineNo_166xx_31";
+  const commentAdd = "_commentAdd_166xx_32";
+  const cell = "_cell_166xx_34";
+  const code$1 = "_code_166xx_36";
+  const source = "_source_166xx_37";
+  const picked = "_picked_166xx_38";
+  const sign = "_sign_166xx_42";
+  const add = "_add_166xx_43";
+  const del = "_del_166xx_44";
+  const blank = "_blank_166xx_45";
+  const target = "_target_166xx_47";
+  const wrap = "_wrap_166xx_48";
+  const gap = "_gap_166xx_52";
+  const gapNav = "_gapNav_166xx_53";
+  const gapLabel = "_gapLabel_166xx_57";
+  const gapHint = "_gapHint_166xx_59";
+  const hunkHead = "_hunkHead_166xx_60";
+  const hunkCurrent = "_hunkCurrent_166xx_61";
+  const clean = "_clean_166xx_62";
+  const hunkDone = "_hunkDone_166xx_64";
+  const pasteError = "_pasteError_166xx_65";
+  const inlineThread = "_inlineThread_166xx_66";
+  const inlineComment = "_inlineComment_166xx_67";
+  const scrollbars = "_scrollbars_166xx_71";
+  const railWrap = "_railWrap_166xx_73";
+  const scrollbar = "_scrollbar_166xx_71";
+  const scrollThumb = "_scrollThumb_166xx_77";
+  const beforeTrack = "_beforeTrack_166xx_80";
+  const afterTrack = "_afterTrack_166xx_81";
+  const pending$1 = "_pending_166xx_86";
+  const pendingPulse = "_pendingPulse_166xx_1";
   const styles$d = {
     card,
     isViewed,
@@ -28672,10 +28874,11 @@
     target,
     wrap,
     gap,
-    expanders,
-    expandUp,
+    gapNav,
     gapLabel,
+    gapHint,
     hunkHead,
+    hunkCurrent,
     clean,
     hunkDone,
     pasteError,
@@ -32552,6 +32755,9 @@
     visible = false,
     defaultOpen = true,
     revealToken,
+    navTarget,
+    onNav,
+    onCollapse,
     word
   }) {
     const dispatch = useAppDispatch();
@@ -32573,10 +32779,15 @@
       if (targetLine === void 0) setExpanded(EMPTY);
     }, [revealToken, targetLine]);
     reactExports.useEffect(() => {
-      if (viewed2 && !wasViewed.current) setOpen(false);
+      if (viewed2 && !wasViewed.current) {
+        const scroller = root2.current?.closest("[data-review-scroll]");
+        const offset = root2.current && scroller ? root2.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top : 0;
+        onCollapse?.(file.path, offset);
+        setOpen(false);
+      }
       if (!viewed2 && wasViewed.current) setOpen(true);
       wasViewed.current = viewed2;
-    }, [viewed2]);
+    }, [viewed2, file.path, onCollapse]);
     const root2 = reactExports.useRef(null);
     reactExports.useEffect(() => () => selectionCleanup.current(), []);
     pickedRef.current = picked2;
@@ -32621,7 +32832,7 @@
           }
         }
         const digest22 = hashText(slice.map((row2) => row2.type === "add" ? `+${row2.b.text}` : row2.type === "del" ? `-${row2.a.text}` : ` ${row2.a.text}\0${row2.b.text}`).join("\n"));
-        out.push({ type: "header", text: `@@ −${beforeStart},${before} +${afterStart},${after} @@`, key: section.key, hash: digest22 });
+        out.push({ type: "header", text: `@@ −${beforeStart},${before} +${afterStart},${after} @@`, key: section.key, hash: digest22, start: section.start, end: section.end });
         if (layout === "split") for (const pair of splitPairs(slice)) out.push({ type: "line", pair });
         else for (const row2 of slice) out.push({ type: "line", row: row2 });
       }
@@ -32934,29 +33145,30 @@
           const index = view.start + offset;
           if (item2.type === "gap") {
             const open22 = item2.section.leading ? "bottom" : "top";
-            const title2 = item2.section.leading ? "向下露出 5 行" : "向上露出 5 行";
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$d.gap, title: title2, onClick: (event) => {
+            const hidden = item2.section.end - item2.section.start;
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$d.gap, onClick: (event) => {
               if (!event.target.closest("button")) expand(item2.section, open22);
             }, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.expanders, children: [
-                !item2.section.leading && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.expandUp, "aria-label": "向上展开 5 行", title: "向上露出 5 行", onClick: () => expand(item2.section, "top"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) }),
-                !item2.section.trailing && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.expandDown, "aria-label": "向下展开 5 行", title: "向下露出 5 行", onClick: () => expand(item2.section, "bottom"), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.gapNav, role: "group", "aria-label": "改动导航", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.gapNavUp, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", onClick: () => onNav?.(-1, { path: file.path, row: item2.section.start }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 12, height: 12 }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.gapNavDown, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", onClick: () => onNav?.(1, { path: file.path, row: item2.section.end }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$d.gapLabel, title: `${title2}；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$d.gapLabel, title: `展开 5 行（共折叠 ${hidden} 行）；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
                 event.preventDefault();
                 revealWholeGap(item2.section);
               }, children: [
                 "已折叠 ",
-                item2.section.end - item2.section.start,
+                hidden,
                 " 行"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "每次 5 行" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.gapHint, children: "点击展开 5 行" })
             ] }, index);
           }
           if (item2.type === "header") {
             const fullKey = `${file.path}@${item2.key}#${item2.hash}`;
             const done = viewed2 || reviewedSet.has(fullKey);
-            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, className: cx(styles$d.hunkHead, done && styles$d.hunkDone), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
+            const current2 = !!navTarget && navTarget.path === file.path && navTarget.rowStart >= item2.start && navTarget.rowStart < item2.end;
+            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx(styles$d.hunkHead, done && styles$d.hunkDone, current2 && styles$d.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
           }
           const lines2 = itemLines(item2);
           const changed = item2.pair ? item2.pair.changed : item2.row.type !== "equal";
@@ -33092,28 +33304,122 @@
     const end = targetIndex >= window2.end ? Math.min(count2, targetIndex + 2) : window2.end;
     return { ...window2, start, end };
   }
-  const stage = "_stage_faodg_1";
-  const head$3 = "_head_faodg_9";
-  const title$3 = "_title_faodg_23";
-  const count$4 = "_count_faodg_45";
-  const controls = "_controls_faodg_54";
-  const segmented = "_segmented_faodg_61";
-  const tool = "_tool_faodg_86";
-  const scroll$1 = "_scroll_faodg_106";
-  const list = "_list_faodg_116";
-  const empty$4 = "_empty_faodg_126";
-  const tail = "_tail_faodg_143";
-  const truncated = "_truncated_faodg_164";
-  const skeletonCards = "_skeletonCards_faodg_173";
-  const skeletonCard = "_skeletonCard_faodg_173";
-  const skeletonHead = "_skeletonHead_faodg_175";
-  const skeletonLine = "_skeletonLine_faodg_178";
+  const cache$1 = /* @__PURE__ */ new WeakMap();
+  function navModel(files) {
+    const hit2 = cache$1.get(files);
+    if (hit2) return hit2;
+    const targets = [];
+    const spans = /* @__PURE__ */ new Map();
+    for (const file of files) {
+      const { hunks } = fileDiff(file);
+      if (!hunks.length) continue;
+      const first = targets.length;
+      for (const hunk of hunks) {
+        const change = firstChange(hunk.rows);
+        if (!change) continue;
+        targets.push({
+          index: targets.length,
+          path: file.path,
+          hunk: hunk.index,
+          rowStart: hunk.start,
+          rowEnd: hunk.start + hunk.rows.length,
+          line: change.line,
+          side: change.side,
+          adds: hunk.adds,
+          dels: hunk.dels
+        });
+      }
+      if (targets.length > first) spans.set(file.path, [first, targets.length]);
+    }
+    const model = { targets, spans };
+    cache$1.set(files, model);
+    return model;
+  }
+  function firstChange(rows) {
+    for (const row2 of rows) {
+      if (row2.type === "del") return { line: row2.a.n, side: "before" };
+      if (row2.type === "add") return { line: row2.b.n, side: "after" };
+    }
+    return null;
+  }
+  function targetAfter(model, anchor) {
+    const span = model.spans.get(anchor.path);
+    if (!span) return model.targets.length ? 0 : -1;
+    for (let index = span[0]; index < span[1]; index++) {
+      if (model.targets[index].rowStart >= anchor.row) return index;
+    }
+    return span[1] < model.targets.length ? span[1] : -1;
+  }
+  function targetBefore(model, anchor) {
+    const span = model.spans.get(anchor.path);
+    if (!span) return model.targets.length ? model.targets.length - 1 : -1;
+    for (let index = span[1] - 1; index >= span[0]; index--) {
+      if (model.targets[index].rowStart < anchor.row) return index;
+    }
+    return span[0] > 0 ? span[0] - 1 : -1;
+  }
+  function targetInRange(model, path2, start, end) {
+    const span = model.spans.get(path2);
+    if (!span) return -1;
+    for (let index = span[0]; index < span[1]; index++) {
+      const target2 = model.targets[index];
+      if (target2.rowStart >= start && target2.rowStart < end) return index;
+    }
+    return -1;
+  }
+  function viewportTarget(model, heads, limit, direction) {
+    if (!model.targets.length) return -1;
+    if (!heads.length) return direction > 0 ? 0 : model.targets.length - 1;
+    if (direction > 0) {
+      for (const head2 of heads) {
+        if (head2.top <= limit) continue;
+        const index = targetInRange(model, head2.path, head2.row, head2.end);
+        if (index >= 0) return index;
+      }
+      const last = heads[heads.length - 1];
+      return targetInRange(model, last.path, last.row, last.end) + 1;
+    }
+    for (let index = heads.length - 1; index >= 0; index--) {
+      if (heads[index].top >= limit) continue;
+      const target2 = targetInRange(model, heads[index].path, heads[index].row, heads[index].end);
+      if (target2 >= 0) return target2;
+    }
+    return -1;
+  }
+  function collapseAnchor(files, path2) {
+    const index = files.findIndex((file) => file.path === path2);
+    if (index < 0) return { path: null, index: -1, bottom: false };
+    const next = files[index + 1];
+    return next ? { path: next.path, index: index + 1, bottom: false } : { path: null, index: -1, bottom: true };
+  }
+  const stage = "_stage_18zei_1";
+  const head$3 = "_head_18zei_9";
+  const title$3 = "_title_18zei_23";
+  const count$4 = "_count_18zei_45";
+  const controls = "_controls_18zei_54";
+  const nav = "_nav_18zei_62";
+  const navBtn = "_navBtn_18zei_71";
+  const navCount = "_navCount_18zei_93";
+  const segmented = "_segmented_18zei_101";
+  const tool = "_tool_18zei_126";
+  const scroll$1 = "_scroll_18zei_146";
+  const list = "_list_18zei_156";
+  const empty$4 = "_empty_18zei_166";
+  const tail = "_tail_18zei_183";
+  const truncated = "_truncated_18zei_204";
+  const skeletonCards = "_skeletonCards_18zei_213";
+  const skeletonCard = "_skeletonCard_18zei_213";
+  const skeletonHead = "_skeletonHead_18zei_215";
+  const skeletonLine = "_skeletonLine_18zei_218";
   const styles$9 = {
     stage,
     head: head$3,
     title: title$3,
     count: count$4,
     controls,
+    nav,
+    navBtn,
+    navCount,
     segmented,
     tool,
     scroll: scroll$1,
@@ -33133,6 +33439,162 @@
     const dispatch = useAppDispatch();
     const { files, stats: stats2, truncated: truncated2, skipped, digests } = useReviewData();
     const pendingSet = reactExports.useMemo(() => new Set(pending2), [pending2]);
+    const nav2 = reactExports.useMemo(() => navModel(files), [files]);
+    const [navIndex, setNavIndex] = reactExports.useState(-1);
+    const navRef = reactExports.useRef({ index: -1, model: nav2 });
+    navRef.current.model = nav2;
+    reactExports.useEffect(() => {
+      if (navRef.current.index < nav2.targets.length) return;
+      navRef.current.index = -1;
+      setNavIndex(-1);
+    }, [nav2]);
+    const toast2 = reactExports.useCallback((message) => dispatch({ type: "toast/show", message, kind: "info" }), [dispatch]);
+    const jumpTo = reactExports.useCallback((next) => {
+      const list2 = navRef.current.model.targets;
+      if (!list2.length) {
+        toast2("没有可跳转的改动");
+        return;
+      }
+      if (next < 0) {
+        toast2("已经是第一处改动");
+        return;
+      }
+      if (next >= list2.length) {
+        toast2("已经是最后一处改动");
+        return;
+      }
+      const target2 = list2[next];
+      navRef.current.index = next;
+      setNavIndex(next);
+      dispatch({ type: "code/reveal", file: target2.path, line: target2.line, side: target2.side });
+    }, [dispatch, toast2]);
+    const step = reactExports.useCallback((direction, anchor) => {
+      const model = navRef.current.model;
+      if (anchor) {
+        jumpTo(direction > 0 ? targetAfter(model, anchor) : targetBefore(model, anchor));
+        return;
+      }
+      if (navRef.current.index >= 0) {
+        jumpTo(navRef.current.index + direction);
+        return;
+      }
+      const scroller2 = appQuery("[data-review-scroll]");
+      if (!scroller2) {
+        jumpTo(direction > 0 ? 0 : model.targets.length - 1);
+        return;
+      }
+      const limit = scroller2.getBoundingClientRect().top + 8;
+      const heads = [...scroller2.querySelectorAll("[data-hunk-row]")].flatMap((head2) => {
+        const path2 = head2.closest("[data-file]")?.dataset.file;
+        const row2 = Number(head2.dataset.hunkRow);
+        const end2 = Number(head2.dataset.hunkEnd);
+        if (!path2 || !Number.isFinite(row2) || !Number.isFinite(end2)) return [];
+        return [{ path: path2, row: row2, end: end2, top: head2.getBoundingClientRect().top }];
+      });
+      jumpTo(viewportTarget(model, heads, limit, direction));
+    }, [jumpTo]);
+    reactExports.useEffect(() => {
+      const onKey = (event) => {
+        if (event.isComposing || !event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+        const active2 = appActiveElement();
+        if (active2 instanceof HTMLElement && (active2.isContentEditable || active2 instanceof HTMLInputElement || active2 instanceof HTMLTextAreaElement)) return;
+        if (appQuery('[role="dialog"]')) return;
+        event.preventDefault();
+        step(event.key === "ArrowDown" ? 1 : -1);
+      };
+      window.addEventListener("keydown", onKey);
+      return () => window.removeEventListener("keydown", onKey);
+    }, [step]);
+    const navTarget = navIndex >= 0 ? nav2.targets[navIndex] ?? null : null;
+    const pinStop = reactExports.useRef(null);
+    const pinQueued = reactExports.useRef(false);
+    const batching = reactExports.useRef(false);
+    const pinContent = reactExports.useCallback((path2, contentTop, offset) => {
+      const root2 = scroller.current;
+      if (!root2) return;
+      let frame = 0;
+      let tries = 0;
+      let warmup = 2;
+      let cancelled = false;
+      const stop = () => {
+        cancelled = true;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+      };
+      pinStop.current?.();
+      pinStop.current = stop;
+      const release = onUserScroll(root2, stop);
+      const align = () => {
+        frame = 0;
+        if (cancelled) return;
+        if (warmup > 0) {
+          warmup -= 1;
+          frame = requestAnimationFrame(align);
+          return;
+        }
+        const card2 = root2.querySelector(`[data-file="${cssEscape(path2)}"]`);
+        if (card2) {
+          const delta = card2.getBoundingClientRect().top - (root2.getBoundingClientRect().top + offset);
+          if (Math.abs(delta) > 1) {
+            root2.scrollTop += delta;
+            setScrollTop(root2.scrollTop);
+          }
+        } else {
+          const top2 = Math.max(0, contentTop - offset);
+          if (Math.abs(root2.scrollTop - top2) > 1) {
+            root2.scrollTop = top2;
+            setScrollTop(top2);
+          }
+        }
+        if (tries++ < 2) frame = requestAnimationFrame(align);
+        else {
+          pinStop.current = null;
+          release();
+        }
+      };
+      frame = requestAnimationFrame(align);
+    }, []);
+    reactExports.useEffect(() => () => pinStop.current?.(), []);
+    const onCollapse = reactExports.useCallback((path2, offset) => {
+      if (batching.current || pinQueued.current) return;
+      pinQueued.current = true;
+      queueMicrotask(() => {
+        pinQueued.current = false;
+      });
+      const root2 = scroller.current;
+      const contentTop = root2 ? root2.scrollTop + offset : 0;
+      const anchor = collapseAnchor(files, path2);
+      if (anchor.bottom) {
+        if (root2) {
+          requestAnimationFrame(() => {
+            root2.scrollTop = root2.scrollHeight;
+            setScrollTop(root2.scrollTop);
+          });
+        }
+        dispatch({ type: "toast/show", message: "已到最后一个文件", kind: "info" });
+        return;
+      }
+      if (anchor.path) pinContent(anchor.path, contentTop + FILE_CHROME + FILE_GAP, offset);
+    }, [files, pinContent, dispatch]);
+    reactExports.useEffect(() => {
+      batching.current = false;
+    }, [viewed2]);
+    const markAll = () => {
+      const value2 = !allViewed;
+      const entries = files.map((file) => viewedEntry(file.path));
+      const root2 = scroller.current;
+      if (!value2 || !root2) {
+        dispatch({ type: "viewed/all", value: value2, entries });
+        return;
+      }
+      const first = [...root2.querySelectorAll("[data-file]")].find((element) => element.getBoundingClientRect().bottom > root2.getBoundingClientRect().top + 1);
+      const path2 = first?.dataset.file ?? files[0]?.path;
+      const offset = first ? first.getBoundingClientRect().top - root2.getBoundingClientRect().top : 0;
+      batching.current = true;
+      dispatch({ type: "viewed/all", value: value2, entries });
+      if (path2) pinContent(path2, root2.scrollTop + offset, offset);
+    };
     const viewedEntry = (path2) => `${path2}#${digests.get(path2) ?? ""}`;
     const base2 = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? "";
     const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? "";
@@ -33221,7 +33683,7 @@
     reactExports.useEffect(() => {
       const mounted = new Set(Array.from(scroller.current?.querySelectorAll("[data-file]") ?? [], (element) => element.dataset.file ?? ""));
       setMeasured((previous) => {
-        const next = new Map([...previous].filter(([path2]) => mounted.has(path2)));
+        const next = new Map([...previous].filter(([path2]) => mounted.has(path2) || !viewed2.includes(viewedEntry(path2))));
         return next.size === previous.size ? previous : next;
       });
     }, [viewed2]);
@@ -33339,6 +33801,15 @@
           ] })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.controls, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.nav, role: "group", "aria-label": "改动导航", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$9.navBtn, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", disabled: !nav2.targets.length || navIndex === 0, onClick: () => step(-1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 13, height: 13 }) }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$9.navCount, "aria-live": "polite", title: "当前改动 / 全部改动", children: [
+              navIndex < 0 ? "—" : navIndex + 1,
+              " / ",
+              nav2.targets.length
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$9.navBtn, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", disabled: !nav2.targets.length || navIndex === nav2.targets.length - 1, onClick: () => step(1), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 }) })
+          ] }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.segmented, role: "group", "aria-label": "Diff 视图", children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": code2.layout === "split", onClick: () => dispatch({ type: "code/layout", layout: "split" }), children: "分栏" }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-pressed": code2.layout === "unified", onClick: () => dispatch({ type: "code/layout", layout: "unified" }), children: "统一" })
@@ -33358,7 +33829,7 @@
             {
               type: "button",
               className: styles$9.tool,
-              onClick: () => dispatch({ type: "viewed/all", value: !allViewed, entries: files.map((file) => viewedEntry(file.path)) }),
+              onClick: markAll,
               title: "把全部文件标为已查看",
               children: allViewed ? "全部未读" : "全部已读"
             }
@@ -33398,6 +33869,9 @@
             revealToken: code2.reveal?.file === file.path ? code2.revealToken : void 0,
             targetLine: code2.reveal?.file === file.path ? code2.line : void 0,
             targetSide: code2.reveal?.file === file.path ? code2.side : void 0,
+            navTarget,
+            onNav: step,
+            onCollapse,
             word: code2.word
           },
           file.path
@@ -33445,43 +33919,44 @@
     else next.delete(path2);
     return next;
   }
-  const panel$3 = "_panel_f6r6x_1";
-  const head$2 = "_head_f6r6x_9";
-  const title$2 = "_title_f6r6x_17";
-  const sub = "_sub_f6r6x_23";
-  const expandAll = "_expandAll_f6r6x_43";
-  const fileRowFlash = "_fileRowFlash_f6r6x_62";
-  const scroll = "_scroll_f6r6x_67";
-  const tree = "_tree_f6r6x_74";
-  const dir = "_dir_f6r6x_78";
-  const dirRow = "_dirRow_f6r6x_82";
-  const chevron$1 = "_chevron_f6r6x_103";
-  const folder = "_folder_f6r6x_113";
-  const dirName = "_dirName_f6r6x_118";
-  const count$3 = "_count_f6r6x_124";
-  const fileRow = "_fileRow_f6r6x_62";
-  const fileRowOnScreen = "_fileRowOnScreen_f6r6x_154";
-  const fileName = "_fileName_f6r6x_155";
-  const fileIcon = "_fileIcon_f6r6x_155";
-  const fileRowActive = "_fileRowActive_f6r6x_156";
-  const fileRowDone = "_fileRowDone_f6r6x_163";
-  const status = "_status_f6r6x_174";
-  const added = "_added_f6r6x_180";
-  const removed = "_removed_f6r6x_185";
-  const modified = "_modified_f6r6x_190";
-  const renamed = "_renamed_f6r6x_195";
-  const unchanged = "_unchanged_f6r6x_200";
-  const diffstat = "_diffstat_f6r6x_204";
-  const plus = "_plus_f6r6x_211";
-  const minus = "_minus_f6r6x_215";
-  const empty$3 = "_empty_f6r6x_220";
-  const factCount = "_factCount_f6r6x_274";
-  const filterInput = "_filterInput_f6r6x_287";
-  const dirRowDone = "_dirRowDone_f6r6x_289";
-  const check = "_check_f6r6x_303";
-  const foot = "_foot_f6r6x_310";
-  const commentCount = "_commentCount_f6r6x_318";
-  const skeleton = "_skeleton_f6r6x_322";
+  const panel$3 = "_panel_167bm_1";
+  const head$2 = "_head_167bm_9";
+  const title$2 = "_title_167bm_17";
+  const sub = "_sub_167bm_23";
+  const expandAll = "_expandAll_167bm_43";
+  const fileRowFlash = "_fileRowFlash_167bm_62";
+  const scroll = "_scroll_167bm_67";
+  const tree = "_tree_167bm_74";
+  const dir = "_dir_167bm_78";
+  const dirRow = "_dirRow_167bm_82";
+  const chevron$1 = "_chevron_167bm_103";
+  const folder = "_folder_167bm_113";
+  const dirName = "_dirName_167bm_118";
+  const count$3 = "_count_167bm_124";
+  const fileRow = "_fileRow_167bm_62";
+  const fileRowOnScreen = "_fileRowOnScreen_167bm_154";
+  const fileName = "_fileName_167bm_155";
+  const fileIcon = "_fileIcon_167bm_155";
+  const fileRowActive = "_fileRowActive_167bm_156";
+  const fileRowDone = "_fileRowDone_167bm_163";
+  const status = "_status_167bm_174";
+  const added = "_added_167bm_180";
+  const removed = "_removed_167bm_185";
+  const modified = "_modified_167bm_190";
+  const renamed = "_renamed_167bm_195";
+  const unchanged = "_unchanged_167bm_200";
+  const diffstat = "_diffstat_167bm_204";
+  const plus = "_plus_167bm_211";
+  const minus = "_minus_167bm_215";
+  const empty$3 = "_empty_167bm_220";
+  const factCount = "_factCount_167bm_274";
+  const filterInput = "_filterInput_167bm_287";
+  const dirRowDone = "_dirRowDone_167bm_289";
+  const dirRowActive = "_dirRowActive_167bm_294";
+  const check = "_check_167bm_309";
+  const foot = "_foot_167bm_316";
+  const commentCount = "_commentCount_167bm_324";
+  const skeleton = "_skeleton_167bm_328";
   const styles$8 = {
     panel: panel$3,
     head: head$2,
@@ -33516,6 +33991,7 @@
     factCount,
     filterInput,
     dirRowDone,
+    dirRowActive,
     check,
     foot,
     commentCount,
@@ -33546,6 +34022,7 @@
         const total = countFiles(node);
         const done2 = countViewed(node, isViewed2);
         const allViewed = total > 0 && done2 === total;
+        const activeHere = !!active2 && active2.startsWith(`${node.path}/`);
         return /* @__PURE__ */ jsxRuntimeExports.jsxs(
           "details",
           {
@@ -33553,7 +34030,7 @@
             open: expanded.has(node.path),
             onToggle: (event) => onToggle(node.path, event.currentTarget.open),
             children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { "data-tree-dir": node.path, className: `${styles$8.dirRow} ${allViewed ? styles$8.dirRowDone : ""}`, style: { paddingLeft: 6 + depth * 12 }, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { "data-tree-dir": node.path, className: `${styles$8.dirRow} ${activeHere ? styles$8.dirRowActive : ""} ${allViewed ? styles$8.dirRowDone : ""}`, style: { paddingLeft: 6 + depth * 12 }, title: node.path, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { className: styles$8.chevron, width: 12, height: 12 }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(IconFolder, { width: 13, height: 13, className: styles$8.folder }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.dirName, children: node.name }),
@@ -34690,20 +35167,20 @@
       };
     }, [watch, closed, source2, dispatch]);
   }
-  const shell = "_shell_jww91_1";
-  const workspace = "_workspace_jww91_3";
-  const main = "_main_jww91_4";
-  const left = "_left_jww91_5";
-  const right = "_right_jww91_6";
-  const resizer = "_resizer_jww91_7";
-  const leftResizer = "_leftResizer_jww91_7";
-  const splash = "_splash_jww91_14";
-  const mark$1 = "_mark_jww91_17";
-  const error = "_error_jww91_18";
-  const overlay = "_overlay_jww91_19";
-  const drawerLeft = "_drawerLeft_jww91_20";
-  const drawerRight = "_drawerRight_jww91_20";
-  const errorBar = "_errorBar_jww91_27";
+  const shell = "_shell_10bv4_1";
+  const workspace = "_workspace_10bv4_3";
+  const main = "_main_10bv4_4";
+  const left = "_left_10bv4_5";
+  const right = "_right_10bv4_6";
+  const resizer = "_resizer_10bv4_7";
+  const leftResizer = "_leftResizer_10bv4_7";
+  const splash = "_splash_10bv4_14";
+  const mark$1 = "_mark_10bv4_17";
+  const error = "_error_10bv4_18";
+  const overlay = "_overlay_10bv4_19";
+  const drawerLeft = "_drawerLeft_10bv4_20";
+  const drawerRight = "_drawerRight_10bv4_20";
+  const errorBar = "_errorBar_10bv4_27";
   const styles = {
     shell,
     workspace,
@@ -34926,9 +35403,16 @@
   }
   function mountWorkbench(container, source2) {
     applyTheme();
+    const release = containTypingKeys(container);
     const root2 = clientExports.createRoot(container);
     root2.render(/* @__PURE__ */ jsxRuntimeExports.jsx(reactExports.StrictMode, { children: /* @__PURE__ */ jsxRuntimeExports.jsx(AppProvider, { source: source2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(App, {}) }) }));
-    return root2;
+    return {
+      render: root2.render.bind(root2),
+      unmount: () => {
+        release();
+        root2.unmount();
+      }
+    };
   }
   const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
   const LANGUAGES = {
@@ -35534,7 +36018,7 @@ ${text2}` : title2;
     }
     return out;
   }
-  const TIMEOUT = 2e4;
+  const TIMEOUT$1 = 2e4;
   const PATCH_ORIGIN = "https://patch-diff.githubusercontent.com";
   class WebError extends Error {
     constructor(message, { status: status2 = 0, url = "", retryAfter: retryAfter2 = 0 } = {}) {
@@ -35569,7 +36053,7 @@ ${text2}` : title2;
         signal?.throwIfAborted();
         if (error2?.name === "AbortError") throw error2;
         const transient = error2 instanceof WebError && (error2.status === 0 || [408, 429].includes(error2.status) || error2.status >= 500);
-        if (!transient || attempt >= attempts || error2.retryAfter > TIMEOUT) throw error2;
+        if (!transient || attempt >= attempts || error2.retryAfter > TIMEOUT$1) throw error2;
         const ms = Math.max(error2.retryAfter, (2 ** (attempt - 1) + random() / 2) * 600);
         onRetry?.({ attempt: attempt + 1, ms, message: error2.message });
         await wait(ms, signal);
@@ -35581,7 +36065,7 @@ ${text2}` : title2;
     if (!raw) return 0;
     return /^\d+$/.test(raw.trim()) ? Number(raw) * 1e3 : Math.max(0, Date.parse(raw) - Date.now()) || 0;
   }
-  async function gmGet(url, { signal, patch = false, raw = false, json: json2 = false, gm = GM_xmlhttpRequest, timeout = TIMEOUT } = {}) {
+  async function gmGet(url, { signal, patch = false, raw = false, json: json2 = false, gm = GM_xmlhttpRequest, timeout = TIMEOUT$1 } = {}) {
     const origin = new URL(url).origin;
     const allowed = origin === "https://github.com" || patch && origin === PATCH_ORIGIN;
     if (!allowed) throw new WebError(`拒绝读取 ${url}`, { url });
@@ -35643,7 +36127,7 @@ ${text2}` : title2;
       }
     });
   }
-  async function pageGet(url, { signal, patch = false, json: json2 = false, timeout = TIMEOUT, fetchImpl = globalThis.fetch, gm, fallbackToGm = true } = {}) {
+  async function pageGet(url, { signal, patch = false, json: json2 = false, timeout = TIMEOUT$1, fetchImpl = globalThis.fetch, gm, fallbackToGm = true } = {}) {
     const origin = new URL(url).origin;
     if (origin !== "https://github.com") throw new WebError(`拒绝读取 ${url}`, { url });
     signal?.throwIfAborted();
@@ -37020,10 +37504,10 @@ ${unmapped.join("\n")}`);
       else setTimeout(reconcile, 1200);
     }
   }
-  function createPrSource(pr, { live = document, onExit } = {}) {
+  function createPrSource(pr, { live = document, onExit, version, checkUpdate } = {}) {
     const controller = new AbortController();
     const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
-    const listeners = /* @__PURE__ */ new Set();
+    const listeners2 = /* @__PURE__ */ new Set();
     let attempt = null;
     let snapshot;
     const preview = () => {
@@ -37048,7 +37532,7 @@ ${unmapped.join("\n")}`);
       attempt = current2;
       const emit = (payload, revisions, update) => {
         resolve({ payload, revisions });
-        for (const listener of listeners) {
+        for (const listener of listeners2) {
           try {
             listener(payload, update);
           } catch {
@@ -37108,13 +37592,15 @@ ${posting}`);
       publishLabel: "GitHub",
       // 页面在 github.com 上，没有本地服务的 api/update.json。
       updateCheck: false,
+      version,
+      checkUpdate,
       preview,
       fetchPayload: async () => (await load().ready).payload,
       fetchRevisions: async () => (await load().ready).revisions,
       // 首屏之后还有分批正文、评论和页面 JSON 升级，工作台按订阅合并。
       subscribe: (listener) => {
-        listeners.add(listener);
-        return () => listeners.delete(listener);
+        listeners2.add(listener);
+        return () => listeners2.delete(listener);
       },
       publishReview: (document2, event) => {
         if (publishing) return publishing;
@@ -37127,15 +37613,74 @@ ${posting}`);
       dispose: () => controller.abort()
     };
   }
+  const UPDATE_URL = "https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js";
+  const HEADER = /^\/\/\s*@version\s+(\S+)\s*$/m;
+  const MAX_BYTES = 4096;
+  const TIMEOUT = 8e3;
+  function parseVersion(text2) {
+    const match = HEADER.exec(String(text2 ?? ""));
+    return match ? match[1] : "";
+  }
+  function fetchLatestVersion({
+    gm = globalThis.GM_xmlhttpRequest,
+    url = UPDATE_URL,
+    timeout = TIMEOUT
+  } = {}) {
+    return new Promise((resolve, reject) => {
+      if (typeof gm !== "function") {
+        reject(new Error("GM 请求不可用"));
+        return;
+      }
+      let settled = false;
+      let handle;
+      const finish = (fn, value2) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        fn(value2);
+      };
+      const timer = setTimeout(() => {
+        finish(reject, new Error("检查更新超时"));
+        handle?.abort?.();
+      }, timeout);
+      try {
+        handle = gm({
+          method: "GET",
+          url,
+          timeout,
+          anonymous: false,
+          nocache: true,
+          headers: { Accept: "text/plain", Range: `bytes=0-${MAX_BYTES - 1}` },
+          onload: (response) => {
+            const status2 = response?.status ?? 0;
+            if (status2 < 200 || status2 >= 400) {
+              finish(reject, new Error(`HTTP ${status2}`));
+              return;
+            }
+            finish(resolve, parseVersion(response.responseText) || null);
+          },
+          onerror: () => finish(reject, new Error("网络错误")),
+          ontimeout: () => finish(reject, new Error("检查更新超时")),
+          onabort: () => finish(reject, new Error("已取消"))
+        });
+      } catch (error2) {
+        finish(reject, error2 instanceof Error ? error2 : new Error(String(error2)));
+      }
+    });
+  }
   const HASH = "#intentflow";
   const TAB = "data-intentflow-tab";
-  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_1595p_1 { position: relative; }\n._trigger_1595p_2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 12px; }\n._menu_1595p_3 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: min(380px, calc(100vw - 20px));\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._submitBlock_1595p_15 { display: flex; flex-direction: column; gap: 8px; padding: 9px 8px 10px; }\n._submitHead_1595p_16 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n._submitHead_1595p_16 b { font-size: 12px; font-weight: 600; }\n._submitHead_1595p_16 span { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._verdict_1595p_19 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }\n._verdict_1595p_19 button {\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-right: 1px solid var(--line);\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._verdict_1595p_19 button:last-child { border-right: 0; }\n._verdict_1595p_19 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._verdict_1595p_19 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._verdict_1595p_19 button:disabled { opacity: .55; }\n._summary_1595p_33 {\n  width: 100%;\n  min-height: 52px;\n  padding: 7px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12px/1.5 var(--sans);\n  resize: vertical;\n}\n._summary_1595p_33:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }\n._error_1595p_45 { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }\n._submitActions_1595p_46 { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }\n._cancel_1595p_47 {\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._cancel_1595p_47:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._submit_1595p_15 { height: 30px; padding: 0 14px; font-size: 12px; }\n._sectionLabel_1595p_58 { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }\n._row_1595p_59 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }\n._row_1595p_59 + ._row_1595p_59 { border-top: 1px solid var(--line); }\n._label_1595p_61 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n._label_1595p_61 b { font-size: 12px; font-weight: 600; }\n._label_1595p_61 em { color: var(--faint); font-size: 10.5px; font-style: normal; }\n._action_1595p_64 { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }\n._action_1595p_64:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }\n._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr) auto; }\n._publishControls_1595p_67 { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n._decision_1595p_68 { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }\n._decision_1595p_68 button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }\n._decision_1595p_68 button:last-child { border-right: 0; }\n._decision_1595p_68 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._decision_1595p_68 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._decision_1595p_68 button:disabled { opacity: .55; }\n._publish_1595p_66 { flex: 0 0 auto; min-width: 68px; }\n._spinner_1595p_75 { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_1595p_75 .7s linear infinite; }\n@keyframes _spin_1595p_75 { to { transform: rotate(360deg); } }\n._goodbye_1595p_77 {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-content: center;\n  justify-items: center;\n  gap: 10px;\n  padding: 24px;\n  background: var(--panel);\n  color: var(--dim);\n  text-align: center;\n}\n._goodbye_1595p_77 h1 { margin: 4px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; }\n._goodbye_1595p_77 p { margin: 0; font-size: 13px; }\n._goodbyeMark_1595p_92 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n\n._action_1595p_64:disabled { opacity: 0.6; cursor: progress; }\n._footer_1595p_95 { grid-template-columns: minmax(0, 1fr) auto; }\n._action_1595p_64._danger_1595p_96 { color: var(--red); }\n._action_1595p_64._danger_1595p_96:hover { border-color: var(--red); background: var(--panel-2); }\n@media (max-width: 1200px) {\n  ._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr); align-items: start; }\n  ._publishControls_1595p_67 { justify-content: flex-start; }\n}\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_1595p_75 { animation-duration: 1.6s; }\n}\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._top_10hss_1 { height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_10hss_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_10hss_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_10hss_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_10hss_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_10hss_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_10hss_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_10hss_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_10hss_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_10hss_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_10hss_11 { color: var(--green); font: 600 11px var(--mono); }._minus_10hss_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_10hss_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_10hss_12 > button { font-size: 12px; }\n._searchWrap_10hss_14 { display: flex; }\n._searchWrap_10hss_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_10hss_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_10hss_17, ._narrowOnly_10hss_17 { display: flex; gap: 5px; }\n._themeWrap_10hss_18 { display: flex; flex: none; }\n._narrowOnly_10hss_17 { display: none; }\n._wideOnly_10hss_17 button, ._narrowOnly_10hss_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_10hss_17 button[aria-pressed='true'], ._narrowOnly_10hss_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_10hss_17 button:hover, ._narrowOnly_10hss_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_10hss_10 { display: none; } ._local_10hss_7 { display: none; } ._top_10hss_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_10hss_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_10hss_17 { display: none; }._narrowOnly_10hss_17 { display: flex; } ._base_10hss_8 { display: none; } }\n@media(max-width: 650px) { ._top_10hss_1 { gap: 8px; padding-inline: 10px; } ._mark_10hss_2 { display: none; } ._identity_10hss_3 { max-width: 35%; min-width: 60px; } ._actions_10hss_12 > button { display: none; } ._repo_10hss_4 { font-size: 12px; } }\n._card_i4kdc_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_i4kdc_2 { border-color: var(--line); }\n._isViewed_i4kdc_2 ._head_i4kdc_3 { opacity: 0.72; }\n._head_i4kdc_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_i4kdc_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_i4kdc_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_i4kdc_7 { color: var(--faint); }\n._oldPath_i4kdc_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_i4kdc_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_i4kdc_10 { margin-right: -2px; }\n._path_i4kdc_6 b { font-weight: 600; }\n._viewed_i4kdc_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_i4kdc_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_i4kdc_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_i4kdc_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_i4kdc_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_i4kdc_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_i4kdc_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_i4kdc_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_i4kdc_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_i4kdc_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_i4kdc_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_i4kdc_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); }\n._openAll_i4kdc_23:hover { border-color: var(--line-strong); color: var(--ink); }\n._stat_i4kdc_25 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_i4kdc_26 { color: var(--green); }._minus_i4kdc_26 { color: var(--red); }\n._body_i4kdc_27 { font: 12px/22px var(--mono); position: relative; }\n._row_i4kdc_28 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_i4kdc_29 ._row_i4kdc_28 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_i4kdc_30 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_i4kdc_31 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_i4kdc_32 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_i4kdc_28:hover ._commentAdd_i4kdc_32, ._commentAdd_i4kdc_32:focus-visible { opacity: 1; }\n._cell_i4kdc_34 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_i4kdc_34::-webkit-scrollbar { display: none; }\n._code_i4kdc_36 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_i4kdc_37 { display: block; white-space: inherit; tab-size: 4; }\n._picked_i4kdc_38 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_i4kdc_37 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_i4kdc_34[data-scroll-side='before'] ._code_i4kdc_36 { min-width: max(100%, var(--before-w)); }\n._cell_i4kdc_34[data-scroll-side='after'] ._code_i4kdc_36 { min-width: max(100%, var(--after-w)); }\n._sign_i4kdc_42 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_i4kdc_43 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_i4kdc_44 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_i4kdc_45 { background: var(--bg-soft); }\n._add_i4kdc_43 ._sign_i4kdc_42 { color: var(--green); }._del_i4kdc_44 ._sign_i4kdc_42 { color: var(--red); }\n._target_i4kdc_47 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_i4kdc_48 ._cell_i4kdc_34, ._wrap_i4kdc_48 ._code_i4kdc_36 { height: auto; min-height: 22px; }\n._wrap_i4kdc_48 ._cell_i4kdc_34 ._code_i4kdc_36 { min-width: 0; }\n._wrap_i4kdc_48 ._code_i4kdc_36 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._gap_i4kdc_51 { min-height: 32px; display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--blue-soft); color: var(--dim); border-block: 1px solid var(--line); font: 11px var(--mono); }\n._expanders_i4kdc_52 { flex: none; display: flex; align-self: stretch; width: 48px; background: color-mix(in srgb, var(--blue) 12%, transparent); }\n._expanders_i4kdc_52 button { flex: 1; display: grid; place-items: center; padding: 2px 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font-size: 15px; line-height: 1; }\n._expanders_i4kdc_52 ._expandUp_i4kdc_54 svg { transform: rotate(180deg); }\n._expanders_i4kdc_52 button + button { border-left: 1px solid var(--line); }\n._expanders_i4kdc_52 button:hover { background: var(--blue-soft); }\n._gapLabel_i4kdc_57 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_i4kdc_57:hover { color: var(--ink); }\n._gap_i4kdc_51 em { margin-left: auto; padding-right: 10px; font: 10px var(--sans); color: var(--dim); }\n._hunkHead_i4kdc_60 { min-height: 26px; padding: 3px 10px; background: var(--blue-soft); color: var(--dim); font: 11px/20px var(--mono); }\n._clean_i4kdc_61 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_i4kdc_60 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_i4kdc_63 { color: var(--faint); }\n._pasteError_i4kdc_64 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_i4kdc_65 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_i4kdc_66 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_i4kdc_66 label { display: block; color: var(--ink); }\n._inlineComment_i4kdc_66 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_i4kdc_66 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._scrollbars_i4kdc_70 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_i4kdc_70[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_i4kdc_72 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_i4kdc_70 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_i4kdc_70[data-split='true'] ._railWrap_i4kdc_72 { margin-left: 48px; }\n._scrollbar_i4kdc_70::-webkit-scrollbar { display: none; }\n._scrollThumb_i4kdc_76 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_i4kdc_76:hover { background: var(--faint); }\n._scrollThumb_i4kdc_76:active { cursor: grabbing; }\n._beforeTrack_i4kdc_79 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_i4kdc_80 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_i4kdc_51 em { display: none; } ._viewed_i4kdc_12 span { display: none; } ._path_i4kdc_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_i4kdc_85 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_i4kdc_85 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_i4kdc_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_i4kdc_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_i4kdc_85 span { animation: none; } }\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._comment_10t19_1 { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }\n._head_10t19_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 8px 12px 0; }\n._where_10t19_3 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_10t19_3:hover { text-decoration: underline; }\n._head_10t19_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_10t19_6 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 8px 7px; }\n._actions_10t19_6 > :first-child { margin-right: auto; }\n._actions_10t19_6 ._btn_10t19_8 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_10t19_9 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._error_10t19_10 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_10t19_11 { background: var(--panel-2); }\n._edit_10t19_12 { padding: 8px 10px 4px; }\n._edit_10t19_12 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_10t19_14 { border-radius: 5px; margin: 0; }\n._compact_10t19_14 ._actions_10t19_6 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_10t19_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._stage_faodg_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_faodg_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--panel-2);\n}\n\n._title_faodg_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_faodg_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_faodg_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_faodg_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_faodg_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n._segmented_faodg_61 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_faodg_61 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_faodg_61 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_faodg_61 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_faodg_86 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_faodg_86:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_faodg_86[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_faodg_106 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_faodg_116 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 20px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_faodg_126 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_faodg_126 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_faodg_126 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_faodg_143 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_faodg_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_faodg_116 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_faodg_86 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_faodg_164 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_faodg_173 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_faodg_173 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_faodg_175 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_faodg_175 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_faodg_175 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_faodg_175 span, ._skeletonLine_faodg_178 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_faodg_1 1.3s ease-in-out infinite; }\n._skeletonLine_faodg_178 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_faodg_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_faodg_175 span, ._skeletonLine_faodg_178 { animation: none; } }\n._panel_f6r6x_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_f6r6x_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_f6r6x_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_f6r6x_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_f6r6x_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_f6r6x_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_f6r6x_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_f6r6x_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_f6r6x_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_f6r6x_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_f6r6x_74 {\n  padding: 2px 0;\n}\n\n._dir_f6r6x_78 {\n  margin: 0;\n}\n\n._dirRow_f6r6x_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_f6r6x_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_f6r6x_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_f6r6x_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_f6r6x_82 > ._chevron_f6r6x_103 {\n  transform: rotate(90deg);\n}\n\n._folder_f6r6x_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_f6r6x_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_f6r6x_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_f6r6x_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_f6r6x_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_f6r6x_154, ._fileRowOnScreen_f6r6x_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_f6r6x_154 ._fileName_f6r6x_155, ._fileRowOnScreen_f6r6x_154 ._fileIcon_f6r6x_155 { color: var(--dim); }\n._fileRowActive_f6r6x_156, ._fileRowActive_f6r6x_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_f6r6x_156 ._fileName_f6r6x_155, ._fileRowActive_f6r6x_156 ._fileIcon_f6r6x_155 { color: var(--blue); }\n\n._fileIcon_f6r6x_155 {\n  flex: none;\n}\n\n._fileRowDone_f6r6x_163 ._fileIcon_f6r6x_155 {\n  opacity: .55;\n}\n\n._fileName_f6r6x_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_f6r6x_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_f6r6x_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_f6r6x_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_f6r6x_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_f6r6x_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_f6r6x_200 {\n  color: var(--faint);\n}\n\n._diffstat_f6r6x_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_f6r6x_211 {\n  color: var(--green);\n}\n\n._minus_f6r6x_215 {\n  color: var(--red);\n}\n\n\n._empty_f6r6x_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_f6r6x_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_f6r6x_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_f6r6x_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_f6r6x_246 { background: var(--green); }\n._summaryModified_f6r6x_247 { background: var(--amber); }\n._summaryRemoved_f6r6x_248 { background: var(--red); }\n\n._summaryLegend_f6r6x_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_f6r6x_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_f6r6x_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_f6r6x_270 { background: var(--green); }\n._legendModified_f6r6x_271 { background: var(--amber); }\n._legendRemoved_f6r6x_272 { background: var(--red); }\n\n._factCount_f6r6x_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_f6r6x_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_f6r6x_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_f6r6x_289 ._dirName_f6r6x_118 {\n  color: var(--faint);\n}\n\n._dirRowDone_f6r6x_289 ._folder_f6r6x_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_f6r6x_163 ._fileName_f6r6x_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_f6r6x_303 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_f6r6x_310 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_f6r6x_318 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_f6r6x_318 + ._count_f6r6x_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_f6r6x_322 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_f6r6x_322 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_f6r6x_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_f6r6x_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_f6r6x_322 span { animation: none; } }\n._root_1lwg0_1 { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }\n._input_1lwg0_2 {\n  display: block;\n  width: 100%;\n  min-height: 34px;\n  max-height: 180px;\n  padding: 6px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 5px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1lwg0_2:focus { border-color: var(--blue); outline: 1px solid var(--blue-soft); }\n._footer_1lwg0_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }\n._hint_1lwg0_18 { color: var(--faint); font-size: 10.5px; }\n._error_1lwg0_19 { color: var(--red); font-size: 10.5px; }\n._submit_1lwg0_20 {\n  flex: none;\n  height: 26px;\n  padding: 0 10px;\n  border: 1px solid var(--line-strong);\n  border-radius: 5px;\n  background: var(--panel);\n  color: var(--ink);\n  font-size: 12px;\n}\n._submit_1lwg0_20:hover:not(:disabled) { background: var(--panel-2); }\n._submit_1lwg0_20:disabled { color: var(--faint); }\n._panel_8l86z_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_8l86z_2 { display: flex; flex: none; align-items: stretch; height: 43px; padding: 0 8px; border-bottom: 1px solid var(--line); }\n._title_8l86z_3 { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._count_8l86z_4 { min-width: 16px; padding: 1px 4px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_8l86z_5 { margin-left: auto; align-self: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_8l86z_5:hover { background: var(--panel-2); color: var(--ink); }\n._body_8l86z_7 { flex: 1; min-height: 0; overflow: auto; }\n._composerWrap_8l86z_8 { position: sticky; top: 0; z-index: 2; background: var(--panel); }\n._comments_8l86z_9 { display: flex; flex-direction: column; gap: 10px; padding: 12px; }\n._empty_8l86z_10 { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 20px; color: var(--faint); font-size: 12px; }\n._drafts_8l86z_11 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 12px 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 5px; background: var(--amber-soft); color: var(--dim); font-size: 11px; }\n._drafts_8l86z_11 button { height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._bar_1pzow_1 { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 14px; background: color-mix(in srgb, var(--blue) 8%, var(--panel)); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 12px; }\n._text_1pzow_2 strong { font-family: var(--mono); font-weight: 600; }\n._link_1pzow_3 { color: var(--blue); text-decoration: none; }\n._link_1pzow_3:hover { text-decoration: underline; }\n._close_1pzow_5 { margin-left: auto; padding: 2px 5px; border: 0; background: transparent; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }\n._close_1pzow_5:hover, ._close_1pzow_5:focus-visible { color: var(--ink); }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_jww91_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; width: 100%; min-height: 0; background: var(--bg); }\n._shell_jww91_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_jww91_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_jww91_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_jww91_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_jww91_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_jww91_7, ._leftResizer_jww91_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_jww91_7 { left: -4px; }\n._leftResizer_jww91_7 { right: -4px; }\n._resizer_jww91_7::after, ._leftResizer_jww91_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_jww91_7:hover::after, ._leftResizer_jww91_7:hover::after, ._resizer_jww91_7:focus-visible::after, ._leftResizer_jww91_7:focus-visible::after, ._shell_jww91_1[data-resizing='true'] ._resizer_jww91_7::after, ._shell_jww91_1[data-resizing='true'] ._leftResizer_jww91_7::after { background: var(--blue); }\n._resizer_jww91_7:focus-visible, ._leftResizer_jww91_7:focus-visible { outline: none; }\n._shell_jww91_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_jww91_14 { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_jww91_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_jww91_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_jww91_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_jww91_18 { color: var(--red); }\n._overlay_jww91_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_jww91_20, ._drawerRight_jww91_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_jww91_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_jww91_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_jww91_1 { grid-template-columns: minmax(0, 1fr); }._left_jww91_5, ._right_jww91_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_jww91_1 *, ._shell_jww91_1 *::before, ._shell_jww91_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_jww91_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_jww91_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]) {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
+  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_1595p_1 { position: relative; }\n._trigger_1595p_2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 12px; }\n._menu_1595p_3 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: min(380px, calc(100vw - 20px));\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._submitBlock_1595p_15 { display: flex; flex-direction: column; gap: 8px; padding: 9px 8px 10px; }\n._submitHead_1595p_16 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n._submitHead_1595p_16 b { font-size: 12px; font-weight: 600; }\n._submitHead_1595p_16 span { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._verdict_1595p_19 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }\n._verdict_1595p_19 button {\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-right: 1px solid var(--line);\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._verdict_1595p_19 button:last-child { border-right: 0; }\n._verdict_1595p_19 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._verdict_1595p_19 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._verdict_1595p_19 button:disabled { opacity: .55; }\n._summary_1595p_33 {\n  width: 100%;\n  min-height: 52px;\n  padding: 7px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12px/1.5 var(--sans);\n  resize: vertical;\n}\n._summary_1595p_33:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }\n._error_1595p_45 { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }\n._submitActions_1595p_46 { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }\n._cancel_1595p_47 {\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._cancel_1595p_47:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._submit_1595p_15 { height: 30px; padding: 0 14px; font-size: 12px; }\n._sectionLabel_1595p_58 { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }\n._row_1595p_59 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }\n._row_1595p_59 + ._row_1595p_59 { border-top: 1px solid var(--line); }\n._label_1595p_61 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n._label_1595p_61 b { font-size: 12px; font-weight: 600; }\n._label_1595p_61 em { color: var(--faint); font-size: 10.5px; font-style: normal; }\n._action_1595p_64 { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }\n._action_1595p_64:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }\n._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr) auto; }\n._publishControls_1595p_67 { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n._decision_1595p_68 { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }\n._decision_1595p_68 button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }\n._decision_1595p_68 button:last-child { border-right: 0; }\n._decision_1595p_68 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._decision_1595p_68 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._decision_1595p_68 button:disabled { opacity: .55; }\n._publish_1595p_66 { flex: 0 0 auto; min-width: 68px; }\n._spinner_1595p_75 { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_1595p_75 .7s linear infinite; }\n@keyframes _spin_1595p_75 { to { transform: rotate(360deg); } }\n._goodbye_1595p_77 {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-content: center;\n  justify-items: center;\n  gap: 10px;\n  padding: 24px;\n  background: var(--panel);\n  color: var(--dim);\n  text-align: center;\n}\n._goodbye_1595p_77 h1 { margin: 4px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; }\n._goodbye_1595p_77 p { margin: 0; font-size: 13px; }\n._goodbyeMark_1595p_92 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n\n._action_1595p_64:disabled { opacity: 0.6; cursor: progress; }\n._footer_1595p_95 { grid-template-columns: minmax(0, 1fr) auto; }\n._action_1595p_64._danger_1595p_96 { color: var(--red); }\n._action_1595p_64._danger_1595p_96:hover { border-color: var(--red); background: var(--panel-2); }\n@media (max-width: 1200px) {\n  ._publishRow_1595p_66 { grid-template-columns: minmax(0, 1fr); align-items: start; }\n  ._publishControls_1595p_67 { justify-content: flex-start; }\n}\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_1595p_75 { animation-duration: 1.6s; }\n}\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_1aun7_1 { position: relative; display: flex; flex: none; }\n\n._chip_1aun7_3 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 26px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px var(--mono);\n  white-space: nowrap;\n}\n\n._chip_1aun7_3:hover { border-color: var(--line-strong); color: var(--ink); }\n._chip_1aun7_3[data-update='true'] { border-color: var(--green-line); color: var(--green); background: var(--green-soft); }\n\n._dot_1aun7_20 { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }\n._chip_1aun7_3[data-update='true'] ._dot_1aun7_20 { background: var(--green); }\n\n._menu_1aun7_23 {\n  position: absolute;\n  top: calc(100% + 6px);\n  right: 0;\n  z-index: 120;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  min-width: 216px;\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  font-size: 12px;\n}\n\n._row_1aun7_40 { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--dim); }\n._row_1aun7_40 b { color: var(--ink); font: 11px var(--mono); }\n\n._hint_1aun7_43 { margin: 0; color: var(--faint); font-size: 11px; }\n._hint_1aun7_43[data-error] { color: var(--red); }\n\n._action_1aun7_46 {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  height: 28px;\n  border-radius: 6px;\n  background: var(--green);\n  color: #04120c;\n  font-weight: 600;\n  text-decoration: none;\n}\n\n:root[data-theme='light'] ._action_1aun7_46, :host([data-theme='light']) ._action_1aun7_46 { color: #fff; }\n._action_1aun7_46:hover { background: color-mix(in srgb, var(--green) 86%, white); }\n\n._check_1aun7_61 {\n  height: 26px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font-size: 11px;\n}\n\n._check_1aun7_61:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._check_1aun7_61:disabled { opacity: 0.55; cursor: progress; }\n._top_w38o1_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_w38o1_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_w38o1_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_w38o1_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_w38o1_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_w38o1_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_w38o1_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_w38o1_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_w38o1_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_w38o1_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_w38o1_11 { color: var(--green); font: 600 11px var(--mono); }._minus_w38o1_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_w38o1_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_w38o1_12 > button { font-size: 12px; }\n._searchWrap_w38o1_14 { display: flex; }\n._searchWrap_w38o1_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_w38o1_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_w38o1_17, ._narrowOnly_w38o1_17 { display: flex; gap: 5px; }\n._themeWrap_w38o1_18 { display: flex; flex: none; }\n._narrowOnly_w38o1_17 { display: none; }\n._wideOnly_w38o1_17 button, ._narrowOnly_w38o1_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_w38o1_17 button[aria-pressed='true'], ._narrowOnly_w38o1_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_w38o1_17 button:hover, ._narrowOnly_w38o1_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_w38o1_10 { display: none; } ._local_w38o1_7 { display: none; } ._top_w38o1_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_w38o1_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_w38o1_17 { display: none; }._narrowOnly_w38o1_17 { display: flex; } ._base_w38o1_8 { display: none; } }\n@media(max-width: 650px) { ._top_w38o1_1 { gap: 8px; padding-inline: 10px; } ._mark_w38o1_2 { display: none; } ._identity_w38o1_3 { max-width: 35%; min-width: 60px; } ._actions_w38o1_12 > button { display: none; } ._repo_w38o1_4 { font-size: 12px; } }\n._card_166xx_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_166xx_2 { border-color: var(--line); }\n._isViewed_166xx_2 ._head_166xx_3 { opacity: 0.72; }\n._head_166xx_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_166xx_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_166xx_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_166xx_7 { color: var(--faint); }\n._oldPath_166xx_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_166xx_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_166xx_10 { margin-right: -2px; }\n._path_166xx_6 b { font-weight: 600; }\n._viewed_166xx_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_166xx_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_166xx_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_166xx_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_166xx_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_166xx_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_166xx_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_166xx_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_166xx_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_166xx_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_166xx_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_166xx_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); }\n._openAll_166xx_23:hover { border-color: var(--line-strong); color: var(--ink); }\n._stat_166xx_25 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_166xx_26 { color: var(--green); }._minus_166xx_26 { color: var(--red); }\n._body_166xx_27 { font: 12px/22px var(--mono); position: relative; }\n._row_166xx_28 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_166xx_29 ._row_166xx_28 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_166xx_30 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_166xx_31 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_166xx_32 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_166xx_28:hover ._commentAdd_166xx_32, ._commentAdd_166xx_32:focus-visible { opacity: 1; }\n._cell_166xx_34 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_166xx_34::-webkit-scrollbar { display: none; }\n._code_166xx_36 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_166xx_37 { display: block; white-space: inherit; tab-size: 4; }\n._picked_166xx_38 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_166xx_37 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_166xx_34[data-scroll-side='before'] ._code_166xx_36 { min-width: max(100%, var(--before-w)); }\n._cell_166xx_34[data-scroll-side='after'] ._code_166xx_36 { min-width: max(100%, var(--after-w)); }\n._sign_166xx_42 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_166xx_43 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_166xx_44 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_166xx_45 { background: var(--bg-soft); }\n._add_166xx_43 ._sign_166xx_42 { color: var(--green); }._del_166xx_44 ._sign_166xx_42 { color: var(--red); }\n._target_166xx_47 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_166xx_48 ._cell_166xx_34, ._wrap_166xx_48 ._code_166xx_36 { height: auto; min-height: 22px; }\n._wrap_166xx_48 ._cell_166xx_34 ._code_166xx_36 { min-width: 0; }\n._wrap_166xx_48 ._code_166xx_36 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_166xx_52 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_166xx_53 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_166xx_53 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_166xx_53 button + button { border-left: 1px solid var(--line); }\n._gapNav_166xx_53 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_166xx_57 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_166xx_57:hover { color: var(--ink); }\n._gapHint_166xx_59 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_166xx_60 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_166xx_61 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_166xx_62 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_166xx_60 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_166xx_64 { color: var(--faint); }\n._pasteError_166xx_65 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_166xx_66 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_166xx_67 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_166xx_67 label { display: block; color: var(--ink); }\n._inlineComment_166xx_67 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_166xx_67 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._scrollbars_166xx_71 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_166xx_71[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_166xx_73 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_166xx_71 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_166xx_71[data-split='true'] ._railWrap_166xx_73 { margin-left: 48px; }\n._scrollbar_166xx_71::-webkit-scrollbar { display: none; }\n._scrollThumb_166xx_77 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_166xx_77:hover { background: var(--faint); }\n._scrollThumb_166xx_77:active { cursor: grabbing; }\n._beforeTrack_166xx_80 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_166xx_81 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_166xx_52 em { display: none; } ._viewed_166xx_12 span { display: none; } ._path_166xx_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_166xx_86 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_166xx_86 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_166xx_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_166xx_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_166xx_86 span { animation: none; } }\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._comment_10t19_1 { min-width: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }\n._head_10t19_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 8px 12px 0; }\n._where_10t19_3 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_10t19_3:hover { text-decoration: underline; }\n._head_10t19_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_10t19_6 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 0 8px 7px; }\n._actions_10t19_6 > :first-child { margin-right: auto; }\n._actions_10t19_6 ._btn_10t19_8 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_10t19_9 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._error_10t19_10 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_10t19_11 { background: var(--panel-2); }\n._edit_10t19_12 { padding: 8px 10px 4px; }\n._edit_10t19_12 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_10t19_14 { border-radius: 5px; margin: 0; }\n._compact_10t19_14 ._actions_10t19_6 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_10t19_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_167bm_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_167bm_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_167bm_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_167bm_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_167bm_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_167bm_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_167bm_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_167bm_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_167bm_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_167bm_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_167bm_74 {\n  padding: 2px 0;\n}\n\n._dir_167bm_78 {\n  margin: 0;\n}\n\n._dirRow_167bm_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_167bm_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_167bm_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_167bm_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_167bm_82 > ._chevron_167bm_103 {\n  transform: rotate(90deg);\n}\n\n._folder_167bm_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_167bm_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_167bm_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_167bm_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_167bm_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_167bm_154, ._fileRowOnScreen_167bm_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_167bm_154 ._fileName_167bm_155, ._fileRowOnScreen_167bm_154 ._fileIcon_167bm_155 { color: var(--dim); }\n._fileRowActive_167bm_156, ._fileRowActive_167bm_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_167bm_156 ._fileName_167bm_155, ._fileRowActive_167bm_156 ._fileIcon_167bm_155 { color: var(--blue); }\n\n._fileIcon_167bm_155 {\n  flex: none;\n}\n\n._fileRowDone_167bm_163 ._fileIcon_167bm_155 {\n  opacity: .55;\n}\n\n._fileName_167bm_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_167bm_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_167bm_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_167bm_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_167bm_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_167bm_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_167bm_200 {\n  color: var(--faint);\n}\n\n._diffstat_167bm_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_167bm_211 {\n  color: var(--green);\n}\n\n._minus_167bm_215 {\n  color: var(--red);\n}\n\n\n._empty_167bm_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_167bm_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_167bm_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_167bm_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_167bm_246 { background: var(--green); }\n._summaryModified_167bm_247 { background: var(--amber); }\n._summaryRemoved_167bm_248 { background: var(--red); }\n\n._summaryLegend_167bm_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_167bm_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_167bm_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_167bm_270 { background: var(--green); }\n._legendModified_167bm_271 { background: var(--amber); }\n._legendRemoved_167bm_272 { background: var(--red); }\n\n._factCount_167bm_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_167bm_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_167bm_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_167bm_289 ._dirName_167bm_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_167bm_294 ._dirName_167bm_118,\n._dirRowActive_167bm_294 ._folder_167bm_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_167bm_289 ._folder_167bm_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_167bm_163 ._fileName_167bm_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_167bm_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_167bm_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_167bm_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_167bm_324 + ._count_167bm_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_167bm_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_167bm_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_167bm_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_167bm_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_167bm_328 span { animation: none; } }\n._root_1lwg0_1 { padding: 10px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }\n._input_1lwg0_2 {\n  display: block;\n  width: 100%;\n  min-height: 34px;\n  max-height: 180px;\n  padding: 6px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 5px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1lwg0_2:focus { border-color: var(--blue); outline: 1px solid var(--blue-soft); }\n._footer_1lwg0_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }\n._hint_1lwg0_18 { color: var(--faint); font-size: 10.5px; }\n._error_1lwg0_19 { color: var(--red); font-size: 10.5px; }\n._submit_1lwg0_20 {\n  flex: none;\n  height: 26px;\n  padding: 0 10px;\n  border: 1px solid var(--line-strong);\n  border-radius: 5px;\n  background: var(--panel);\n  color: var(--ink);\n  font-size: 12px;\n}\n._submit_1lwg0_20:hover:not(:disabled) { background: var(--panel-2); }\n._submit_1lwg0_20:disabled { color: var(--faint); }\n._panel_8l86z_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_8l86z_2 { display: flex; flex: none; align-items: stretch; height: 43px; padding: 0 8px; border-bottom: 1px solid var(--line); }\n._title_8l86z_3 { display: flex; align-items: center; gap: 6px; padding: 0 8px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._count_8l86z_4 { min-width: 16px; padding: 1px 4px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_8l86z_5 { margin-left: auto; align-self: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_8l86z_5:hover { background: var(--panel-2); color: var(--ink); }\n._body_8l86z_7 { flex: 1; min-height: 0; overflow: auto; }\n._composerWrap_8l86z_8 { position: sticky; top: 0; z-index: 2; background: var(--panel); }\n._comments_8l86z_9 { display: flex; flex-direction: column; gap: 10px; padding: 12px; }\n._empty_8l86z_10 { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 48px 20px; color: var(--faint); font-size: 12px; }\n._drafts_8l86z_11 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 12px 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 5px; background: var(--amber-soft); color: var(--dim); font-size: 11px; }\n._drafts_8l86z_11 button { height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._bar_1pzow_1 { display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 4px 14px; background: color-mix(in srgb, var(--blue) 8%, var(--panel)); border-bottom: 1px solid var(--line); color: var(--ink); font-size: 12px; }\n._text_1pzow_2 strong { font-family: var(--mono); font-weight: 600; }\n._link_1pzow_3 { color: var(--blue); text-decoration: none; }\n._link_1pzow_3:hover { text-decoration: underline; }\n._close_1pzow_5 { margin-left: auto; padding: 2px 5px; border: 0; background: transparent; color: var(--dim); font-size: 16px; line-height: 1; cursor: pointer; }\n._close_1pzow_5:hover, ._close_1pzow_5:focus-visible { color: var(--ink); }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_10bv4_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_10bv4_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_10bv4_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_10bv4_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_10bv4_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_10bv4_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_10bv4_7, ._leftResizer_10bv4_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_10bv4_7 { left: -4px; }\n._leftResizer_10bv4_7 { right: -4px; }\n._resizer_10bv4_7::after, ._leftResizer_10bv4_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_10bv4_7:hover::after, ._leftResizer_10bv4_7:hover::after, ._resizer_10bv4_7:focus-visible::after, ._leftResizer_10bv4_7:focus-visible::after, ._shell_10bv4_1[data-resizing='true'] ._resizer_10bv4_7::after, ._shell_10bv4_1[data-resizing='true'] ._leftResizer_10bv4_7::after { background: var(--blue); }\n._resizer_10bv4_7:focus-visible, ._leftResizer_10bv4_7:focus-visible { outline: none; }\n._shell_10bv4_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_10bv4_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_10bv4_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_10bv4_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_10bv4_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_10bv4_18 { color: var(--red); }\n._overlay_10bv4_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_10bv4_20, ._drawerRight_10bv4_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_10bv4_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_10bv4_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_10bv4_1 { grid-template-columns: minmax(0, 1fr); }._left_10bv4_5, ._right_10bv4_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_10bv4_1 *, ._shell_10bv4_1 *::before, ._shell_10bv4_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_10bv4_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_10bv4_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]) {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
 #root, #root > div { height: 100%; min-height: 0; }`;
   let active = null;
   let tabEl = null;
   let tabItem = null;
   let stylesAdded = false;
   let sheet;
+  let reviewRect = null;
+  let reviewOpen = false;
+  let reviewTimer = 0;
+  const REVIEW_FIELD = 'textarea[name^="pull_request_review"], #review_body, #pull_request_review_body, [data-review-form] textarea';
   function addStyles() {
     if (stylesAdded) return;
     stylesAdded = true;
@@ -37217,12 +37762,39 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
   }
   function sizeHost(host) {
     const tab = tabEl?.isConnected ? tabEl : document.querySelector(`[${TAB}]`);
-    const nav = tab?.closest("nav") || tab?.closest('[role="tablist"]') || tab?.parentElement;
+    const nav2 = tab?.closest("nav") || tab?.closest('[role="tablist"]') || tab?.parentElement;
     const viewport = window.innerHeight;
-    const top2 = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
+    let top2 = Math.min(viewport, Math.max(0, Math.round(nav2?.getBoundingClientRect().bottom ?? 0)));
+    if (reviewRect && reviewRect.bottom > top2) top2 = Math.round(reviewRect.bottom) + 8;
+    top2 = Math.max(0, Math.min(top2, viewport - 260));
     const height = `${viewport - top2}px`;
     if (host.style.top !== `${top2}px`) host.style.top = `${top2}px`;
     if (host.style.height !== height) host.style.height = height;
+  }
+  function findReviewPopover() {
+    for (const field of document.querySelectorAll(REVIEW_FIELD)) {
+      const rect = field.getBoundingClientRect();
+      if (!rect.width || !rect.height) continue;
+      let node = field;
+      while (node && node !== document.body) {
+        const position2 = getComputedStyle(node).position;
+        if (position2 === "absolute" || position2 === "fixed") return node;
+        node = node.parentElement;
+      }
+      return field;
+    }
+    return null;
+  }
+  function syncReviewDialog() {
+    if (!active) return;
+    const popover = findReviewPopover();
+    const open2 = Boolean(popover);
+    reviewRect = popover ? popover.getBoundingClientRect() : null;
+    if (open2 !== reviewOpen) {
+      reviewOpen = open2;
+      setGitHubReviewOpen(open2);
+    }
+    position();
   }
   let positionFrame = 0;
   function position() {
@@ -37241,10 +37813,11 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const host = document.createElement("div");
     host.id = "intentflow-userscript-root";
     Object.assign(host.style, {
+      // 高于 GitHub 页面自身（含 PR 头部与下拉菜单）；弹窗让位由 sizeHost 处理。
       position: "fixed",
       left: "0",
       right: "0",
-      zIndex: "300",
+      zIndex: "1000",
       display: "flex",
       flexDirection: "column",
       boxSizing: "border-box",
@@ -37274,7 +37847,14 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
       performance.mark("if:mount-host");
     } catch {
     }
-    const source2 = createPrSource(pr, { onExit: leaveWorkbench });
+    const source2 = createPrSource(pr, {
+      onExit: leaveWorkbench,
+      version: "0.4.37",
+      checkUpdate: async () => {
+        const latest2 = await fetchLatestVersion();
+        return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
+      }
+    });
     try {
       performance.mark("if:source-ready");
     } catch {
@@ -37297,6 +37877,9 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     active = { host, root: root2, source: source2, key: `${pr.owner}/${pr.repo}#${pr.number}` };
     document.addEventListener("scroll", position, { passive: true, capture: true });
     window.addEventListener("resize", position);
+    clearInterval(reviewTimer);
+    reviewTimer = window.setInterval(syncReviewDialog, 400);
+    syncReviewDialog();
   }
   function leaveWorkbench() {
     if (!active) return;
@@ -37331,6 +37914,11 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     active = null;
     cancelAnimationFrame(positionFrame);
     positionFrame = 0;
+    clearInterval(reviewTimer);
+    reviewTimer = 0;
+    reviewRect = null;
+    reviewOpen = false;
+    setGitHubReviewOpen(false);
   }
   function markTab(open2) {
     if (!tabEl) return;

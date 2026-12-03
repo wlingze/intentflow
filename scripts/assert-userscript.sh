@@ -20,4 +20,16 @@ for key in updateURL downloadURL; do
     exit 1
   }
 done
-echo "userscript ok: @version $version"
+for pair in \
+  'author wlingze' \
+  'homepageURL https://wlingze[.]github[.]io/intentflow/' \
+  'supportURL https://github[.]com/wlingze/intentflow/issues' \
+  'license Apache-2[.]0'; do
+  key=${pair%% *}
+  value=${pair#* }
+  grep -Eq "^// @${key}[[:space:]]+${value}$" "$file" || {
+    echo "userscript @$key is missing or wrong" >&2
+    exit 1
+  }
+done
+echo "userscript ok: @version $version, @author wlingze"
