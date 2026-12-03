@@ -26,7 +26,7 @@ const chain = ['common/yak/reify/README.md', 'common/yak/reify/cmd/reify/main.go
 
 describe('tree expansion preference', () => {
   it('uses the default rule when the comparison has no stored choice', () => {
-    expect([...initialExpanded('cmp', treeOf(chain))].sort()).toEqual(['common', 'common/yak', 'common/yak/reify']);
+    expect([...initialExpanded('cmp', treeOf(chain))]).toEqual(['common/yak/reify', 'common/yak/reify/cmd/reify']);
   });
 
   it('restores the manual choice over the default rule', () => {
@@ -37,13 +37,13 @@ describe('tree expansion preference', () => {
   it('keeps the choice per comparison', () => {
     saveTreeOpen('cmp-a', ['common']);
     expect(loadTreeOpen('cmp-b')).toBeNull();
-    expect([...initialExpanded('cmp-b', treeOf(chain))].sort()).toEqual(['common', 'common/yak', 'common/yak/reify']);
+    expect([...initialExpanded('cmp-b', treeOf(chain))]).toEqual(['common/yak/reify', 'common/yak/reify/cmd/reify']);
   });
 
-  it('saves a manual collapse', () => {
-    const open = toggleDir(initialExpanded('cmp', treeOf(chain)), 'common', false);
+  it('saves a manual collapse of a compacted row', () => {
+    const open = toggleDir(initialExpanded('cmp', treeOf(chain)), 'common/yak/reify', false);
     saveTreeOpen('cmp', open);
-    expect(loadTreeOpen('cmp')).toEqual(new Set(['common/yak', 'common/yak/reify']));
+    expect(loadTreeOpen('cmp')).toEqual(new Set(['common/yak/reify/cmd/reify']));
   });
 
   it('returns the same set when a toggle changes nothing', () => {
@@ -54,7 +54,7 @@ describe('tree expansion preference', () => {
   it('falls back to the default rule on a broken entry', () => {
     store.set('intentflow.tree-open.cmp', '{');
     expect(loadTreeOpen('cmp')).toBeNull();
-    expect([...initialExpanded('cmp', treeOf(chain))].sort()).toEqual(['common', 'common/yak', 'common/yak/reify']);
+    expect([...initialExpanded('cmp', treeOf(chain))]).toEqual(['common/yak/reify', 'common/yak/reify/cmd/reify']);
   });
 
   it('does not store without a comparison id', () => {

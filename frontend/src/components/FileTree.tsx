@@ -56,6 +56,8 @@ function FileRows({ nodes, stats, digests, viewed, commentCounts, expanded, onTo
           const total = countFiles(node);
           const done = countViewed(node, isViewed);
           const allViewed = total > 0 && done === total;
+          // 压缩链只看最深一层的路径：当前文件在这条链里就高亮，不会因为合并而丢层级。
+          const activeHere = !!active && active.startsWith(`${node.path}/`);
           return (
             <details
               key={node.path}
@@ -63,7 +65,7 @@ function FileRows({ nodes, stats, digests, viewed, commentCounts, expanded, onTo
               open={expanded.has(node.path)}
               onToggle={(event) => onToggle(node.path, event.currentTarget.open)}
             >
-              <summary data-tree-dir={node.path} className={`${styles.dirRow} ${allViewed ? styles.dirRowDone : ''}`} style={{ paddingLeft: 6 + depth * 12 }}>
+              <summary data-tree-dir={node.path} className={`${styles.dirRow} ${activeHere ? styles.dirRowActive : ''} ${allViewed ? styles.dirRowDone : ''}`} style={{ paddingLeft: 6 + depth * 12 }} title={node.path}>
                 <IconChevronRight className={styles.chevron} width={12} height={12} />
                 <IconFolder width={13} height={13} className={styles.folder} />
                 <span className={styles.dirName}>{node.name}</span>

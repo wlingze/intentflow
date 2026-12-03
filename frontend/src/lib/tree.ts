@@ -53,7 +53,28 @@ export function buildTree(files: CodeFile[], onlyChanged: boolean): TreeNode[] {
     });
   };
 
-  return sortNodes(root.children);
+  return compactTree(sortNodes(root.children));
+}
+
+/**
+ * 单链目录压缩：一个目录只有一个子目录、且没有文件时，把这条链并成一行。
+ * 合并后的 `name` 是相对父级的完整路径（顶层就是完整路径），`path` 是最深
+ * 一层的路径，展开状态、跳转与过滤都按最深路径走，所以不会出现重复或缺段。
+ * 遇到分叉（多个子项）或文件就停下来，保持普通节点的层级语义。
+ */
+export function compactTree(nodes: TreeNode[]): TreeNode[] {
+  for (const node of nodes) {
+    if (node.type !== 'dir') continue;
+    node.children = compactTree(node.children);
+    let child = node.children[0];
+    while (node.children.length === 1 && child.type === 'dir') {
+      node.name = `${node.name}/${child.name}`;
+      node.path = child.path;
+      node.children = child.children;
+      child = node.children[0];
+    }
+  }
+  return nodes;
 }
 
 // Ancestor directories of a file path, shallowest first.
@@ -72,6 +93,16 @@ export function dirAncestors(path: string): string[] {
  */
 export function autoExpanded(nodes: TreeNode[]): Set<string> {
   const open = new Set<string>();
+  // 压缩行默认展开下一层：合并链的意义就是少一次点击。
+  const compacted = (list: TreeNode[]) => {
+    for (const node of list) {
+      if (node.type !== 'dir') continue;
+      if (node.name.includes('/')) open.add(node.path);
+      compacted(node.children);
+    }
+  };
+  compacted(nodes);
+  // 顶层单链沿链打开到第一个有文件的目录；手动状态优先于这条默认规则。
   let level = nodes;
   while (level.length === 1 && level[0].type === 'dir') {
     const dir = level[0];

@@ -16,7 +16,7 @@ describe('default expansion', () => {
       'common/yak/reify/cmd/reify/main.go',
       'common/yak/reify/core/engine.go',
     ]);
-    expect([...autoExpanded(tree)].sort()).toEqual(['common', 'common/yak', 'common/yak/reify']);
+    expect([...autoExpanded(tree)]).toEqual(['common/yak/reify', 'common/yak/reify/cmd/reify']);
   });
 
   it('leaves several top-level directories closed', () => {
@@ -33,6 +33,102 @@ describe('default expansion', () => {
 
   it('expands nothing when there are no files', () => {
     expect(autoExpanded([])).toEqual(new Set<string>());
+  });
+
+  it('opens compacted rows even when the tree branches at the top', () => {
+    expect([...autoExpanded(treeOf(['a/b/c/one.go', 'z/two.go']))]).toEqual(['a/b/c']);
+  });
+});
+
+describe('compact folders', () => {
+  const treeOf = (paths: string[]) => buildTree(paths.map((path) => file(path)), true);
+
+  it('merges a single-directory chain into one row with the full path', () => {
+    const tree = treeOf(['common/yak/ssa/foo.go', 'common/yak/ssa/bar.go']);
+    expect(tree).toHaveLength(1);
+    const dir = tree[0];
+    expect(dir.type).toBe('dir');
+    if (dir.type !== 'dir') return;
+    expect(dir.name).toBe('common/yak/ssa');
+    expect(dir.path).toBe('common/yak/ssa');
+    expect(dir.children.map((node) => node.path)).toEqual(['common/yak/ssa/bar.go', 'common/yak/ssa/foo.go']);
+  });
+
+  it('stops at a branch and keeps each level as its own row', () => {
+    const tree = treeOf(['common/yak/ssa/a/one.go', 'common/yak/ssa/b/two.go']);
+    expect(tree).toHaveLength(1);
+    const dir = tree[0];
+    if (dir.type !== 'dir') throw new Error('expected dir');
+    expect(dir.name).toBe('common/yak/ssa');
+    expect(dir.children.map((node) => (node.type === 'dir' ? node.name : node.path))).toEqual(['a', 'b']);
+  });
+
+  it('stops at a file at the end of the chain', () => {
+    const tree = treeOf(['a/b/c.go']);
+    const dir = tree[0];
+    if (dir.type !== 'dir') throw new Error('expected dir');
+    expect(dir.name).toBe('a/b');
+    expect(dir.children.map((node) => node.name)).toEqual(['c.go']);
+  });
+
+  it('keeps a root with only one level as a normal row', () => {
+    const tree = treeOf(['src/main.go']);
+    const dir = tree[0];
+    if (dir.type !== 'dir') throw new Error('expected dir');
+    expect(dir.name).toBe('src');
+    expect(dir.path).toBe('src');
+    expect(dir.children).toHaveLength(1);
+  });
+
+  it('keeps the joined name relative to the branching parent', () => {
+    const tree = treeOf(['src/pkg/a/b/x.go', 'src/other.go']);
+    const src = tree.find((node) => node.type === 'dir' && node.path === 'src');
+    if (src?.type !== 'dir') throw new Error('expected src');
+    const pkg = src.children.find((node) => node.type === 'dir');
+    if (pkg?.type !== 'dir') throw new Error('expected pkg');
+    expect(pkg.name).toBe('pkg/a/b');
+    expect(`${src.path}/${pkg.name}`).toBe('src/pkg/a/b');
+    expect(pkg.path).toBe('src/pkg/a/b');
+  });
+
+  it('joins hidden directories like any other segment', () => {
+    const tree = treeOf(['.github/workflows/ci.yml']);
+    const dir = tree[0];
+    if (dir.type !== 'dir') throw new Error('expected dir');
+    expect(dir.name).toBe('.github/workflows');
+    expect(dir.path).toBe('.github/workflows');
+    expect(dir.children.map((node) => node.name)).toEqual(['ci.yml']);
+  });
+
+  it('flattens files in the same order after compaction', () => {
+    expect(flattenTree(treeOf([
+      'common/yak/ssa/foo.go',
+      'common/yak/ssa/api/bar.go',
+      'common/other/baz.go',
+      'README.md',
+    ]))).toEqual([
+      'common/other/baz.go',
+      'common/yak/ssa/api/bar.go',
+      'common/yak/ssa/foo.go',
+      'README.md',
+    ]);
+  });
+
+  it('lists every compacted path for expand-all and reveal', () => {
+    const tree = treeOf(['common/yak/ssa/foo.go', 'common/yak/ssa/api/bar.go', 'util.go']);
+    expect([...allDirs(tree)].sort()).toEqual(['common/yak/ssa', 'common/yak/ssa/api']);
+    // 跳转与搜索都用 dirAncestors 打开路径，压缩后的最深一层必须在里面。
+    expect(dirAncestors('common/yak/ssa/api/bar.go')).toContain('common/yak/ssa');
+  });
+
+  it('keeps a filtered match visible under its compacted chain', () => {
+    const files = [file('common/yak/ssa/loop_default/instruction.txt'), file('docs/other.md')];
+    const tree = buildTree(files.filter((entry) => entry.path.includes('loop_default')), true);
+    expect(flattenTree(tree)).toEqual(['common/yak/ssa/loop_default/instruction.txt']);
+    const dir = tree[0];
+    if (dir.type !== 'dir') throw new Error('expected dir');
+    expect(dir.name).toBe('common/yak/ssa/loop_default');
+    expect(dir.children.map((node) => node.name)).toEqual(['instruction.txt']);
   });
 });
 
