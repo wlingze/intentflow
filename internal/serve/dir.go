@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
+	"github.com/wlingze/intentflow/internal/monitor"
 	"github.com/wlingze/intentflow/internal/updatecheck"
 )
 
@@ -50,7 +51,19 @@ type DirBranch struct {
 	PRNumber int    `json:"pr_number,omitempty"`
 	PRState  string `json:"pr_state,omitempty"`
 	CI       string `json:"ci,omitempty"`
-	Error    string `json:"error,omitempty"`
+	// Remote 是 owner/repo；GitHubURL 指向 PR，没有 PR 时指向分支。
+	Remote    string `json:"remote,omitempty"`
+	GitHubURL string `json:"github_url,omitempty"`
+	// Merged 表示分支尖端已经在基线里；汇总页与日报默认剔除。
+	Merged bool   `json:"merged"`
+	Error  string `json:"error,omitempty"`
+
+	// 监控标注由 dirHandler 从 monitor.Store 合并进来，扫描器不写这些字段。
+	Pinned     bool      `json:"pinned"`
+	PinnedAt   time.Time `json:"pinned_at,omitempty"`
+	Followers  []string  `json:"followers"`
+	NotesCount int       `json:"notes_count"`
+	Attention  int       `json:"attention"`
 }
 
 // DirState 描述目录扫描的进度与最近一次错误。
@@ -104,6 +117,8 @@ type DirConfig struct {
 	OpenBrowser bool
 	Shutdown    *Shutdown
 	Update      func() updatecheck.Status
+	// Monitor 持久化置顶、关注者与备注；nil 表示监控接口关闭。
+	Monitor *monitor.Store
 }
 
 type dirHandler struct {
@@ -158,6 +173,10 @@ func (h *dirHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.serveWorktree(w, r, clean)
 		return
 	}
+	if clean == "/api/monitor" || clean == "/api/monitor.json" || strings.HasPrefix(clean, "/api/monitor/") {
+		h.serveMonitorRoute(w, r, clean)
+		return
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -194,6 +213,7 @@ func (h *dirHandler) snapshot(ctx context.Context, refresh bool) DirSnapshot {
 	if items == nil {
 		items = []DirBranch{}
 	}
+	items = h.enrichRows(items)
 	data := DirSnapshot{
 		Root:     h.cfg.Source.Root(),
 		Title:    h.cfg.IndexTitle,
@@ -201,7 +221,7 @@ func (h *dirHandler) snapshot(ctx context.Context, refresh bool) DirSnapshot {
 		DirState: h.cfg.Source.State(),
 	}
 	if data.Title == "" {
-		data.Title = "intentflow · 目录里的分支"
+		data.Title = "intentflow · 项目监控"
 	}
 	if err != nil {
 		data.Error = err.Error()
@@ -244,6 +264,7 @@ func (h *dirHandler) serveEvents(w http.ResponseWriter, r *http.Request) {
 			if !ok {
 				return
 			}
+			delta.Updated = h.enrichRows(delta.Updated)
 			if err := writeSSE(w, "delta", delta); err != nil {
 				return
 			}
