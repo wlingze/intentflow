@@ -1,6 +1,6 @@
-// 稳定的脚本地址：始终指向最新 release 的 userscript 资产。
-// 正式 tag 与 nightly 都通过它分发，脚本不必跟着版本改地址。
-export const UPDATE_URL = 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js';
+// 稳定的脚本地址：指向固定 tag `userscript` 的滚动 release。
+// 每次发布替换同名 release 与 tag，下载地址保持不变。
+export const UPDATE_URL = 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js';
 
 const HEADER = /^\/\/\s*@version\s+(\S+)\s*$/m;
 const MAX_BYTES = 4096;

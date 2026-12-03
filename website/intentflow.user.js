@@ -6,8 +6,8 @@
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
 // @license      Apache-2.0
-// @updateURL    https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js
-// @downloadURL  https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js
+// @updateURL    https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
+// @downloadURL  https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
 // @description  在 GitHub PR 的 tab 栏追加 intentflow：页面会话读取 diff 与评论，页面写接口提交 review。
 // @match        https://github.com/*/*/pull/*
 // @grant        GM_xmlhttpRequest
@@ -37791,7 +37791,7 @@ ${posting}`);
       dispose: () => controller.abort()
     };
   }
-  const UPDATE_URL = "https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js";
+  const UPDATE_URL = "https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js";
   const HEADER = /^\/\/\s*@version\s+(\S+)\s*$/m;
   const MAX_BYTES = 4096;
   const TIMEOUT = 8e3;
