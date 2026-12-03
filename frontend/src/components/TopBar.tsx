@@ -3,6 +3,7 @@ import { RevisionPicker } from './RevisionPicker';
 import { useReviewData } from '../state/selectors';
 import { SubmitMenu } from './SubmitMenu';
 import { ThemeMenu } from './ThemeMenu';
+import { UserscriptUpdate } from './UserscriptUpdate';
 import { IconBranch, IconFiles, IconPanel, IconSearch } from './Icons';
 import { baseSummary } from '../lib/baseStatus';
 import styles from './TopBar.module.css';
@@ -29,6 +30,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
     {baseHint && <div className={styles.base} data-warn={review?.needsRebase || undefined} title={baseHint}>{baseHint}</div>}
     <div className={styles.stats}><span>{viewed.length}/{files.length} 已查看</span><b className={styles.plus}>+{adds}</b><b className={styles.minus}>−{dels}</b></div>
     <div className={styles.actions}>
+      <UserscriptUpdate />
       <div className={styles.searchWrap}>
         <button type="button" aria-label="搜索全部 diff" title="搜索全部 diff (Ctrl+F)" onClick={onSearch}><IconSearch width={16} height={16} /></button>
       </div>

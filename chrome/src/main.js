@@ -3,6 +3,7 @@ import { parsePrUrl } from './github.js';
 import { clearStageMarks } from '../../frontend/src/lib/marks';
 import { setGitHubReviewOpen } from '../../frontend/src/lib/githubReview';
 import { createPrSource } from './prSource.js';
+import { UPDATE_URL, fetchLatestVersion } from './update.js';
 
 const HASH = '#intentflow';
 const TAB = 'data-intentflow-tab';
@@ -185,7 +186,14 @@ function mount(pr) {
   shadow.append(container);
   document.body.append(host);
   try { performance.mark('if:mount-host'); } catch { /* 无 Performance API */ }
-  const source = createPrSource(pr, { onExit: leaveWorkbench });
+  const source = createPrSource(pr, {
+    onExit: leaveWorkbench,
+    version: __INTENTFLOW_VERSION__,
+    checkUpdate: async () => {
+      const latest = await fetchLatestVersion();
+      return latest ? { latest, url: UPDATE_URL } : null;
+    },
+  });
   try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
   // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。
   try { performance.mark('if:fetch-start'); } catch { /* 无 Performance API */ }
