@@ -7,7 +7,7 @@
 #   nightly-20261203     -> 0.4.36.20261203 (nightly, base + date)
 #   v0.4.36-nightly.20261203 -> 0.4.36.20261203
 set -eu
-root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)
 base=$(node -e 'process.stdout.write(require(process.argv[1]).version)' "$root/chrome/package.json")
 tag=${1:-}
 [ -n "$tag" ] || { printf '%s\n' "$base"; exit 0; }

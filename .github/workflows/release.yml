@@ -9,6 +9,10 @@ on:
       tag:
         description: 要发布或覆盖的 tag；留空时按主干 package.json 构建，不创建 release
         required: false
+      dry_run:
+        description: 只构建并校验，不创建或更新 release
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -74,19 +78,7 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm build
           f=dist/intentflow.user.js
-          got=$(sed -n 's|^// @version[[:space:]]*||p' "$f" | head -n1)
-          if [ "$got" != "$INTENTFLOW_VERSION" ]; then
-            echo "userscript @version=$got, expected $INTENTFLOW_VERSION" >&2
-            exit 1
-          fi
-          grep -Eq '^// @updateURL[[:space:]]+https://github\.com/wlingze/intentflow/releases/latest/download/intentflow\.user\.js$' "$f" || {
-            echo 'userscript @updateURL is missing or wrong' >&2
-            exit 1
-          }
-          grep -Eq '^// @downloadURL[[:space:]]+https://github\.com/wlingze/intentflow/releases/latest/download/intentflow\.user\.js$' "$f" || {
-            echo 'userscript @downloadURL is missing or wrong' >&2
-            exit 1
-          }
+          ../scripts/assert-userscript.sh "$f" "$INTENTFLOW_VERSION"
           mkdir -p ../dist
           cp "$f" ../dist/intentflow.user.js
 
@@ -134,7 +126,7 @@ jobs:
           ls -la
 
       - name: Publish
-        if: steps.v.outputs.tag != ''
+        if: steps.v.outputs.tag != '' && github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
@@ -149,8 +141,8 @@ jobs:
               --notes "前端已内嵌，下载即用。油猴脚本资产为 intentflow.user.js。\`intentflow version\` 可确认构建版本。"
           fi
 
-      - name: Upload mainline userscript
-        if: steps.v.outputs.tag == ''
+      - name: Upload userscript artifact
+        if: steps.v.outputs.tag == '' || github.event.inputs.dry_run == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: intentflow-userscript-${{ steps.v.outputs.version }}
