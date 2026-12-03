@@ -9,9 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"regexp"
 	"runtime"
 	"sort"
 	"strconv"
@@ -68,9 +71,12 @@ type dirApp struct {
 }
 
 type prInfo struct {
-	number int
-	state  string
-	ci     string
+	number  int
+	state   string
+	ci      string
+	url     string
+	merged  bool
+	updated string
 }
 
 type dirPRCache struct {
@@ -492,6 +498,9 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 		changed = prev.baseChanged
 	}
 	row.Changed = changed
+	// 分支尖端已经在基线里就是已合并；汇总页与日报默认剔除。
+	// ahead>0 时不可能已合并，先短路掉大部分 git 调用。
+	row.Merged = row.Merged || s.mergedIntoBase(ctx, co.path, head, baseRef, ahead, behind, row.Detached)
 
 	cache := &dirBranchCache{
 		fingerprint: fingerprint,
@@ -503,6 +512,28 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 	s.cache[row.ID] = cache
 	s.cacheMu.Unlock()
 	return row
+}
+
+// mergedIntoBase asks git whether the branch tip is an ancestor of the base
+// commit. A squash merge is not an ancestor; the PR lookup marks those.
+func (s *dirIndexSource) mergedIntoBase(ctx context.Context, dir, head, baseRef string, ahead, behind int, detached bool) bool {
+	// ahead>0 不可能已合并；behind==0 表示基线没有前进，此时 head 就是
+	// 基线尖端（main 自身或刚建的空分支），不能算「已合并」。
+	if detached || ahead > 0 || behind == 0 || baseRef == "" {
+		return false
+	}
+	runCtx, cancel := context.WithTimeout(ctx, dirGitTimeout)
+	defer cancel()
+	tipRaw, err := s.git(runCtx, dir, "rev-parse", "--verify", baseRef+"^{commit}")
+	if err != nil {
+		return false
+	}
+	tip := strings.TrimSpace(tipRaw)
+	if tip == "" || tip == head {
+		return false
+	}
+	_, err = s.git(runCtx, dir, "merge-base", "--is-ancestor", head, tip)
+	return err == nil
 }
 
 func checkoutFingerprint(co dirCheckout) string {
@@ -828,15 +859,23 @@ func (s *dirIndexSource) applyPRs(ctx context.Context, items []serve.DirBranch) 
 		return
 	}
 	infos := map[string]map[string]prInfo{}
+	remotes := map[string]string{}
 	for common, query := range byRepo {
 		infos[common] = s.prForRepo(ctx, common, query.sample, query.branches)
+		remotes[common] = githubRemote(common)
 	}
 	for i := range items {
+		remote := remotes[items[i].RepoKey]
+		items[i].Remote = remote
 		info, ok := infos[items[i].RepoKey][items[i].Branch]
-		if !ok {
-			continue
+		if ok {
+			items[i].PRNumber, items[i].PRState, items[i].CI = info.number, info.state, info.ci
+			items[i].Merged = items[i].Merged || info.merged
+			items[i].GitHubURL = info.url
 		}
-		items[i].PRNumber, items[i].PRState, items[i].CI = info.number, info.state, info.ci
+		if items[i].GitHubURL == "" && remote != "" && !items[i].Detached && items[i].Branch != "" {
+			items[i].GitHubURL = githubBranchURL(remote, items[i].Branch)
+		}
 	}
 }
 
@@ -876,7 +915,9 @@ func lookupGitHubPRs(ctx context.Context, repoDir string, branches []string) map
 	}
 	runCtx, cancel := context.WithTimeout(ctx, dirPRTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(runCtx, "gh", "pr", "list", "--state", "open", "--limit", "100", "--json", "number,headRefName,state,statusCheckRollup,updatedAt")
+	// --state all 一次拿到 open / merged / closed，合并过的分支才能从
+	// 「待 review」里剔除，而不是一直挂着。
+	cmd := exec.CommandContext(runCtx, "gh", "pr", "list", "--state", "all", "--limit", "200", "--json", "number,headRefName,state,url,statusCheckRollup,updatedAt,mergedAt")
 	cmd.Dir = repoDir
 	raw, err := cmd.Output()
 	if err != nil {
@@ -886,7 +927,9 @@ func lookupGitHubPRs(ctx context.Context, repoDir string, branches []string) map
 		Number            int    `json:"number"`
 		HeadRefName       string `json:"headRefName"`
 		State             string `json:"state"`
+		URL               string `json:"url"`
 		UpdatedAt         string `json:"updatedAt"`
+		MergedAt          string `json:"mergedAt"`
 		StatusCheckRollup []struct {
 			Conclusion string `json:"conclusion"`
 			State      string `json:"state"`
@@ -901,18 +944,91 @@ func lookupGitHubPRs(ctx context.Context, repoDir string, branches []string) map
 		wanted[branch] = true
 	}
 	out := map[string]prInfo{}
-	updated := map[string]string{}
 	for _, pr := range list {
 		if !wanted[pr.HeadRefName] || pr.Number == 0 {
 			continue
 		}
-		if previous, ok := updated[pr.HeadRefName]; ok && previous >= pr.UpdatedAt {
-			continue
+		state := strings.ToUpper(strings.TrimSpace(pr.State))
+		merged := state == "MERGED" || pr.MergedAt != ""
+		candidate := prInfo{
+			number: pr.Number, state: state, ci: ciStatus(pr.StatusCheckRollup),
+			url: pr.URL, merged: merged, updated: pr.UpdatedAt,
 		}
-		out[pr.HeadRefName] = prInfo{number: pr.Number, state: pr.State, ci: ciStatus(pr.StatusCheckRollup)}
-		updated[pr.HeadRefName] = pr.UpdatedAt
+		previous, ok := out[pr.HeadRefName]
+		if !ok || preferPR(candidate, previous) {
+			out[pr.HeadRefName] = candidate
+		}
 	}
 	return out
+}
+
+// preferPR keeps the most actionable PR for one branch: open first, then the
+// most recently merged/closed one.
+func preferPR(candidate, previous prInfo) bool {
+	rank := func(pr prInfo) int {
+		switch pr.state {
+		case "OPEN":
+			return 2
+		case "MERGED":
+			return 1
+		default:
+			return 0
+		}
+	}
+	if rank(candidate) != rank(previous) {
+		return rank(candidate) > rank(previous)
+	}
+	return candidate.updated > previous.updated
+}
+
+func githubRemote(common string) string {
+	raw, err := os.ReadFile(filepath.Join(common, "config"))
+	if err != nil {
+		return ""
+	}
+	text := string(raw)
+	// origin 优先；fork 仓库可能还有 upstream / other remote。
+	if match := githubOriginPattern.FindStringSubmatch(text); match != nil {
+		if remote := parseGitHubRemote(match[1]); remote != "" {
+			return remote
+		}
+	}
+	for _, match := range githubURLPattern.FindAllStringSubmatch(text, -1) {
+		if remote := parseGitHubRemote(match[1]); remote != "" {
+			return remote
+		}
+	}
+	return ""
+}
+
+var (
+	githubOriginPattern = regexp.MustCompile(`(?ms)\[remote "origin"\][^\[]*?\burl\s*=\s*(\S+)`)
+	githubURLPattern    = regexp.MustCompile(`(?m)^\s*url\s*=\s*(\S+)\s*$`)
+)
+
+func parseGitHubRemote(raw string) string {
+	lower := strings.ToLower(raw)
+	index := strings.Index(lower, "github.com")
+	if index < 0 {
+		return ""
+	}
+	rest := raw[index+len("github.com"):]
+	rest = strings.TrimLeft(rest, ":/")
+	rest = strings.TrimSuffix(rest, ".git")
+	rest = strings.Trim(rest, "/")
+	parts := strings.Split(rest, "/")
+	if len(parts) < 2 || parts[0] == "" || parts[1] == "" {
+		return ""
+	}
+	return parts[0] + "/" + parts[1]
+}
+
+func githubBranchURL(remote, branch string) string {
+	segments := strings.Split(branch, "/")
+	for i := range segments {
+		segments[i] = url.PathEscape(segments[i])
+	}
+	return "https://github.com/" + remote + "/tree/" + strings.Join(segments, "/")
 }
 
 func ciStatus(checks []struct {
@@ -959,7 +1075,8 @@ func diffBranches(previous, current []serve.DirBranch) serve.DirDelta {
 	delta := serve.DirDelta{Updated: []serve.DirBranch{}}
 	for _, item := range current {
 		seen[item.ID] = true
-		if old, ok := oldByID[item.ID]; !ok || old != item {
+		// DirBranch 现在带 Followers 切片，不能再直接用 ==。
+		if old, ok := oldByID[item.ID]; !ok || !reflect.DeepEqual(old, item) {
 			delta.Updated = append(delta.Updated, item)
 		}
 	}

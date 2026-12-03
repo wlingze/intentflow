@@ -439,3 +439,45 @@ func TestDiffBranchesKeepsEmptyUpdatedArray(t *testing.T) {
 		t.Fatalf("delta JSON = %s, want updated:[]", raw)
 	}
 }
+
+func TestScanMarksMergedBranches(t *testing.T) {
+	root := t.TempDir()
+	repo := filepath.Join(root, "repo")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, repo, "init", "-q", "-b", "main")
+	gitIn(t, repo, "config", "user.name", "fixture")
+	gitIn(t, repo, "config", "user.email", "fixture@example.invalid")
+	if err := os.WriteFile(filepath.Join(repo, "a.txt"), []byte("a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-qm", "c1")
+	gitIn(t, repo, "checkout", "-qb", "feat/merged")
+	if err := os.WriteFile(filepath.Join(repo, "b.txt"), []byte("b\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	gitIn(t, repo, "add", "-A")
+	gitIn(t, repo, "commit", "-qm", "c2")
+	gitIn(t, repo, "checkout", "-q", "main")
+	gitIn(t, repo, "merge", "-q", "--no-ff", "feat/merged", "-m", "merge feat/merged")
+	worktree := filepath.Join(root, "wt-merged")
+	gitIn(t, repo, "worktree", "add", "-q", worktree, "feat/merged")
+
+	source, err := newDirIndexSource(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	items, err := source.List(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	merged := findDirBranch(t, items, "feat/merged")
+	if !merged.Merged || merged.Ahead != 0 {
+		t.Fatalf("merged row = %+v, want merged=true ahead=0", merged)
+	}
+	if merged.GitHubURL != "" {
+		t.Fatalf("github url without remote = %q", merged.GitHubURL)
+	}
+}
