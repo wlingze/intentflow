@@ -545,6 +545,37 @@ figcaption code {
   overflow-wrap: anywhere;
 }
 
+.install__userscript {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-top: var(--space-md);
+  padding-top: var(--space-md);
+  border-top: var(--hairline) solid var(--rule);
+}
+
+.install__userscript b {
+  display: block;
+  font-size: var(--text-sm);
+}
+
+.install__userscript .install__line {
+  margin-top: var(--space-2xs);
+  max-width: 52ch;
+}
+
+.install__userscript .btn {
+  flex: none;
+}
+
+@media (max-width: 720px) {
+  .install__userscript {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
 
 
 .split > * {
