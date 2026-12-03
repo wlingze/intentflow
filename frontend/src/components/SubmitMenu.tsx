@@ -5,6 +5,7 @@ import { appQuery } from '../lib/dom';
 import { githubReviewOpen, subscribeGitHubReview } from '../lib/githubReview';
 import { copyText, downloadText } from '../lib/files';
 import { buildReviewMarkdown } from '../lib/markdown';
+import { isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import { buildCancel, buildSubmission } from '../lib/submission';
 import { reviewDocument, saveCurrentReview, useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import type { ReviewSubmissionVerdict } from '../types';
@@ -39,6 +40,8 @@ export function SubmitMenu() {
   const [summary, setSummary] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
+  // 提交过程中 phase 要等下一次渲染才更新；同步锁拦住同一帧的重复快捷键。
+  const sending = useRef(false);
   // GitHub 原生评审弹窗打开时，本面板让位：自动关闭，且不再打开。
   const githubReview = useSyncExternalStore(subscribeGitHubReview, githubReviewOpen, githubReviewOpen);
 
@@ -160,7 +163,8 @@ export function SubmitMenu() {
     }
   };
   const send = async () => {
-    if (busy || settled) return;
+    if (sending.current || settled) return;
+    sending.current = true;
     setPhase('sending');
     setError('');
     try {
@@ -170,12 +174,13 @@ export function SubmitMenu() {
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause);
       setPhase('idle');
+      sending.current = false;
       setError(message);
       dispatch({ type: 'toast/show', message: `提交失败：${message}`, kind: 'error' });
     }
   };
   const cancel = async () => {
-    if (busy || settled) return;
+    if (busy || sending.current || settled) return;
     if (!window.confirm('取消本次审阅？agent 会收到取消结果。')) return;
     setPhase('sending');
     setError('');
@@ -219,7 +224,7 @@ export function SubmitMenu() {
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={!!state.revisionLoading}
-        title="提交 Review（⌘↵ 或 Ctrl+↵ 直接复制 Markdown）"
+        title="提交 Review（输入框内 ⌘↵ / Ctrl+↵ 提交）"
       >
         提交 Review
         <IconChevronDown width={13} height={13} />
@@ -237,7 +242,13 @@ export function SubmitMenu() {
                   title={item.title} disabled={busy} onClick={() => setVerdict(item.value)}>{item.label}</button>)}
               </div>
               <textarea className={styles.summary} aria-label="审阅总结" placeholder="总结（可选）" rows={2} maxLength={65536}
-                disabled={busy} value={summary} onChange={(event) => setSummary(event.target.value)} />
+                disabled={busy} value={summary} onChange={(event) => setSummary(event.target.value)}
+                onKeyDown={(event) => {
+                  if (!isSubmitShortcut(event)) return;
+                  event.preventDefault();
+                  void send();
+                }} />
+              <span className={styles.summaryHint}>{submitShortcutLabel()}</span>
               {error && <div className={styles.error} role="alert">{error}</div>}
               <div className={styles.submitActions}>
                 <button type="button" className={styles.cancel} disabled={busy} onClick={() => void cancel()}>取消审阅</button>

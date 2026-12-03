@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useAppDispatch } from '../state/AppProvider';
 import { useImagePaste } from '../hooks/useImagePaste';
 import { cx, timeLabel } from '../lib/format';
+import { isCancelShortcut, isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import type { Comment } from '../types';
 import { CommentBody } from './CommentBody';
 import { IconPencil, IconTrash } from './Icons';
@@ -12,7 +13,17 @@ export function CommentCard({ comment, compact = false }: { comment: Comment; co
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [draft, setDraft] = useState(comment.text);
+  const saveLock = useRef(false);
   const paste = useImagePaste(draft, setDraft);
+  const canSave = !!draft.trim() && !paste.uploading;
+  const save = () => {
+    if (!canSave || saveLock.current) return;
+    saveLock.current = true;
+    dispatch({ type: 'comment/update', id: comment.id, text: draft.trim() });
+    setEditing(false);
+    queueMicrotask(() => { saveLock.current = false; });
+  };
+  const cancel = () => { setEditing(false); setDraft(comment.text); };
 
   return <article className={cx(styles.comment, compact && styles.compact, comment.resolved && styles.resolved)}>
     {!compact && <div className={styles.head}>
@@ -30,18 +41,21 @@ export function CommentCard({ comment, compact = false }: { comment: Comment; co
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         onPaste={(event) => void paste.onPaste(event)}
+        onKeyDown={(event) => {
+          if (isSubmitShortcut(event)) { event.preventDefault(); save(); return; }
+          // 只关闭编辑框：Esc 不能顺带清掉整页的代码行选择。
+          if (isCancelShortcut(event)) { event.stopPropagation(); cancel(); }
+        }}
       />
       {paste.error && <p className={styles.error}>{paste.error}</p>}
       <div className={styles.actions}>
-        <button className="btn btnSmall" type="button" onClick={() => { setEditing(false); setDraft(comment.text); }}>取消</button>
+        <span className={styles.shortcut}>{submitShortcutLabel('保存')}</span>
+        <button className="btn btnSmall" type="button" onClick={cancel}>取消</button>
         <button
           className="btn btnSmall btnPrimary"
           type="button"
-          disabled={!draft.trim() || paste.uploading}
-          onClick={() => {
-            dispatch({ type: 'comment/update', id: comment.id, text: draft.trim() });
-            setEditing(false);
-          }}
+          disabled={!canSave}
+          onClick={save}
         >保存</button>
       </div>
     </div> : <CommentBody text={comment.text} />}
