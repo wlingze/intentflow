@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@intentflow/ui';
 import { relativeTime } from '../lib/format';
 import { threadAnchor } from '../lib/threads';
 import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
@@ -245,7 +246,7 @@ function ThreadsTab() {
 
     <div className={styles.foot}>
       <span className={styles.footCount}>{pendingCount ? `${pendingCount} 条待提交` : '没有待提交意见'}</span>
-      <button className="btn btnSmall btnPrimary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</button>
+      <Button size="small" variant="primary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</Button>
     </div>
   </>;
 }
