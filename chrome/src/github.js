@@ -28,6 +28,50 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     const text = await read(path, { json: true });
     try { return JSON.parse(text); } catch { throw new Error(`GitHub 返回的不是 JSON（${path}）`); }
   };
+  // diff_entries 的 paths 参数：逗号 + 双重 encode，URL 过长才分批。
+  const pathBatches = (paths) => {
+    const batches = [];
+    let batch = [];
+    for (const path of paths) {
+      const next = [...batch, path];
+      const size = encodeURIComponent(next.map((item) => encodeURIComponent(item)).join(',')).length;
+      if (batch.length && size > 7000) { batches.push(batch); batch = [path]; }
+      else batch = next;
+    }
+    if (batch.length) batches.push(batch);
+    return batches;
+  };
+  const readEntryBatch = (list, head) => {
+    const encoded = encodeURIComponent(list.map((path) => encodeURIComponent(path)).join(','));
+    const range = head ? `&range=${encodeURIComponent(head)}` : '';
+    return readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range}`);
+  };
+  // 批量接口对超大/生成文件返回空 diffLines；单文件请求通常能拿全，
+  // 仍为空且是新增文件时读 raw 文本并合成 unified diff。
+  const fillEntry = async (entry, head) => {
+    if (entry?.diffLines?.length) return entry;
+    try {
+      const one = await readEntryBatch([entry.path], head);
+      if (Array.isArray(one) && one[0]?.diffLines?.length) return one[0];
+    } catch { /* 单文件仍失败，尝试 raw */ }
+    if (entry.status === 'ADDED' && entry.newTreeEntry?.lineCount) {
+      try {
+        const rawUrl = new URL(`/${pr.owner}/${pr.repo}/raw/${head}/${entry.path}`, 'https://github.com').href;
+        const text = await retryRead(() => rawTransport(rawUrl, { signal }), { signal, onRetry });
+        const lines = String(text).replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
+        if (lines.length && lines.length === entry.newTreeEntry.lineCount) {
+          return {
+            ...entry,
+            diffLines: [
+              { type: 'HUNK', text: `@@ -0,0 +1,${lines.length} @@` },
+              ...lines.map((line) => ({ type: 'ADDITION', text: `+${line}` })),
+            ],
+          };
+        }
+      } catch { /* raw 失败时保留占位 */ }
+    }
+    return entry;
+  };
   const currentPath = () => new URL(live.location?.href || globalThis.location?.href || 'https://github.com/').pathname;
   const ensurePage = (doc) => {
     // 登录页、限流页或错误页不能当成空 diff / 空评论。
@@ -104,20 +148,8 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     const pull = pullFromPage(doc);
     const head = changes.headOid || pull.head?.sha || '';
     const paths = changes.summaries.map((summary) => summary.path).filter(Boolean);
-    const batches = [];
-    let batch = [];
-    for (const path of paths) {
-      const next = [...batch, path];
-      const urlLength = encodeURIComponent(next.map((item) => encodeURIComponent(item)).join(',')).length;
-      if (batch.length && urlLength > 7000) { batches.push(batch); batch = [path]; }
-      else batch = next;
-    }
-    if (batch.length) batches.push(batch);
-    const readBatch = (list) => {
-      const encoded = encodeURIComponent(list.map((path) => encodeURIComponent(path)).join(','));
-      const range = head ? `&range=${encodeURIComponent(head)}` : '';
-      return readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range}`);
-    };
+    const batches = pathBatches(paths);
+    const readBatch = (list) => readEntryBatch(list, head);
     const [threads, conversation, ...entryBatches] = await Promise.all([
       readJSON(`${page}/page_data/threads`).catch(() => null),
       readJSON(`${page}/page_data/conversation_comments?direction=desc`).catch(() => null),
@@ -129,29 +161,7 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     // 仍为空且是新增文件时读 raw 文本并合成 unified diff。
     const missing = entries.filter((entry) => !entry?.diffLines?.length);
     if (missing.length) {
-      const filled = await Promise.all(missing.map(async (entry) => {
-        try {
-          const one = await readBatch([entry.path]);
-          if (Array.isArray(one) && one[0]?.diffLines?.length) return one[0];
-        } catch { /* 单文件仍失败，尝试 raw */ }
-        if (entry.status === 'ADDED' && entry.newTreeEntry?.lineCount) {
-          try {
-            const rawUrl = new URL(`/${pr.owner}/${pr.repo}/raw/${head}/${entry.path}`, 'https://github.com').href;
-            const text = await retryRead(() => rawTransport(rawUrl, { signal }), { signal, onRetry });
-            const lines = String(text).replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n');
-            if (lines.length && lines.length === entry.newTreeEntry.lineCount) {
-              return {
-                ...entry,
-                diffLines: [
-                  { type: 'HUNK', text: `@@ -0,0 +1,${lines.length} @@` },
-                  ...lines.map((line) => ({ type: 'ADDITION', text: `+${line}` })),
-                ],
-              };
-            }
-          } catch { /* raw 失败时保留占位 */ }
-        }
-        return entry;
-      }));
+      const filled = await Promise.all(missing.map((entry) => fillEntry(entry, head)));
       const byPath = new Map(filled.map((entry) => [entry.path, entry]));
       entries = entries.map((entry) => byPath.get(entry.path) || entry);
     }
@@ -240,6 +250,53 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     return diff;
   }, fresh);
 
+  // 分批读取：优先一次 .diff（实测最快）。.diff 不可用时，页面有 diffSummaries
+  // 的走 diff_entries 分批：每批一到就回调，大文件补齐放在所有批次之后。
+  const streamDiff = async (onPatch) => {
+    const local = changesFromPage(live);
+    let dotError = null;
+    try {
+      const diff = await loadDotDiff();
+      onPatch(diff);
+      return { mode: 'diff', pull: pullFromPage(live), paths: [], missing: 0 };
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      dotError = error;
+    }
+    if (!local?.summaries?.length) throw dotError;
+    const pull = pullFromPage(live);
+    const head = local.headOid || pull.head?.sha || '';
+    const summaries = local.summaries;
+    const paths = summaries.map((summary) => summary.path).filter(Boolean);
+    const batches = pathBatches(paths);
+    const batchesEntries = new Array(batches.length);
+    const loaded = new Map();
+    let next = 0;
+    const flush = () => {
+      for (;;) {
+        const batch = loaded.get(next);
+        if (!batch) return;
+        loaded.delete(next);
+        batchesEntries[next] = batch;
+        next += 1;
+        onPatch(patchFromEntries(batch, summaries));
+      }
+    };
+    await Promise.all(batches.map(async (list, index) => {
+      const batch = await readEntryBatch(list, head);
+      if (!Array.isArray(batch)) throw new Error(`GitHub diff 接口没有返回文件列表（${page}）`);
+      loaded.set(index, batch);
+      flush();
+    }));
+    const flat = batchesEntries.flat();
+    const missing = flat.filter((entry) => !entry?.diffLines?.length);
+    await Promise.all(missing.map(async (entry) => {
+      const filled = await fillEntry(entry, head);
+      if (filled !== entry) onPatch(patchFromEntries([filled], summaries));
+    }));
+    return { mode: 'entries', pull, paths, missing: missing.length };
+  };
+
   // 评论和 diff 没有依赖：两个小请求，不挡首屏。
   const loadCommentsOnly = (fresh) => cached('comments-only', async () => {
     const [threads, conversation] = await Promise.all([
@@ -255,6 +312,7 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
   return {
     fetchDiff: async (fresh = false) => (await loadChanges(fresh)).diff,
     fetchDotDiff: (fresh = false) => loadDotDiff(fresh),
+    streamDiff,
     fetchCommentsOnly: (fresh = false) => loadCommentsOnly(fresh),
     // 页面已经嵌了 base/head 时不再发请求。
     pull: () => pullFromPage(live),

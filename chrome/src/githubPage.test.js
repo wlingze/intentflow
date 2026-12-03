@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOMParser } from 'linkedom';
-import { commentsFromThreads, commentsFromPage, nativeError, patchFromPage, progressiveSrc, pullFromPage, viewerFromPage } from './githubPage.js';
+import { commentsFromThreads, commentsFromPage, nativeError, patchFromPage, previewFilesFromPage, progressiveSrc, pullFromPage, viewerFromPage } from './githubPage.js';
 import { parsePatch } from './patch.js';
 
 const parse = (html) => new DOMParser().parseFromString(html, 'text/html');
@@ -127,4 +127,23 @@ test('commentsFromThreads reads the new commentsData.comments shape', () => {
   assert.equal(items[0].body, 'anchorless');
   assert.equal(items[0].path, undefined);
   assert.equal(items[0].line, null);
+});
+
+test('previewFilesFromPage reads summaries and the classic file tree without a request', () => {
+  const summarized = parse(`<script type="application/json" data-target="react-app.embeddedData">{"payload":{"pullRequestsChangesRoute":{"diffSummaries":[{"path":"src/a.ts","changeType":"ADDED"},{"path":"gone.txt","changeType":"REMOVED"}]}}}</script>`);
+  assert.deepEqual(previewFilesFromPage(summarized), [
+    { path: 'src/a.ts', status: 'added' },
+    { path: 'gone.txt', status: 'removed' },
+  ]);
+  const tree = parse(`<ul>
+    <li data-tree-entry-type="file" data-file-deleted="false"><span data-filterable-item-text hidden>.gitignore</span><span class="ActionList-item-label">.gitignore</span><svg title="modified"><use href="#x"></use></svg></li>
+    <li data-tree-entry-type="file" data-file-deleted="true"><span class="ActionList-item-label">old.go</span><svg title="removed"><use href="#x"></use></svg></li>
+    <li data-tree-entry-type="file" data-file-deleted="false"><span class="ActionList-item-label">new.go</span><svg title="added"><use href="#x"></use></svg></li>
+  </ul>`);
+  assert.deepEqual(previewFilesFromPage(tree), [
+    { path: '.gitignore', status: 'modified' },
+    { path: 'old.go', status: 'removed' },
+    { path: 'new.go', status: 'added' },
+  ]);
+  assert.deepEqual(previewFilesFromPage(parse('<title>nothing</title>')), []);
 });

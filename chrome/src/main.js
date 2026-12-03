@@ -1,5 +1,6 @@
 import { mountWorkbench } from '../../frontend/src/workbench';
 import { parsePrUrl } from './github.js';
+import { clearStageMarks } from '../../frontend/src/lib/marks';
 import { createPrSource } from './prSource.js';
 
 const HASH = '#intentflow';
@@ -56,7 +57,8 @@ function ensureTab() {
   tab.removeAttribute('data-telemetry-action');
   tab.removeAttribute('data-discover');
   tab.addEventListener('click', (event) => {
-    try { performance.mark('if:tab-click'); } catch { /* 无 Performance API */ }
+    // 只保留本次点击的时刻；同名旧标记会让阶段差值取错。
+    try { performance.clearMarks('if:tab-click'); performance.mark('if:tab-click'); } catch { /* 无 Performance API */ }
     event.preventDefault();
     event.stopPropagation();
     if (location.hash === HASH) {
@@ -110,6 +112,7 @@ function position() {
 }
 
 function mount(pr) {
+  clearStageMarks();
   try { performance.mark('if:mount-start'); } catch { /* 无 Performance API */ }
   const host = document.createElement('div');
   host.id = 'intentflow-userscript-root';
@@ -130,9 +133,13 @@ function mount(pr) {
   container.id = 'root';
   shadow.append(container);
   document.body.append(host);
+  try { performance.mark('if:mount-host'); } catch { /* 无 Performance API */ }
   const source = createPrSource(pr);
+  try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
   // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。
+  try { performance.mark('if:fetch-start'); } catch { /* 无 Performance API */ }
   source.fetchPayload().catch(() => { /* AppProvider 会显示错误 */ });
+  try { performance.mark('if:fetch-called'); } catch { /* 无 Performance API */ }
   const root = mountWorkbench(container, source);
   try { performance.mark('if:root-render'); } catch { /* 无 Performance API */ }
   active = { host, root, source, key: `${pr.owner}/${pr.repo}#${pr.number}` };

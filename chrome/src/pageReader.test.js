@@ -89,6 +89,45 @@ test('createPageReader reads the new Files UI JSON', async () => {
   assert.equal(calls.length, 8);
 });
 
+test('streamDiff emits each path batch as soon as it lands', async () => {
+  const summaries = Array.from({ length: 40 }, (_, index) => ({ path: `deep/${'d'.repeat(200)}/${index}.txt`, changeType: 'MODIFIED' }));
+  const shell = `<html><head><title>PR 7</title></head><body><react-app></react-app>
+    <script type="application/json" data-target="react-app.embeddedData">${JSON.stringify({ payload: {
+      pullRequestsChangesRoute: { diffSummaries: summaries, comparison: { fullDiff: { headOid: 's2', baseOid: 's1' } } },
+      pullRequestsLayoutRoute: { pullRequest: { baseBranch: 'main', baseSha: 's1', headBranch: 'feat', headSha: 's2' } },
+    } })}</script></body></html>`;
+  const entries = (paths) => JSON.stringify(paths.map((path) => ({
+    path, status: 'MODIFIED', oldTreeEntry: { path }, newTreeEntry: { path },
+    diffLines: [{ type: 'HUNK', text: '@@ -1 +1 @@' }, { type: 'CONTEXT', text: ' a' }],
+  })));
+  const asked = [];
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  const transport = async (url) => {
+    const paths = new URL(url).searchParams.get('paths').split(',').map(decodeURIComponent).map(decodeURIComponent);
+    asked.push(paths);
+    if (asked.length === 1) return entries(paths);
+    await held;
+    return entries(paths);
+  };
+  const live = parse(shell);
+  live.location = { href: 'https://github.com/o/r/pull/7/changes' };
+  const reader = createPageReader({ owner: 'o', repo: 'r', number: 7 }, {
+    live, transport, diffTransport: async () => { throw new Error('no .diff for this fixture'); },
+    parse, storage: memoryStorage(), signal: new AbortController().signal,
+  });
+  const patches = [];
+  const done = reader.streamDiff((patch) => patches.push(patch));
+  await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.equal(asked.length, 2, '两个批次并行发出');
+  assert.equal(patches.length, 1, '先到的批次先渲染');
+  assert.equal(patches[0].includes(asked[1][0]), false, '第二批不在第一批里');
+  release();
+  await done;
+  assert.equal(patches.length, 2);
+  assert.ok(patches.every((patch) => patch.startsWith('diff --git ')));
+});
+
 test('createPageReader prefers one .diff request and reads comments in parallel', async () => {
   const calls = [];
   const diffTransport = async (url) => {

@@ -2,9 +2,15 @@
 export function parseHTML(html) { return new DOMParser().parseFromString(html, 'text/html'); }
 const value = (node) => node?.textContent?.trim() || '';
 const branch = (node) => node?.getAttribute('data-ref') || value(node?.querySelector('.css-truncate-target')) || value(node);
-export const records = (doc) => Array.from(doc.querySelectorAll('script[type="application/json"][data-target$=".embeddedData"]'), (el) => {
-  try { return JSON.parse(el.textContent).payload; } catch { return null; }
-}).filter(Boolean);
+export const records = (doc) => {
+  if (!recordCache.has(doc)) {
+    recordCache.set(doc, Array.from(doc.querySelectorAll('script[type="application/json"][data-target$=".embeddedData"]'), (el) => {
+      try { return JSON.parse(el.textContent).payload; } catch { return null; }
+    }).filter(Boolean));
+  }
+  return recordCache.get(doc);
+};
+const recordCache = new WeakMap();
 
 export function pullFromPage(doc) {
   const pull = records(doc).map((p) => p.pullRequestsLayoutRoute?.pullRequest || p.pullRequest).find(Boolean) || {};
@@ -260,6 +266,36 @@ export function changesFromPage(doc) {
 }
 
 // diffLines[].text 已带 + / - / 空格标记，HUNK 行是 @@ 头，直接拼补丁。
+const FILE_STATUS = { ADDED: 'added', REMOVED: 'removed', DELETED: 'removed', MODIFIED: 'modified', RENAMED: 'renamed' };
+
+/**
+ * 点击瞬间能拿到的文件清单：新版页面在 diffSummaries，旧版在文件树 DOM。
+ * 只读文本，不解析 diff 行，保证首帧不因大页面卡住。
+ */
+export function previewFilesFromPage(doc) {
+  const out = [];
+  const seen = new Set();
+  const add = (path, status) => {
+    const next = String(path ?? '').trim();
+    if (!next || seen.has(next)) return;
+    seen.add(next);
+    out.push({ path: next, status: FILE_STATUS[String(status).toUpperCase()] || 'modified' });
+  };
+  const changes = changesFromPage(doc);
+  if (changes?.summaries?.length) {
+    for (const summary of changes.summaries) add(summary.path, summary.changeType);
+    return out;
+  }
+  for (const item of doc.querySelectorAll('li[data-tree-entry-type="file"], li[data-tree-entry-type="symlink"], li[data-tree-entry-type="submodule"]')) {
+    const path = value(item.querySelector('[data-filterable-item-text]')) || value(item.querySelector('.ActionList-item-label'));
+    if (!path) continue;
+    const icon = (item.querySelector('svg[title]')?.getAttribute('title') || '').toLowerCase();
+    const deleted = item.getAttribute('data-file-deleted') === 'true' || icon.includes('removed') || icon.includes('deleted');
+    add(path, deleted ? 'removed' : icon.includes('added') ? 'added' : icon.includes('renamed') ? 'renamed' : 'modified');
+  }
+  return out;
+}
+
 export function patchFromEntries(entries, summaries = []) {
   const byPath = new Map(summaries.map((summary) => [summary.path, summary]));
   const chunks = [];
