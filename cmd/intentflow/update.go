@@ -44,6 +44,9 @@ func runUpdate(args []string) error {
 }
 
 // exitStatus 让子命令带着自己的退出码返回，main 不再统一改成 1。
-type exitStatus struct{ code int }
+type exitStatus struct {
+	code   int
+	silent bool
+}
 
 func (e *exitStatus) Error() string { return fmt.Sprintf("退出码 %d", e.code) }

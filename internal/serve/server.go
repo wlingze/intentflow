@@ -279,7 +279,7 @@ func (g *gzipResponseWriter) Flush() {
 
 func gzipMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method == http.MethodHead || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") || r.URL.Path == "/api/events" {
+		if r.Method == http.MethodHead || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") || strings.HasSuffix(r.URL.Path, "/api/events") {
 			next.ServeHTTP(w, r)
 			return
 		}
@@ -501,7 +501,7 @@ func logRequests(next http.Handler, out io.Writer) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		next.ServeHTTP(w, r)
-		if strings.HasPrefix(r.URL.Path, "/api/") {
+		if strings.Contains(r.URL.Path, "/api/") {
 			fmt.Fprintf(out, "  %s %s %s\n", r.Method, r.URL.Path, time.Since(start).Round(time.Millisecond))
 		}
 	})

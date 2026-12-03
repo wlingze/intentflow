@@ -1,11 +1,11 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { searchDiff } from '../lib/searchDiff';
+import { searchDiff } from '@intentflow/ui/diff';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { loadMatch, saveMatch } from '../lib/exactPref';
 import { SearchHitList } from './SearchHitList';
 import { IconChevronRight, IconClose } from './Icons';
-import { cx } from '../lib/format';
+import { cx } from '@intentflow/ui';
 import styles from './SymbolPanel.module.css';
 
 const OPEN_KEY = 'intentflow.symbol-open';

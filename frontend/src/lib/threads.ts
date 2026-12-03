@@ -1,5 +1,5 @@
 import type { CodeFile, Comment, Quote, Side, Thread } from '../types';
-import { fileDiff } from './fileDiff';
+import { fileDiff } from '@intentflow/ui/diff';
 
 export interface AnchorInfo {
   /** 文件或行号不在当前 diff 范围里。 */

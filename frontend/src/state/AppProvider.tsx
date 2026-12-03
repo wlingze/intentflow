@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type Dispatch, type ReactNode } from 'react';
 import { httpSource, type SourceUpdate, type WorkbenchSource } from '../lib/api';
 import { loadLocalReview, saveLocalReview } from '../lib/localReview';
-import { sameList } from '../lib/visibleFiles';
+import { sameList } from '@intentflow/ui/virtual';
 import { loadPrefs, savePrefs } from '../lib/prefs';
 import type { Comment, DiffLayout, Payload, RangeOption, ReviewSession, ReviewSummary, RevisionList, Side, Thread, ThreadFilter, ThreadsPayload } from '../types';
 

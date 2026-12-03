@@ -1,11 +1,22 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { allDirs, buildTree, countChanged, countFiles, countViewed, dirAncestors, fileRowTone, type TreeNode } from '../lib/tree';
-import { initialExpanded, saveTreeOpen, toggleDir } from '../lib/treeExpand';
+import {
+  allDirs,
+  buildTree,
+  countChanged,
+  countFiles,
+  countViewed,
+  dirAncestors,
+  fileRowTone,
+  initialExpanded,
+  saveTreeOpen,
+  toggleDir,
+  type TreeNode,
+} from '@intentflow/ui/tree';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
-import type { DiffStats } from '../lib/diff';
+import type { DiffStats } from '@intentflow/ui/diff';
 import { IconChevronRight, IconChevrons, IconComment, IconFolder } from './Icons';
-import { FileIcon } from './FileTypeIcon';
+import { FileIcon } from '@intentflow/ui/file-icon';
 import { markOnce } from '../lib/marks';
 import styles from './FileTree.module.css';
 

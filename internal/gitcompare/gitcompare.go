@@ -269,6 +269,35 @@ func (r *Repo) Renames(base, head string) (map[string]string, error) {
 	return renames, nil
 }
 
+// ChangedFiles 列出 base..head 之间改动过的文件，路径相对 Subdir。
+// 用 --name-only：重命名只算新路径一次。head 为空表示工作区。
+func (r *Repo) ChangedFiles(base, head string) ([]string, error) {
+	if strings.TrimSpace(base) == "" {
+		return nil, nil
+	}
+	args := []string{"diff", "--name-only", "--no-color", "-z", base}
+	if head != "" && !strings.EqualFold(head, "WORKTREE") {
+		args = append(args, head)
+	}
+	if r.Subdir != "" {
+		args = append(args, "--", r.Subdir)
+	}
+	out, err := git(r.Root, args...)
+	if err != nil {
+		return nil, err
+	}
+	paths := []string{}
+	for _, field := range strings.Split(out, "\x00") {
+		if field == "" {
+			continue
+		}
+		if p, ok := r.rel(field); ok && p != "" {
+			paths = append(paths, p)
+		}
+	}
+	return paths, nil
+}
+
 // nameStatus 是一条 --name-status -z 记录。rename/copy 有两个路径。
 type nameStatus struct {
 	status  string

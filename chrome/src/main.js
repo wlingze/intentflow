@@ -1,7 +1,8 @@
-import { mountWorkbench } from '../../frontend/src/workbench';
+import '@intentflow/ui/styles.css';
+import { mountWorkbench } from 'intentflow-frontend/workbench';
 import { parsePrUrl } from './github.js';
-import { clearStageMarks } from '../../frontend/src/lib/marks';
-import { setGitHubReviewOpen } from '../../frontend/src/lib/githubReview';
+import { clearStageMarks } from 'intentflow-frontend/lib/marks';
+import { setGitHubReviewOpen } from 'intentflow-frontend/lib/githubReview';
 import { createPrSource } from './prSource.js';
 import { UPDATE_URL, fetchLatestVersion, fetchReleaseNotes } from './update.js';
 
