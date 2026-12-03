@@ -119,7 +119,12 @@ func TestDirIndexAndWorkbenchRouting(t *testing.T) {
 	if index.Code != 200 {
 		t.Fatalf("index = %d %s", index.Code, body)
 	}
-	for _, want := range []string{"intentflow", "feat/dir", "feat: directory index", "abc12345", "↑2", "↓1", "3 文件", "工作区 4", "abcd1234"} {
+	for _, want := range []string{
+		"intentflow", "feat/dir", "feat: directory index", "abc12345",
+		`>↑</span>2 <span class="down">↓</span>1`,
+		`title="相对基线改动的文件数">3</span>`,
+		"未提交 4", "abcd1234",
+	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("index missing %q:\n%s", want, body)
 		}

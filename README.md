@@ -312,13 +312,15 @@ intentflow serve --pr-dir /srv/intentflow/prs --host 127.0.0.1 --port 8080
 才构建。
 
 ```bash
-intentflow serve --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 8080
-# 主页：http://127.0.0.1:8080/
-# 分支：http://127.0.0.1:8080/wt/<id>/
-# JSON：http://127.0.0.1:8080/api/repos.json
+intentflow dirindex --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 18123
+# 主页：http://127.0.0.1:18123/
+# 分支：http://127.0.0.1:18123/wt/<id>/
+# JSON：http://127.0.0.1:18123/api/repos.json
 ```
 
-`--root` 与 `--dir` 等价。扫描规则：
+`--dir` 必填，`--host` 默认 `0.0.0.0`，`--port` 默认 `18123`。
+旧的 `intentflow serve --dir ...` 仍可用，但会打印废弃提示；请改用
+`intentflow dirindex`。扫描规则：
 
 - 从根目录向下最多 4 层；隐藏目录与 `node_modules`、`vendor`、`target`、
   `dist`、`build`、`out`、`bin` 整棵跳过。
@@ -399,8 +401,8 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 | `--out` | `review.json` 导出目录；`export` 时是静态站点目录 |
 | `--diff`, `--patch` | 补丁文件；`-` 表示 stdin |
 | `--pr-dir` | PR 目录，按 `/pr/<owner>/<repo>/<number>` 路由 |
-| `--dir` | 目录模式：扫描 Git 仓库与 worktree，主页按 `/wt/<id>/` 进入 |
-| `--root` | 同 `--dir` |
+| `--dir` | `dirindex` 必填：扫描 Git 仓库与 worktree，主页按 `/wt/<id>/` 进入 |
+| `--root` | 同 `--dir`；`serve` 模式已废弃 |
 | `--no-github` | 只读本地 PR 目录，不回退抓取 GitHub |
 | `--no-restart` | 二进制被重新构建时不自动重启；页面仍提示新构建 |
 | `--force` | `export` 时允许输出目录非空 |
