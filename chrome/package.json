@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "@intentflow/ui": "workspace:*",
+    "intentflow-frontend": "workspace:*"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.7.0",
