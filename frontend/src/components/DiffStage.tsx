@@ -436,10 +436,11 @@ export function DiffStage() {
             </div>
           )}
           {renderStart > 0 && <div aria-hidden style={{ height: Math.max(0, offsets[renderStart] - LIST_PAD_TOP) }} />}
-          {windowFiles.map((file) => (
+          {windowFiles.map((file, index) => (
             <FileDiffCard
               key={file.path}
               file={file}
+              contentTop={offsets[renderStart + index]}
               layout={code.layout}
               wrap={code.wrap}
               viewed={viewed.includes(viewedEntry(file.path))}

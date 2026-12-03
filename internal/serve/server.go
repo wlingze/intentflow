@@ -4,6 +4,8 @@ package serve
 import (
 	"compress/gzip"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -16,6 +18,7 @@ import (
 	"path"
 	"runtime"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
@@ -49,8 +52,56 @@ type Config struct {
 	Shutdown *Shutdown
 	// Watcher 非空时 /api/events 推送工作区变化，页面据此刷新 diff。
 	Watcher *Watcher
+	// Version 非空时 /api/payload 用它做字节缓存与 ETag：版本没变就复用
+	// 上次序列化的 JSON，并让 If-None-Match 直接拿到 304。
+	Version func() string
 	// Update 非空时 /api/update 返回最新版本状态；静态导出没有该接口。
 	Update func() updatecheck.Status
+}
+
+// payloadBytes 缓存默认 revision 的序列化结果与 ETag。
+// 页面自动刷新时内容常常没变，复用 body 可以少一次 JSON 序列化与 gzip。
+type payloadBytes struct {
+	mu      sync.Mutex
+	version string
+	etag    string
+	body    []byte
+}
+
+func (c *payloadBytes) get(version string, build func() ([]byte, error)) ([]byte, string, error) {
+	if version != "" {
+		c.mu.Lock()
+		if c.version == version && c.body != nil {
+			body, etag := c.body, c.etag
+			c.mu.Unlock()
+			return body, etag, nil
+		}
+		c.mu.Unlock()
+	}
+	body, err := build()
+	if err != nil {
+		return nil, "", err
+	}
+	sum := sha256.Sum256(body)
+	etag := `"` + hex.EncodeToString(sum[:8]) + `"`
+	if version != "" {
+		c.mu.Lock()
+		c.version, c.etag, c.body = version, etag, body
+		c.mu.Unlock()
+	}
+	return body, etag, nil
+}
+
+// etagMatch 兼容 If-None-Match 的列表与弱校验写法。
+func etagMatch(header, etag string) bool {
+	for _, candidate := range strings.Split(header, ",") {
+		candidate = strings.TrimSpace(candidate)
+		candidate = strings.TrimPrefix(candidate, "W/")
+		if candidate == etag || candidate == "*" {
+			return true
+		}
+	}
+	return false
 }
 
 func NewHandler(cfg Config) (http.Handler, error) {
@@ -71,14 +122,16 @@ func NewHandler(cfg Config) (http.Handler, error) {
 		}
 		return p
 	}
+	payloadCache := &payloadBytes{}
 	payloadHandler := func(w http.ResponseWriter, r *http.Request) {
 		var p contract.Payload
-		if id := r.URL.Query().Get("revision"); id != "" {
+		revision := r.URL.Query().Get("revision")
+		if revision != "" {
 			if cfg.Load == nil {
 				writeError(w, 400, "当前比较不支持切换 revision")
 				return
 			}
-			next, err := cfg.Load(id)
+			next, err := cfg.Load(revision)
 			if err != nil {
 				writeError(w, 400, err.Error())
 				return
@@ -87,7 +140,29 @@ func NewHandler(cfg Config) (http.Handler, error) {
 		} else {
 			p = cfg.Payload()
 		}
-		writeJSON(w, 200, withState(p))
+		p = withState(p)
+		// 显式 revision 每次重建，不做跨请求缓存；默认 revision 用内容版本。
+		version := ""
+		if cfg.Version != nil && revision == "" {
+			version = cfg.Version()
+		}
+		body, etag, err := payloadCache.get(version, func() ([]byte, error) {
+			return json.Marshal(p)
+		})
+		if err != nil {
+			writeError(w, 500, err.Error())
+			return
+		}
+		header := w.Header()
+		header.Set("Content-Type", "application/json; charset=utf-8")
+		header.Set("Cache-Control", "no-store")
+		header.Set("ETag", etag)
+		if etagMatch(r.Header.Get("If-None-Match"), etag) {
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(body)
 	}
 	// The .json names are what a static export writes next to index.html.
 	mux.HandleFunc("GET /api/payload", payloadHandler)
@@ -243,7 +318,9 @@ func (g *gzipResponseWriter) WriteHeader(status int) {
 	}
 	g.wrote = true
 	contentType := g.Header().Get("Content-Type")
-	if g.Header().Get("Content-Encoding") != "" || strings.HasPrefix(contentType, "image/") || strings.HasPrefix(contentType, "font/") {
+	// 304 没有正文：不能声明 gzip，也不该让 Close 写一个空的 gzip 流。
+	// 图片、字体同理直接透传。
+	if status == http.StatusNotModified || g.Header().Get("Content-Encoding") != "" || strings.HasPrefix(contentType, "image/") || strings.HasPrefix(contentType, "font/") {
 		g.plain = true
 		g.ResponseWriter.WriteHeader(status)
 		return
@@ -283,9 +360,12 @@ func gzipMiddleware(next http.Handler) http.Handler {
 			next.ServeHTTP(w, r)
 			return
 		}
-		gz := gzip.NewWriter(w)
-		defer gz.Close()
-		next.ServeHTTP(&gzipResponseWriter{ResponseWriter: w, writer: gz}, r)
+		gw := &gzipResponseWriter{ResponseWriter: w, writer: gzip.NewWriter(w)}
+		next.ServeHTTP(gw, r)
+		// 透传的响应没走 gzip writer；Close 只用于收尾真正压缩过的正文。
+		if gw.wrote && !gw.plain {
+			_ = gw.writer.Close()
+		}
 	})
 }
 

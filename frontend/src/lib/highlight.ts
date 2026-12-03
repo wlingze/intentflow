@@ -1,73 +1,86 @@
 import hljs from 'highlight.js/lib/core';
-import c from 'highlight.js/lib/languages/c';
-import cmake from 'highlight.js/lib/languages/cmake';
-import cpp from 'highlight.js/lib/languages/cpp';
-import csharp from 'highlight.js/lib/languages/csharp';
-import css from 'highlight.js/lib/languages/css';
-import dockerfile from 'highlight.js/lib/languages/dockerfile';
-import go from 'highlight.js/lib/languages/go';
-import groovy from 'highlight.js/lib/languages/groovy';
-import ini from 'highlight.js/lib/languages/ini';
-import java from 'highlight.js/lib/languages/java';
-import javascript from 'highlight.js/lib/languages/javascript';
-import json from 'highlight.js/lib/languages/json';
-import kotlin from 'highlight.js/lib/languages/kotlin';
-import lua from 'highlight.js/lib/languages/lua';
-import makefile from 'highlight.js/lib/languages/makefile';
-import markdown from 'highlight.js/lib/languages/markdown';
-import php from 'highlight.js/lib/languages/php';
-import protobuf from 'highlight.js/lib/languages/protobuf';
-import python from 'highlight.js/lib/languages/python';
-import ruby from 'highlight.js/lib/languages/ruby';
-import rust from 'highlight.js/lib/languages/rust';
-import scala from 'highlight.js/lib/languages/scala';
-import scss from 'highlight.js/lib/languages/scss';
-import shell from 'highlight.js/lib/languages/bash';
-import sql from 'highlight.js/lib/languages/sql';
-import swift from 'highlight.js/lib/languages/swift';
-import typescript from 'highlight.js/lib/languages/typescript';
-import xml from 'highlight.js/lib/languages/xml';
-import yaml from 'highlight.js/lib/languages/yaml';
 import type { LanguageFn } from 'highlight.js';
 
 export interface EmphasisRange { start: number; end: number }
 
-// Only these grammars are ever registered, so the bundle stays proportional to
-// the languages the diff can actually show. A missing id renders as plain text.
-const GRAMMARS: Record<string, LanguageFn> = {
-  // XML must exist before the JS/TS grammars compile their JSX sub-language.
-  xml,
-  c,
-  cpp,
-  csharp,
-  go,
-  rust,
-  java,
-  kotlin,
-  scala,
-  python,
-  javascript,
-  typescript,
-  php,
-  ruby,
-  swift,
-  lua,
-  shell,
-  sql,
-  yaml,
-  json,
-  toml: ini,
-  css,
-  scss,
-  markdown,
-  docker: dockerfile,
-  makefile,
-  cmake,
-  groovy,
-  protobuf,
+type GrammarLoader = () => Promise<{ default: LanguageFn }>;
+
+// 语法包按语言拆成独立 chunk：首屏只需要可见文件用到的一两种。
+// 加载完成前未注册的语言按纯文本渲染，卡片在 ensureLanguage 完成后重画。
+const GRAMMARS: Record<string, GrammarLoader> = {
+  xml: () => import('highlight.js/lib/languages/xml'),
+  c: () => import('highlight.js/lib/languages/c'),
+  cpp: () => import('highlight.js/lib/languages/cpp'),
+  csharp: () => import('highlight.js/lib/languages/csharp'),
+  go: () => import('highlight.js/lib/languages/go'),
+  rust: () => import('highlight.js/lib/languages/rust'),
+  java: () => import('highlight.js/lib/languages/java'),
+  kotlin: () => import('highlight.js/lib/languages/kotlin'),
+  scala: () => import('highlight.js/lib/languages/scala'),
+  python: () => import('highlight.js/lib/languages/python'),
+  javascript: () => import('highlight.js/lib/languages/javascript'),
+  typescript: () => import('highlight.js/lib/languages/typescript'),
+  php: () => import('highlight.js/lib/languages/php'),
+  ruby: () => import('highlight.js/lib/languages/ruby'),
+  swift: () => import('highlight.js/lib/languages/swift'),
+  lua: () => import('highlight.js/lib/languages/lua'),
+  shell: () => import('highlight.js/lib/languages/bash'),
+  sql: () => import('highlight.js/lib/languages/sql'),
+  yaml: () => import('highlight.js/lib/languages/yaml'),
+  json: () => import('highlight.js/lib/languages/json'),
+  toml: () => import('highlight.js/lib/languages/ini'),
+  css: () => import('highlight.js/lib/languages/css'),
+  scss: () => import('highlight.js/lib/languages/scss'),
+  markdown: () => import('highlight.js/lib/languages/markdown'),
+  docker: () => import('highlight.js/lib/languages/dockerfile'),
+  makefile: () => import('highlight.js/lib/languages/makefile'),
+  cmake: () => import('highlight.js/lib/languages/cmake'),
+  groovy: () => import('highlight.js/lib/languages/groovy'),
+  protobuf: () => import('highlight.js/lib/languages/protobuf'),
 };
 
-// Backend language ids win; these aliases only smooth over extension-like ids.
+// JSX 子语言要先于 JS/TS 注册。php 也引用了 XML 片段。
+const GRAMMAR_DEPS: Record<string, string[]> = {
+  javascript: ['xml'],
+  typescript: ['xml'],
+  php: ['xml'],
+};
+
+const pendingGrammars = new Map<string, Promise<void>>();
+
+/** 语法已注册。首次渲染用它决定是否先按纯文本画。 */
+export function grammarReady(language?: string): boolean {
+  const id = normalizeLanguage(language);
+  return !!id && !!hljs.getLanguage(id);
+}
+
+async function registerGrammar(id: string): Promise<void> {
+  if (hljs.getLanguage(id)) return;
+  const running = pendingGrammars.get(id);
+  if (running) return running;
+  const loader = GRAMMARS[id];
+  if (!loader) return;
+  const task = (async () => {
+    const module = await loader();
+    for (const dependency of GRAMMAR_DEPS[id] ?? []) await registerGrammar(dependency);
+    hljs.registerLanguage(id, module.default);
+  })().finally(() => pendingGrammars.delete(id));
+  pendingGrammars.set(id, task);
+  return task;
+}
+
+/** 按需加载一门语法；未知语言直接返回。 */
+export async function ensureLanguage(language?: string): Promise<void> {
+  const id = normalizeLanguage(language);
+  if (!id || !GRAMMARS[id]) return;
+  await registerGrammar(id);
+}
+
+/** 测试与离线导出用：一次注册全部语法。 */
+export async function ensureAllLanguages(): Promise<void> {
+  await Promise.all(Object.keys(GRAMMARS).map((id) => registerGrammar(id)));
+}
+
 const ALIASES: Record<string, string> = {
   'c++': 'cpp',
   cxx: 'cpp',
@@ -213,14 +226,10 @@ function readSpans(html: string, code: string): Span[] | null {
 const CACHE_LIMIT = 4000;
 const cache = new Map<string, Span[]>();
 
-// Importing is on demand; registering is cheap and must be complete before the
-// first highlight so JSX can resolve its XML sub-language.
-for (const [id, grammar] of Object.entries(GRAMMARS)) hljs.registerLanguage(id, grammar);
 
 function spansFor(code: string, language?: string): Span[] {
   const id = normalizeLanguage(language);
-  const grammar = GRAMMARS[id];
-  if (!grammar || !code) return [];
+  if (!code || !hljs.getLanguage(id)) return [];
   const key = `${id}\u0000${code}`;
   const hit = cache.get(key);
   if (hit) {
@@ -385,7 +394,7 @@ export interface LinePainter {
  */
 export function linePainter(code: string, language?: string): LinePainter {
   const id = normalizeLanguage(language);
-  if (!GRAMMARS[id] || !code) {
+  if (!code || !hljs.getLanguage(id)) {
     return { paint: (_line, text, word = '', emphasis = []) => highlight(text, language, word, emphasis) };
   }
   const document = spansForDocument(code, id);

@@ -127,3 +127,17 @@ describe('RowVirtualizer per-index estimates', () => {
     expect(virtual.totalHeight).toBe(62);
   });
 });
+
+describe('RowVirtualizer estimate caching', () => {
+  it('asks the caller for each index at most once', () => {
+    let calls = 0;
+    const virtual = new RowVirtualizer(50, 20, () => { calls += 1; return 22; });
+    expect(virtual.totalHeight).toBe(1_100);
+    expect(calls).toBe(50);
+    // 重建（例如测量高度变化）不应重复调用 estimateAt。
+    virtual.setHeight(3, 40);
+    expect(virtual.heightOf(3)).toBe(40);
+    expect(calls).toBe(50);
+    expect(virtual.totalHeight).toBe(1_118);
+  });
+});

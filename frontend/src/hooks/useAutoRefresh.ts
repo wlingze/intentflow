@@ -65,8 +65,19 @@ export function useAutoRefresh() {
           if (!disposed) dispatch({ type: 'revisions/loaded', revisions });
           return;
         }
-        const payload = await source.fetchPayload(pickRevision(startId, revisions));
+        const id = pickRevision(startId, revisions);
+        // 内容没变时服务端回 304，refreshPayload 返回 null：只更新 revision
+        // 列表，不重建 diff，也不触发整页重渲染。
+        // revision 换掉了（例如工作区改动已提交、worktree 条目消失）必须走
+        // 完整读取：304 会保留旧页面的 revisionId，与新的列表对不上。
+        const payload = source.refreshPayload && id === startId
+          ? await source.refreshPayload(id)
+          : await source.fetchPayload(id);
         if (disposed) return;
+        if (!payload) {
+          dispatch({ type: 'revisions/loaded', revisions });
+          return;
+        }
         const live = latest.current;
         if (live.revisionLoading || (live.revisionId || live.payload?.session.context.revision) !== startId) return;
         dispatch({ type: 'payload/refresh', id: payload.session.context.revision, payload });

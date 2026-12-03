@@ -38,6 +38,8 @@ export interface WorkbenchSource {
   dispose?: () => void;
   /** 首屏之后的可选升级（分批正文、GitHub 评论、更完整的页面数据）。 */
   subscribe?: (listener: (payload: Payload, update?: SourceUpdate) => void) => () => void;
+  /** 自动刷新：内容未变时返回 null（服务端 304），调用方跳过整页重渲染。 */
+  refreshPayload?: (revision?: string) => Promise<Payload | null>;
   /** 读取文件完整内容：GitHub 走 head/base 的 raw，独立页用本地 payload。 */
   fetchFile?: (path: string) => Promise<string>;
 }
@@ -54,9 +56,38 @@ async function jsonResponse<T>(response: Response): Promise<T> {
   return body;
 }
 
-export async function fetchPayload(revision?: string): Promise<Payload> {
+// 页面会话内记住上一次 payload 的 ETag：自动刷新时带上，服务端可回 304。
+// 只按 revision 复用；切换 revision 后旧 ETag 没有意义。
+let payloadTag: { revision: string; etag: string } | null = null;
+
+interface PayloadResult {
+  payload: Payload | null;
+  notModified: boolean;
+}
+
+async function requestPayload(revision: string | undefined, conditional: boolean): Promise<PayloadResult> {
+  const key = revision ?? '';
   const query = revision ? `?revision=${encodeURIComponent(revision)}` : '';
-  return jsonResponse<Payload>(await fetch(`${apiPath('payload.json')}${query}`, { cache: 'no-store' }));
+  const headers: Record<string, string> = {};
+  if (conditional && payloadTag && payloadTag.revision === key) headers['If-None-Match'] = payloadTag.etag;
+  const response = await fetch(`${apiPath('payload.json')}${query}`, { cache: 'no-store', headers });
+  if (conditional && response.status === 304) return { payload: null, notModified: true };
+  const payload = await jsonResponse<Payload>(response);
+  const etag = response.headers.get('ETag');
+  // 用服务端实际生效的 revision 做键：首屏请求不带 revision，但正文属于
+  // worktree；后续自动刷新请求 worktree 时必须能命中同一个 ETag。
+  if (etag) payloadTag = { revision: payload.session.context.revision || key, etag };
+  return { payload, notModified: false };
+}
+
+export async function fetchPayload(revision?: string): Promise<Payload> {
+  const result = await requestPayload(revision, false);
+  return result.payload as Payload;
+}
+
+/** 自动刷新入口：内容未变化时返回 null，不触发 payload/replace。 */
+export async function refreshPayload(revision?: string): Promise<Payload | null> {
+  return (await requestPayload(revision, true)).payload;
 }
 
 export async function fetchRevisions(): Promise<RevisionList> {
@@ -78,7 +109,7 @@ export async function shutdownServer(): Promise<void> {
   }));
 }
 
-export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions };
+export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions, refreshPayload };
 
 export async function submitReview(request: ReviewSubmission): Promise<{ status: string }> {
   return jsonResponse<{ status: string }>(await fetch(apiPath('submission'), {

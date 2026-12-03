@@ -234,7 +234,7 @@ func runServe(args []string) error {
 	}
 	cfg := serve.Config{
 		Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
-		Payload: a.payload, Revisions: a.revisions, Load: a.load,
+		Payload: a.payload, Revisions: a.revisions, Load: a.load, Version: a.payloadVersion,
 		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
 		Update: newUpdateChecker().Status,
 	}
@@ -910,6 +910,18 @@ func (a *app) refreshWorktree(id string) error {
 		a.current = rev
 	}
 	return nil
+}
+
+// payloadVersion 是 /api/payload 的字节缓存键。工作区指纹、当前 revision、
+// 基线与终点任一变化都会换键；目录比较没有 Git，指纹为空，内容恒定。
+func (a *app) payloadVersion() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	id := ""
+	if a.current != nil {
+		id = a.current.id
+	}
+	return a.worktreeFP + "\x00" + id + "\x00" + a.baseSHA + "\x00" + a.headSHA
 }
 
 // worktreeFingerprint 是 Watcher 的轮询源；目录比较没有 Git，不监听。
