@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.37.4
+// @version      0.4.40
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -13,6 +13,7 @@
 // @grant        GM_xmlhttpRequest
 // @grant        GM_deleteValue
 // @connect      github.com
+// @connect      api.github.com
 // @connect      patch-diff.githubusercontent.com
 // @connect      raw.githubusercontent.com
 // @run-at       document-idle
@@ -440,8 +441,8 @@
     react_production.use = function(usable) {
       return ReactSharedInternals.H.use(usable);
     };
-    react_production.useActionState = function(action2, initialState2, permalink) {
-      return ReactSharedInternals.H.useActionState(action2, initialState2, permalink);
+    react_production.useActionState = function(action, initialState2, permalink) {
+      return ReactSharedInternals.H.useActionState(action, initialState2, permalink);
     };
     react_production.useCallback = function(callback, deps) {
       return ReactSharedInternals.H.useCallback(callback, deps);
@@ -924,8 +925,8 @@
     reactDom_production.unstable_batchedUpdates = function(fn, a) {
       return fn(a);
     };
-    reactDom_production.useFormState = function(action2, initialState2, permalink) {
-      return ReactSharedInternals.H.useFormState(action2, initialState2, permalink);
+    reactDom_production.useFormState = function(action, initialState2, permalink) {
+      return ReactSharedInternals.H.useFormState(action, initialState2, permalink);
     };
     reactDom_production.useFormStatus = function() {
       return ReactSharedInternals.H.useHostTransitionStatus();
@@ -1065,11 +1066,11 @@
       return a.stateNode.current === a ? fiber : alternate;
     }
     function findCurrentHostFiberImpl(node) {
-      var tag = node.tag;
-      if (5 === tag || 26 === tag || 27 === tag || 6 === tag) return node;
+      var tag2 = node.tag;
+      if (5 === tag2 || 26 === tag2 || 27 === tag2 || 6 === tag2) return node;
       for (node = node.child; null !== node; ) {
-        tag = findCurrentHostFiberImpl(node);
-        if (null !== tag) return tag;
+        tag2 = findCurrentHostFiberImpl(node);
+        if (null !== tag2) return tag2;
         node = node.sibling;
       }
       return null;
@@ -1724,15 +1725,15 @@
     }
     function getInstanceFromNode(node) {
       if (node = node[internalInstanceKey] || node[internalContainerInstanceKey]) {
-        var tag = node.tag;
-        if (5 === tag || 6 === tag || 13 === tag || 31 === tag || 26 === tag || 27 === tag || 3 === tag)
+        var tag2 = node.tag;
+        if (5 === tag2 || 6 === tag2 || 13 === tag2 || 31 === tag2 || 26 === tag2 || 27 === tag2 || 3 === tag2)
           return node;
       }
       return null;
     }
     function getNodeFromInstance(inst) {
-      var tag = inst.tag;
-      if (5 === tag || 26 === tag || 27 === tag || 6 === tag) return inst.stateNode;
+      var tag2 = inst.tag;
+      if (5 === tag2 || 26 === tag2 || 27 === tag2 || 6 === tag2) return inst.stateNode;
       throw Error(formatProdErrorMessage(33));
     }
     function getResourcesFromRoot(root3) {
@@ -2821,8 +2822,8 @@
       return 3 === sourceFiber.tag ? sourceFiber.stateNode : null;
     }
     var emptyContextObject = {};
-    function FiberNode(tag, pendingProps, key, mode) {
-      this.tag = tag;
+    function FiberNode(tag2, pendingProps, key, mode) {
+      this.tag = tag2;
       this.key = key;
       this.sibling = this.child = this.return = this.stateNode = this.type = this.elementType = null;
       this.index = 0;
@@ -2835,8 +2836,8 @@
       this.childLanes = this.lanes = 0;
       this.alternate = null;
     }
-    function createFiberImplClass(tag, pendingProps, key, mode) {
-      return new FiberNode(tag, pendingProps, key, mode);
+    function createFiberImplClass(tag2, pendingProps, key, mode) {
+      return new FiberNode(tag2, pendingProps, key, mode);
     }
     function shouldConstruct(Component) {
       Component = Component.prototype;
@@ -3119,26 +3120,26 @@
     function popHydrationState(fiber) {
       if (fiber !== hydrationParentFiber) return false;
       if (!isHydrating) return popToNextHostParent(fiber), isHydrating = true, false;
-      var tag = fiber.tag, JSCompiler_temp;
-      if (JSCompiler_temp = 3 !== tag && 27 !== tag) {
-        if (JSCompiler_temp = 5 === tag)
+      var tag2 = fiber.tag, JSCompiler_temp;
+      if (JSCompiler_temp = 3 !== tag2 && 27 !== tag2) {
+        if (JSCompiler_temp = 5 === tag2)
           JSCompiler_temp = fiber.type, JSCompiler_temp = !("form" !== JSCompiler_temp && "button" !== JSCompiler_temp) || shouldSetTextContent(fiber.type, fiber.memoizedProps);
         JSCompiler_temp = !JSCompiler_temp;
       }
       JSCompiler_temp && nextHydratableInstance && throwOnHydrationMismatch(fiber);
       popToNextHostParent(fiber);
-      if (13 === tag) {
+      if (13 === tag2) {
         fiber = fiber.memoizedState;
         fiber = null !== fiber ? fiber.dehydrated : null;
         if (!fiber) throw Error(formatProdErrorMessage(317));
         nextHydratableInstance = getNextHydratableInstanceAfterHydrationBoundary(fiber);
-      } else if (31 === tag) {
+      } else if (31 === tag2) {
         fiber = fiber.memoizedState;
         fiber = null !== fiber ? fiber.dehydrated : null;
         if (!fiber) throw Error(formatProdErrorMessage(317));
         nextHydratableInstance = getNextHydratableInstanceAfterHydrationBoundary(fiber);
       } else
-        27 === tag ? (tag = nextHydratableInstance, isSingletonScope(fiber.type) ? (fiber = previousHydratableOnEnteringScopedSingleton, previousHydratableOnEnteringScopedSingleton = null, nextHydratableInstance = fiber) : nextHydratableInstance = tag) : nextHydratableInstance = hydrationParentFiber ? getNextHydratable(fiber.stateNode.nextSibling) : null;
+        27 === tag2 ? (tag2 = nextHydratableInstance, isSingletonScope(fiber.type) ? (fiber = previousHydratableOnEnteringScopedSingleton, previousHydratableOnEnteringScopedSingleton = null, nextHydratableInstance = fiber) : nextHydratableInstance = tag2) : nextHydratableInstance = hydrationParentFiber ? getNextHydratable(fiber.stateNode.nextSibling) : null;
       return true;
     }
     function resetHydrationState() {
@@ -4394,8 +4395,8 @@
       memoCache.index++;
       return updateQueue;
     }
-    function basicStateReducer(state, action2) {
-      return "function" === typeof action2 ? action2(state) : action2;
+    function basicStateReducer(state, action) {
+      return "function" === typeof action ? action(state) : action;
     }
     function updateReducer(reducer2) {
       var hook = updateWorkInProgressHook();
@@ -4607,13 +4608,13 @@
       }
     }
     function runActionStateAction(actionQueue, node) {
-      var action2 = node.action, payload = node.payload, prevState = actionQueue.state;
+      var action = node.action, payload = node.payload, prevState = actionQueue.state;
       if (node.isTransition) {
         var prevTransition = ReactSharedInternals.T, currentTransition = {};
         currentTransition.types = null !== prevTransition ? prevTransition.types : null;
         ReactSharedInternals.T = currentTransition;
         try {
-          var returnValue = action2(prevState, payload), onStartTransitionFinish = ReactSharedInternals.S;
+          var returnValue = action(prevState, payload), onStartTransitionFinish = ReactSharedInternals.S;
           null !== onStartTransitionFinish && onStartTransitionFinish(currentTransition, returnValue);
           handleActionReturnValue(actionQueue, node, returnValue);
         } catch (error2) {
@@ -4623,7 +4624,7 @@
         }
       } else
         try {
-          prevTransition = action2(prevState, payload), handleActionReturnValue(actionQueue, node, prevTransition);
+          prevTransition = action(prevState, payload), handleActionReturnValue(actionQueue, node, prevTransition);
         } catch (error$70) {
           onActionError(actionQueue, node, error$70);
         }
@@ -4664,7 +4665,7 @@
     function actionStateReducer(oldState, newState) {
       return newState;
     }
-    function mountActionState(action2, initialStateProp) {
+    function mountActionState(action, initialStateProp) {
       if (isHydrating) {
         var ssrFormState = workInProgressRoot.formState;
         if (null !== ssrFormState) {
@@ -4732,7 +4733,7 @@
       JSCompiler_inline_result$jscomp$0 = {
         state: initialStateProp,
         dispatch: null,
-        action: action2,
+        action,
         pending: null
       };
       JSCompiler_inline_result.queue = JSCompiler_inline_result$jscomp$0;
@@ -4744,14 +4745,14 @@
         ssrFormState
       );
       JSCompiler_inline_result$jscomp$0.dispatch = ssrFormState;
-      JSCompiler_inline_result.memoizedState = action2;
+      JSCompiler_inline_result.memoizedState = action;
       return [initialStateProp, ssrFormState, false];
     }
-    function updateActionState(action2) {
+    function updateActionState(action) {
       var stateHook = updateWorkInProgressHook();
-      return updateActionStateImpl(stateHook, currentHook, action2);
+      return updateActionStateImpl(stateHook, currentHook, action);
     }
-    function updateActionStateImpl(stateHook, currentStateHook, action2) {
+    function updateActionStateImpl(stateHook, currentStateHook, action) {
       currentStateHook = updateReducerImpl(
         stateHook,
         currentStateHook,
@@ -4768,35 +4769,35 @@
       else state = currentStateHook;
       currentStateHook = updateWorkInProgressHook();
       var actionQueue = currentStateHook.queue, dispatch = actionQueue.dispatch;
-      action2 !== currentStateHook.memoizedState && (currentlyRenderingFiber.flags |= 2048, pushSimpleEffect(
+      action !== currentStateHook.memoizedState && (currentlyRenderingFiber.flags |= 2048, pushSimpleEffect(
         9,
         { destroy: void 0 },
-        actionStateActionEffect.bind(null, actionQueue, action2),
+        actionStateActionEffect.bind(null, actionQueue, action),
         null
       ));
       return [state, dispatch, stateHook];
     }
-    function actionStateActionEffect(actionQueue, action2) {
-      actionQueue.action = action2;
+    function actionStateActionEffect(actionQueue, action) {
+      actionQueue.action = action;
     }
-    function rerenderActionState(action2) {
+    function rerenderActionState(action) {
       var stateHook = updateWorkInProgressHook(), currentStateHook = currentHook;
       if (null !== currentStateHook)
-        return updateActionStateImpl(stateHook, currentStateHook, action2);
+        return updateActionStateImpl(stateHook, currentStateHook, action);
       updateWorkInProgressHook();
       stateHook = stateHook.memoizedState;
       currentStateHook = updateWorkInProgressHook();
       var dispatch = currentStateHook.queue.dispatch;
-      currentStateHook.memoizedState = action2;
+      currentStateHook.memoizedState = action;
       return [stateHook, dispatch, false];
     }
-    function pushSimpleEffect(tag, inst, create, deps) {
-      tag = { tag, create, deps, inst, next: null };
+    function pushSimpleEffect(tag2, inst, create, deps) {
+      tag2 = { tag: tag2, create, deps, inst, next: null };
       inst = currentlyRenderingFiber.updateQueue;
       null === inst && (inst = createFunctionComponentUpdateQueue(), currentlyRenderingFiber.updateQueue = inst);
       create = inst.lastEffect;
-      null === create ? inst.lastEffect = tag.next = tag : (deps = create.next, create.next = tag, tag.next = deps, inst.lastEffect = tag);
-      return tag;
+      null === create ? inst.lastEffect = tag2.next = tag2 : (deps = create.next, create.next = tag2, tag2.next = deps, inst.lastEffect = tag2);
+      return tag2;
     }
     function updateRef() {
       return updateWorkInProgressHook().memoizedState;
@@ -4960,7 +4961,7 @@
     }
     function noop() {
     }
-    function startHostTransition(formFiber, pendingState, action2, formData) {
+    function startHostTransition(formFiber, pendingState, action, formData) {
       if (5 !== formFiber.tag) throw Error(formatProdErrorMessage(476));
       var queue = ensureFormComponentIsStateful(formFiber).queue;
       startTransition(
@@ -4968,9 +4969,9 @@
         queue,
         pendingState,
         sharedNotPendingObject,
-        null === action2 ? noop : function() {
+        null === action ? noop : function() {
           requestFormReset$1(formFiber);
-          return action2(formData);
+          return action(formData);
         }
       );
     }
@@ -5044,29 +5045,29 @@
         provider = provider.return;
       }
     }
-    function dispatchReducerAction(fiber, queue, action2) {
+    function dispatchReducerAction(fiber, queue, action) {
       var lane = requestUpdateLane();
-      action2 = {
+      action = {
         lane,
         revertLane: 0,
         gesture: null,
-        action: action2,
+        action,
         hasEagerState: false,
         eagerState: null,
         next: null
       };
-      isRenderPhaseUpdate(fiber) ? enqueueRenderPhaseUpdate(queue, action2) : (action2 = enqueueConcurrentHookUpdate(fiber, queue, action2, lane), null !== action2 && (scheduleUpdateOnFiber(action2, fiber, lane), entangleTransitionUpdate(action2, queue, lane)));
+      isRenderPhaseUpdate(fiber) ? enqueueRenderPhaseUpdate(queue, action) : (action = enqueueConcurrentHookUpdate(fiber, queue, action, lane), null !== action && (scheduleUpdateOnFiber(action, fiber, lane), entangleTransitionUpdate(action, queue, lane)));
     }
-    function dispatchSetState(fiber, queue, action2) {
+    function dispatchSetState(fiber, queue, action) {
       var lane = requestUpdateLane();
-      dispatchSetStateInternal(fiber, queue, action2, lane);
+      dispatchSetStateInternal(fiber, queue, action, lane);
     }
-    function dispatchSetStateInternal(fiber, queue, action2, lane) {
+    function dispatchSetStateInternal(fiber, queue, action, lane) {
       var update2 = {
         lane,
         revertLane: 0,
         gesture: null,
-        action: action2,
+        action,
         hasEagerState: false,
         eagerState: null,
         next: null
@@ -5076,7 +5077,7 @@
         var alternate = fiber.alternate;
         if (0 === fiber.lanes && (null === alternate || 0 === alternate.lanes) && (alternate = queue.lastRenderedReducer, null !== alternate))
           try {
-            var currentState = queue.lastRenderedState, eagerState = alternate(currentState, action2);
+            var currentState = queue.lastRenderedState, eagerState = alternate(currentState, action);
             update2.hasEagerState = true;
             update2.eagerState = eagerState;
             if (objectIs(eagerState, currentState))
@@ -5084,18 +5085,18 @@
           } catch (error2) {
           } finally {
           }
-        action2 = enqueueConcurrentHookUpdate(fiber, queue, update2, lane);
-        if (null !== action2)
-          return scheduleUpdateOnFiber(action2, fiber, lane), entangleTransitionUpdate(action2, queue, lane), true;
+        action = enqueueConcurrentHookUpdate(fiber, queue, update2, lane);
+        if (null !== action)
+          return scheduleUpdateOnFiber(action, fiber, lane), entangleTransitionUpdate(action, queue, lane), true;
       }
       return false;
     }
-    function dispatchOptimisticSetState(fiber, throwIfDuringRender, queue, action2) {
-      action2 = {
+    function dispatchOptimisticSetState(fiber, throwIfDuringRender, queue, action) {
+      action = {
         lane: 2,
         revertLane: requestTransitionLane(),
         gesture: null,
-        action: action2,
+        action,
         hasEagerState: false,
         eagerState: null,
         next: null
@@ -5106,7 +5107,7 @@
         throwIfDuringRender = enqueueConcurrentHookUpdate(
           fiber,
           queue,
-          action2,
+          action,
           2
         ), null !== throwIfDuringRender && scheduleUpdateOnFiber(throwIfDuringRender, fiber, 2);
     }
@@ -7538,10 +7539,10 @@
       }
     }
     function insertOrAppendPlacementNodeIntoContainer(node, before, parent, parentFragmentInstances) {
-      var tag = node.tag;
-      if (5 === tag || 6 === tag)
-        tag = node.stateNode, before ? (9 === parent.nodeType ? parent.body : "HTML" === parent.nodeName ? parent.ownerDocument.body : parent).insertBefore(tag, before) : (before = 9 === parent.nodeType ? parent.body : "HTML" === parent.nodeName ? parent.ownerDocument.body : parent, before.appendChild(tag), parent = parent._reactRootContainer, null !== parent && void 0 !== parent || null !== before.onclick || (before.onclick = noop$1)), commitNewChildToFragmentInstances(node, parentFragmentInstances), viewTransitionMutationContext = true;
-      else if (4 !== tag && (27 === tag && (commitNewChildToFragmentInstances(node, parentFragmentInstances), parentFragmentInstances = null, isSingletonScope(node.type) && (parent = node.stateNode, before = null)), node = node.child, null !== node))
+      var tag2 = node.tag;
+      if (5 === tag2 || 6 === tag2)
+        tag2 = node.stateNode, before ? (9 === parent.nodeType ? parent.body : "HTML" === parent.nodeName ? parent.ownerDocument.body : parent).insertBefore(tag2, before) : (before = 9 === parent.nodeType ? parent.body : "HTML" === parent.nodeName ? parent.ownerDocument.body : parent, before.appendChild(tag2), parent = parent._reactRootContainer, null !== parent && void 0 !== parent || null !== before.onclick || (before.onclick = noop$1)), commitNewChildToFragmentInstances(node, parentFragmentInstances), viewTransitionMutationContext = true;
+      else if (4 !== tag2 && (27 === tag2 && (commitNewChildToFragmentInstances(node, parentFragmentInstances), parentFragmentInstances = null, isSingletonScope(node.type) && (parent = node.stateNode, before = null)), node = node.child, null !== node))
         for (insertOrAppendPlacementNodeIntoContainer(
           node,
           before,
@@ -7556,10 +7557,10 @@
           ), node = node.sibling;
     }
     function insertOrAppendPlacementNode(node, before, parent, parentFragmentInstances) {
-      var tag = node.tag;
-      if (5 === tag || 6 === tag)
-        tag = node.stateNode, before ? parent.insertBefore(tag, before) : parent.appendChild(tag), commitNewChildToFragmentInstances(node, parentFragmentInstances), viewTransitionMutationContext = true;
-      else if (4 !== tag && (27 === tag && (commitNewChildToFragmentInstances(node, parentFragmentInstances), parentFragmentInstances = null, isSingletonScope(node.type) && (parent = node.stateNode)), node = node.child, null !== node))
+      var tag2 = node.tag;
+      if (5 === tag2 || 6 === tag2)
+        tag2 = node.stateNode, before ? parent.insertBefore(tag2, before) : parent.appendChild(tag2), commitNewChildToFragmentInstances(node, parentFragmentInstances), viewTransitionMutationContext = true;
+      else if (4 !== tag2 && (27 === tag2 && (commitNewChildToFragmentInstances(node, parentFragmentInstances), parentFragmentInstances = null, isSingletonScope(node.type) && (parent = node.stateNode)), node = node.child, null !== node))
         for (insertOrAppendPlacementNode(
           node,
           before,
@@ -8380,8 +8381,8 @@
       wakeables.forEach(function(wakeable) {
         if (!retryCache.has(wakeable)) {
           retryCache.add(wakeable);
-          var retry = resolveRetryWakeable.bind(null, finishedWork, wakeable);
-          wakeable.then(retry, retry);
+          var retry2 = resolveRetryWakeable.bind(null, finishedWork, wakeable);
+          wakeable.then(retry2, retry2);
         }
       });
     }
@@ -9742,10 +9743,10 @@
     }
     function isRenderConsistentWithExternalStores(finishedWork) {
       for (var node = finishedWork; ; ) {
-        var tag = node.tag;
-        if ((0 === tag || 11 === tag || 15 === tag) && node.flags & 16384 && (tag = node.updateQueue, null !== tag && (tag = tag.stores, null !== tag)))
-          for (var i = 0; i < tag.length; i++) {
-            var check2 = tag[i], getSnapshot = check2.getSnapshot;
+        var tag2 = node.tag;
+        if ((0 === tag2 || 11 === tag2 || 15 === tag2) && node.flags & 16384 && (tag2 = node.updateQueue, null !== tag2 && (tag2 = tag2.stores, null !== tag2)))
+          for (var i = 0; i < tag2.length; i++) {
+            var check2 = tag2[i], getSnapshot = check2.getSnapshot;
             check2 = check2.value;
             try {
               if (!objectIs(getSnapshot(), check2)) return false;
@@ -9753,9 +9754,9 @@
               return false;
             }
           }
-        tag = node.child;
-        if (node.subtreeFlags & 16384 && null !== tag)
-          tag.return = node, node = tag;
+        tag2 = node.child;
+        if (node.subtreeFlags & 16384 && null !== tag2)
+          tag2.return = node, node = tag2;
         else {
           if (node === finishedWork) break;
           for (; null === node.sibling; ) {
@@ -10255,10 +10256,10 @@
                       end$jscomp$0
                     );
                     if (startMarker && endMarker && (1 !== selection.rangeCount || selection.anchorNode !== startMarker.node || selection.anchorOffset !== startMarker.offset || selection.focusNode !== endMarker.node || selection.focusOffset !== endMarker.offset)) {
-                      var range = doc.createRange();
-                      range.setStart(startMarker.node, startMarker.offset);
+                      var range2 = doc.createRange();
+                      range2.setStart(startMarker.node, startMarker.offset);
                       selection.removeAllRanges();
-                      start$jscomp$0 > end$jscomp$0 ? (selection.addRange(range), selection.extend(endMarker.node, endMarker.offset)) : (range.setEnd(endMarker.node, endMarker.offset), selection.addRange(range));
+                      start$jscomp$0 > end$jscomp$0 ? (selection.addRange(range2), selection.extend(endMarker.node, endMarker.offset)) : (range2.setEnd(endMarker.node, endMarker.offset), selection.addRange(range2));
                     }
                   }
                 }
@@ -10636,10 +10637,10 @@
     }
     function extractEvents$1(dispatchQueue, domEventName, maybeTargetInst, nativeEvent, nativeEventTarget) {
       if ("submit" === domEventName && maybeTargetInst && maybeTargetInst.stateNode === nativeEventTarget) {
-        var action2 = coerceFormActionProp(
+        var action = coerceFormActionProp(
           (nativeEventTarget[internalPropsKey] || null).action
         ), submitter = nativeEvent.submitter;
-        submitter && (domEventName = (domEventName = submitter[internalPropsKey] || null) ? coerceFormActionProp(domEventName.formAction) : submitter.getAttribute("formAction"), null !== domEventName && (action2 = domEventName, submitter = null));
+        submitter && (domEventName = (domEventName = submitter[internalPropsKey] || null) ? coerceFormActionProp(domEventName.formAction) : submitter.getAttribute("formAction"), null !== domEventName && (action = domEventName, submitter = null));
         var event = new SyntheticEvent(
           "action",
           "action",
@@ -10662,22 +10663,22 @@
                         pending: true,
                         data: formData,
                         method: nativeEventTarget.method,
-                        action: action2
+                        action
                       },
                       null,
                       formData
                     );
                   }
                 } else
-                  "function" === typeof action2 && (event.preventDefault(), formData = new FormData(nativeEventTarget, submitter), startHostTransition(
+                  "function" === typeof action && (event.preventDefault(), formData = new FormData(nativeEventTarget, submitter), startHostTransition(
                     maybeTargetInst,
                     {
                       pending: true,
                       data: formData,
                       method: nativeEventTarget.method,
-                      action: action2
+                      action
                     },
-                    action2,
+                    action,
                     formData
                   ));
               },
@@ -11185,13 +11186,13 @@
       clientText = normalizeMarkupForTextOrAttribute(clientText);
       return normalizeMarkupForTextOrAttribute(serverText) === clientText ? true : false;
     }
-    function setProp(domElement, tag, key, value2, props, prevValue) {
+    function setProp(domElement, tag2, key, value2, props, prevValue) {
       switch (key) {
         case "children":
           if ("string" === typeof value2)
-            "body" === tag || "textarea" === tag && "" === value2 || setTextContent(domElement, value2);
+            "body" === tag2 || "textarea" === tag2 && "" === value2 || setTextContent(domElement, value2);
           else if ("number" === typeof value2 || "bigint" === typeof value2)
-            "body" !== tag && setTextContent(domElement, "" + value2);
+            "body" !== tag2 && setTextContent(domElement, "" + value2);
           else return;
           break;
         case "className":
@@ -11211,13 +11212,13 @@
           setValueForStyles(domElement, value2, prevValue);
           return;
         case "data":
-          if ("object" !== tag) {
+          if ("object" !== tag2) {
             setValueForKnownAttribute(domElement, "data", value2);
             break;
           }
         case "src":
         case "href":
-          if ("" === value2 && ("a" !== tag || "href" !== key)) {
+          if ("" === value2 && ("a" !== tag2 || "href" !== key)) {
             domElement.removeAttribute(key);
             break;
           }
@@ -11237,28 +11238,28 @@
             );
             break;
           } else
-            "function" === typeof prevValue && ("formAction" === key ? ("input" !== tag && setProp(domElement, tag, "name", props.name, props, null), setProp(
+            "function" === typeof prevValue && ("formAction" === key ? ("input" !== tag2 && setProp(domElement, tag2, "name", props.name, props, null), setProp(
               domElement,
-              tag,
+              tag2,
               "formEncType",
               props.formEncType,
               props,
               null
             ), setProp(
               domElement,
-              tag,
+              tag2,
               "formMethod",
               props.formMethod,
               props,
               null
             ), setProp(
               domElement,
-              tag,
+              tag2,
               "formTarget",
               props.formTarget,
               props,
               null
-            )) : (setProp(domElement, tag, "encType", props.encType, props, null), setProp(domElement, tag, "method", props.method, props, null), setProp(domElement, tag, "target", props.target, props, null)));
+            )) : (setProp(domElement, tag2, "encType", props.encType, props, null), setProp(domElement, tag2, "method", props.method, props, null), setProp(domElement, tag2, "target", props.target, props, null)));
           if (null == value2 || "symbol" === typeof value2 || "boolean" === typeof value2) {
             domElement.removeAttribute(key);
             break;
@@ -11453,7 +11454,7 @@
       }
       viewTransitionMutationContext = true;
     }
-    function setPropOnCustomElement(domElement, tag, key, value2, props, prevValue) {
+    function setPropOnCustomElement(domElement, tag2, key, value2, props, prevValue) {
       switch (key) {
         case "style":
           setValueForStyles(domElement, value2, prevValue);
@@ -11495,8 +11496,8 @@
         default:
           if (!registrationNameDependencies.hasOwnProperty(key))
             a: {
-              if ("o" === key[0] && "n" === key[1] && (props = key.endsWith("Capture"), prevValue = key.slice(2, props ? key.length - 7 : void 0), tag = domElement[internalPropsKey] || null, tag = null != tag ? tag[key] : null, "function" === typeof tag && domElement.removeEventListener(prevValue, tag, props), "function" === typeof value2)) {
-                "function" !== typeof tag && null !== tag && (key in domElement ? domElement[key] = null : domElement.hasAttribute(key) && domElement.removeAttribute(key));
+              if ("o" === key[0] && "n" === key[1] && (props = key.endsWith("Capture"), prevValue = key.slice(2, props ? key.length - 7 : void 0), tag2 = domElement[internalPropsKey] || null, tag2 = null != tag2 ? tag2[key] : null, "function" === typeof tag2 && domElement.removeEventListener(prevValue, tag2, props), "function" === typeof value2)) {
+                "function" !== typeof tag2 && null !== tag2 && (key in domElement ? domElement[key] = null : domElement.hasAttribute(key) && domElement.removeAttribute(key));
                 domElement.addEventListener(prevValue, value2, props);
                 break a;
               }
@@ -11507,8 +11508,8 @@
       }
       viewTransitionMutationContext = true;
     }
-    function setInitialProperties(domElement, tag, props) {
-      switch (tag) {
+    function setInitialProperties(domElement, tag2, props) {
+      switch (tag2) {
         case "div":
         case "span":
         case "svg":
@@ -11535,13 +11536,13 @@
                     break;
                   case "children":
                   case "dangerouslySetInnerHTML":
-                    throw Error(formatProdErrorMessage(137, tag));
+                    throw Error(formatProdErrorMessage(137, tag2));
                   default:
-                    setProp(domElement, tag, propKey, propValue, props, null);
+                    setProp(domElement, tag2, propKey, propValue, props, null);
                 }
             }
-          hasSrcSet && setProp(domElement, tag, "srcSet", props.srcSet, props, null);
-          hasSrc && setProp(domElement, tag, "src", props.src, props, null);
+          hasSrcSet && setProp(domElement, tag2, "srcSet", props.srcSet, props, null);
+          hasSrc && setProp(domElement, tag2, "src", props.src, props, null);
           return;
         case "input":
           listenToNonDelegatedEvent("invalid", domElement);
@@ -11572,10 +11573,10 @@
                   case "children":
                   case "dangerouslySetInnerHTML":
                     if (null != propValue$204)
-                      throw Error(formatProdErrorMessage(137, tag));
+                      throw Error(formatProdErrorMessage(137, tag2));
                     break;
                   default:
-                    setProp(domElement, tag, hasSrc, propValue$204, props, null);
+                    setProp(domElement, tag2, hasSrc, propValue$204, props, null);
                 }
             }
           initInput(
@@ -11604,12 +11605,12 @@
                 case "multiple":
                   hasSrc = defaultValue;
                 default:
-                  setProp(domElement, tag, hasSrcSet, defaultValue, props, null);
+                  setProp(domElement, tag2, hasSrcSet, defaultValue, props, null);
               }
-          tag = propKey;
+          tag2 = propKey;
           props = propValue;
           domElement.multiple = !!hasSrc;
-          null != tag ? updateOptions(domElement, !!hasSrc, tag, false) : null != props && updateOptions(domElement, !!hasSrc, props, true);
+          null != tag2 ? updateOptions(domElement, !!hasSrc, tag2, false) : null != props && updateOptions(domElement, !!hasSrc, props, true);
           return;
         case "textarea":
           listenToNonDelegatedEvent("invalid", domElement);
@@ -11630,7 +11631,7 @@
                   if (null != defaultValue) throw Error(formatProdErrorMessage(91));
                   break;
                 default:
-                  setProp(domElement, tag, propValue, defaultValue, props, null);
+                  setProp(domElement, tag2, propValue, defaultValue, props, null);
               }
           initTextarea(domElement, hasSrc, hasSrcSet, propKey);
           return;
@@ -11642,7 +11643,7 @@
                   domElement.selected = hasSrc && "function" !== typeof hasSrc && "symbol" !== typeof hasSrc;
                   break;
                 default:
-                  setProp(domElement, tag, checked, hasSrc, props, null);
+                  setProp(domElement, tag2, checked, hasSrc, props, null);
               }
           return;
         case "dialog":
@@ -11687,17 +11688,17 @@
               switch (defaultChecked) {
                 case "children":
                 case "dangerouslySetInnerHTML":
-                  throw Error(formatProdErrorMessage(137, tag));
+                  throw Error(formatProdErrorMessage(137, tag2));
                 default:
-                  setProp(domElement, tag, defaultChecked, hasSrc, props, null);
+                  setProp(domElement, tag2, defaultChecked, hasSrc, props, null);
               }
           return;
         default:
-          if (isCustomElement(tag)) {
+          if (isCustomElement(tag2)) {
             for (propValue$204 in props)
               props.hasOwnProperty(propValue$204) && (hasSrc = props[propValue$204], void 0 !== hasSrc && setPropOnCustomElement(
                 domElement,
-                tag,
+                tag2,
                 propValue$204,
                 hasSrc,
                 props,
@@ -11707,11 +11708,11 @@
           }
       }
       for (defaultValue in props)
-        props.hasOwnProperty(defaultValue) && (hasSrc = props[defaultValue], null != hasSrc && setProp(domElement, tag, defaultValue, hasSrc, props, null));
+        props.hasOwnProperty(defaultValue) && (hasSrc = props[defaultValue], null != hasSrc && setProp(domElement, tag2, defaultValue, hasSrc, props, null));
     }
     var emptyProps = {};
-    function updateProperties(domElement, tag, lastProps, nextProps) {
-      switch (tag) {
+    function updateProperties(domElement, tag2, lastProps, nextProps) {
+      switch (tag2) {
         case "div":
         case "span":
         case "svg":
@@ -11734,7 +11735,7 @@
                 case "defaultValue":
                   lastDefaultValue = lastProp;
                 default:
-                  nextProps.hasOwnProperty(propKey) || setProp(domElement, tag, propKey, null, nextProps, lastProp);
+                  nextProps.hasOwnProperty(propKey) || setProp(domElement, tag2, propKey, null, nextProps, lastProp);
               }
           }
           for (var propKey$221 in nextProps) {
@@ -11769,12 +11770,12 @@
                 case "children":
                 case "dangerouslySetInnerHTML":
                   if (null != propKey)
-                    throw Error(formatProdErrorMessage(137, tag));
+                    throw Error(formatProdErrorMessage(137, tag2));
                   break;
                 default:
                   propKey !== lastProp && setProp(
                     domElement,
-                    tag,
+                    tag2,
                     propKey$221,
                     propKey,
                     nextProps,
@@ -11805,7 +11806,7 @@
                 default:
                   nextProps.hasOwnProperty(type) || setProp(
                     domElement,
-                    tag,
+                    tag2,
                     type,
                     null,
                     nextProps,
@@ -11828,17 +11829,17 @@
                 default:
                   type !== lastDefaultValue && setProp(
                     domElement,
-                    tag,
+                    tag2,
                     name,
                     type,
                     nextProps,
                     lastDefaultValue
                   );
               }
-          tag = defaultValue;
+          tag2 = defaultValue;
           lastProps = value2;
           nextProps = propKey;
-          null != propKey$221 ? updateOptions(domElement, !!lastProps, propKey$221, false) : !!nextProps !== !!lastProps && (null != tag ? updateOptions(domElement, !!lastProps, tag, true) : updateOptions(domElement, !!lastProps, lastProps ? [] : "", false));
+          null != propKey$221 ? updateOptions(domElement, !!lastProps, propKey$221, false) : !!nextProps !== !!lastProps && (null != tag2 ? updateOptions(domElement, !!lastProps, tag2, true) : updateOptions(domElement, !!lastProps, lastProps ? [] : "", false));
           return;
         case "textarea":
           propKey = propKey$221 = null;
@@ -11850,7 +11851,7 @@
                 case "children":
                   break;
                 default:
-                  setProp(domElement, tag, defaultValue, null, nextProps, name);
+                  setProp(domElement, tag2, defaultValue, null, nextProps, name);
               }
           for (value2 in nextProps)
             if (name = nextProps[value2], type = lastProps[value2], nextProps.hasOwnProperty(value2) && (null != name || null != type))
@@ -11869,7 +11870,7 @@
                   if (null != name) throw Error(formatProdErrorMessage(91));
                   break;
                 default:
-                  name !== type && setProp(domElement, tag, value2, name, nextProps, type);
+                  name !== type && setProp(domElement, tag2, value2, name, nextProps, type);
               }
           updateTextarea(domElement, propKey$221, propKey);
           return;
@@ -11883,7 +11884,7 @@
                 default:
                   setProp(
                     domElement,
-                    tag,
+                    tag2,
                     propKey$237,
                     null,
                     nextProps,
@@ -11900,7 +11901,7 @@
                 default:
                   setProp(
                     domElement,
-                    tag,
+                    tag2,
                     lastDefaultValue,
                     propKey$221,
                     nextProps,
@@ -11924,19 +11925,19 @@
         case "wbr":
         case "menuitem":
           for (var propKey$242 in lastProps)
-            propKey$221 = lastProps[propKey$242], lastProps.hasOwnProperty(propKey$242) && null != propKey$221 && !nextProps.hasOwnProperty(propKey$242) && setProp(domElement, tag, propKey$242, null, nextProps, propKey$221);
+            propKey$221 = lastProps[propKey$242], lastProps.hasOwnProperty(propKey$242) && null != propKey$221 && !nextProps.hasOwnProperty(propKey$242) && setProp(domElement, tag2, propKey$242, null, nextProps, propKey$221);
           for (checked in nextProps)
             if (propKey$221 = nextProps[checked], propKey = lastProps[checked], nextProps.hasOwnProperty(checked) && propKey$221 !== propKey && (null != propKey$221 || null != propKey))
               switch (checked) {
                 case "children":
                 case "dangerouslySetInnerHTML":
                   if (null != propKey$221)
-                    throw Error(formatProdErrorMessage(137, tag));
+                    throw Error(formatProdErrorMessage(137, tag2));
                   break;
                 default:
                   setProp(
                     domElement,
-                    tag,
+                    tag2,
                     checked,
                     propKey$221,
                     nextProps,
@@ -11945,11 +11946,11 @@
               }
           return;
         default:
-          if (isCustomElement(tag)) {
+          if (isCustomElement(tag2)) {
             for (var propKey$247 in lastProps)
               propKey$221 = lastProps[propKey$247], lastProps.hasOwnProperty(propKey$247) && void 0 !== propKey$221 && !nextProps.hasOwnProperty(propKey$247) && setPropOnCustomElement(
                 domElement,
-                tag,
+                tag2,
                 propKey$247,
                 void 0,
                 nextProps,
@@ -11958,7 +11959,7 @@
             for (defaultChecked in nextProps)
               propKey$221 = nextProps[defaultChecked], propKey = lastProps[defaultChecked], !nextProps.hasOwnProperty(defaultChecked) || propKey$221 === propKey || void 0 === propKey$221 && void 0 === propKey || setPropOnCustomElement(
                 domElement,
-                tag,
+                tag2,
                 defaultChecked,
                 propKey$221,
                 nextProps,
@@ -11968,9 +11969,9 @@
           }
       }
       for (var propKey$252 in lastProps)
-        propKey$221 = lastProps[propKey$252], lastProps.hasOwnProperty(propKey$252) && null != propKey$221 && !nextProps.hasOwnProperty(propKey$252) && setProp(domElement, tag, propKey$252, null, nextProps, propKey$221);
+        propKey$221 = lastProps[propKey$252], lastProps.hasOwnProperty(propKey$252) && null != propKey$221 && !nextProps.hasOwnProperty(propKey$252) && setProp(domElement, tag2, propKey$252, null, nextProps, propKey$221);
       for (lastProp in nextProps)
-        propKey$221 = nextProps[lastProp], propKey = lastProps[lastProp], !nextProps.hasOwnProperty(lastProp) || propKey$221 === propKey || null == propKey$221 && null == propKey || setProp(domElement, tag, lastProp, propKey$221, nextProps, propKey);
+        propKey$221 = nextProps[lastProp], propKey = lastProps[lastProp], !nextProps.hasOwnProperty(lastProp) || propKey$221 === propKey || null == propKey$221 && null == propKey || setProp(domElement, tag2, lastProp, propKey$221, nextProps, propKey);
     }
     function isLikelyStaticResource(initiatorType) {
       switch (initiatorType) {
@@ -12555,9 +12556,9 @@
     function collectClientRects(child, rects) {
       if (6 === child.tag) {
         child = child.stateNode;
-        var range = child.ownerDocument.createRange();
-        range.selectNodeContents(child);
-        rects.push.apply(rects, range.getClientRects());
+        var range2 = child.ownerDocument.createRange();
+        range2.selectNodeContents(child);
+        rects.push.apply(rects, range2.getClientRects());
       } else
         child = getInstanceFromHostFiber(child), rects.push.apply(rects, child.getClientRects());
       return false;
@@ -12680,9 +12681,9 @@
       ), otherFiber = searchTarget, searchBoundary = searchTarget = null, fragmentFiber = null !== otherFiber)), fragmentFiber) : false;
     }
     function scrollTextNodeIntoView(textNode, resolvedAlignToTop) {
-      var range = textNode.ownerDocument.createRange();
-      range.selectNodeContents(textNode);
-      textNode = range.getBoundingClientRect();
+      var range2 = textNode.ownerDocument.createRange();
+      range2.selectNodeContents(textNode);
+      textNode = range2.getBoundingClientRect();
       window.scrollTo(
         window.scrollX + textNode.left,
         resolvedAlignToTop ? window.scrollY + textNode.top : window.scrollY + textNode.bottom - window.innerHeight
@@ -13107,17 +13108,17 @@
               options2
             );
             (options2 = preloadPropsMap.get(key)) && adoptPreloadPropsForStylesheet(href, options2);
-            var link = resource = ownerDocument.createElement("link");
-            markNodeAsHoistable(link);
-            setInitialProperties(link, "link", href);
-            link._p = new Promise(function(resolve, reject) {
-              link.onload = resolve;
-              link.onerror = reject;
+            var link2 = resource = ownerDocument.createElement("link");
+            markNodeAsHoistable(link2);
+            setInitialProperties(link2, "link", href);
+            link2._p = new Promise(function(resolve, reject) {
+              link2.onload = resolve;
+              link2.onerror = reject;
             });
-            link.addEventListener("load", function() {
+            link2.addEventListener("load", function() {
               state.loading |= 1;
             });
-            link.addEventListener("error", function() {
+            link2.addEventListener("error", function() {
               state.loading |= 2;
             });
             state.loading |= 4;
@@ -13536,7 +13537,7 @@
       _currentValue2: sharedNotPendingObject,
       _threadCount: 0
     };
-    function FiberRootNode(containerInfo, tag, hydrate, identifierPrefix, onUncaughtError, onCaughtError, onRecoverableError, onDefaultTransitionIndicator, formState) {
+    function FiberRootNode(containerInfo, tag2, hydrate, identifierPrefix, onUncaughtError, onCaughtError, onRecoverableError, onDefaultTransitionIndicator, formState) {
       this.tag = 1;
       this.containerInfo = containerInfo;
       this.pingCache = this.current = this.pendingChildren = null;
@@ -13557,10 +13558,10 @@
       this.transitionTypes = null;
       this.incompleteTransitions = /* @__PURE__ */ new Map();
     }
-    function createFiberRoot(containerInfo, tag, hydrate, initialChildren, hydrationCallbacks, isStrictMode, identifierPrefix, formState, onUncaughtError, onCaughtError, onRecoverableError, onDefaultTransitionIndicator) {
+    function createFiberRoot(containerInfo, tag2, hydrate, initialChildren, hydrationCallbacks, isStrictMode, identifierPrefix, formState, onUncaughtError, onCaughtError, onRecoverableError, onDefaultTransitionIndicator) {
       containerInfo = new FiberRootNode(
         containerInfo,
-        tag,
+        tag2,
         hydrate,
         identifierPrefix,
         onUncaughtError,
@@ -13569,19 +13570,19 @@
         onDefaultTransitionIndicator,
         formState
       );
-      tag = 1;
-      true === isStrictMode && (tag |= 24);
-      isStrictMode = createFiberImplClass(3, null, null, tag);
+      tag2 = 1;
+      true === isStrictMode && (tag2 |= 24);
+      isStrictMode = createFiberImplClass(3, null, null, tag2);
       containerInfo.current = isStrictMode;
       isStrictMode.stateNode = containerInfo;
-      tag = createCache();
-      tag.refCount++;
-      containerInfo.pooledCache = tag;
-      tag.refCount++;
+      tag2 = createCache();
+      tag2.refCount++;
+      containerInfo.pooledCache = tag2;
+      tag2.refCount++;
       isStrictMode.memoizedState = {
         element: initialChildren,
         isDehydrated: hydrate,
-        cache: tag
+        cache: tag2
       };
       initializeUpdateQueue(isStrictMode);
       return containerInfo;
@@ -13728,16 +13729,16 @@
         var nearestMounted = getNearestMountedFiber(targetNode);
         if (null === nearestMounted) targetNode = null;
         else {
-          var tag = nearestMounted.tag;
-          if (13 === tag) {
+          var tag2 = nearestMounted.tag;
+          if (13 === tag2) {
             targetNode = getSuspenseInstanceFromFiber(nearestMounted);
             if (null !== targetNode) return targetNode;
             targetNode = null;
-          } else if (31 === tag) {
+          } else if (31 === tag2) {
             targetNode = getActivityInstanceFromFiber(nearestMounted);
             if (null !== targetNode) return targetNode;
             targetNode = null;
-          } else if (3 === tag) {
+          } else if (3 === tag2) {
             if (nearestMounted.stateNode.current.memoizedState.isDehydrated)
               return 3 === nearestMounted.tag ? nearestMounted.stateNode.containerInfo : null;
             targetNode = null;
@@ -14054,15 +14055,15 @@
           if ("function" === typeof submitterOrAction)
             formProps || scheduleReplayQueueIfNeeded(i);
           else if (formProps) {
-            var action2 = null;
+            var action = null;
             if (submitterOrAction && submitterOrAction.hasAttribute("formAction"))
               if (form = submitterOrAction, formProps = submitterOrAction[internalPropsKey] || null)
-                action2 = formProps.formAction;
+                action = formProps.formAction;
               else {
                 if (null !== findInstanceBlockingTarget(form)) continue;
               }
-            else action2 = formProps.action;
-            "function" === typeof action2 ? i[queuedTarget + 1] = action2 : (i.splice(queuedTarget, 3), queuedTarget -= 3);
+            else action = formProps.action;
+            "function" === typeof action ? i[queuedTarget + 1] = action : (i.splice(queuedTarget, 3), queuedTarget -= 3);
             scheduleReplayQueueIfNeeded(i);
           }
         }
@@ -14275,8 +14276,8 @@
   async function fetchUpdateStatus() {
     return jsonResponse(await fetch(apiPath("update.json"), { cache: "no-store" }));
   }
-  async function fetchReleaseNotes$1(tag) {
-    const response = await fetch(`https://api.github.com/repos/wlingze/intentflow/releases/tags/${encodeURIComponent(tag)}`, {
+  async function fetchReleaseNotes$1(tag2) {
+    const response = await fetch(`https://api.github.com/repos/wlingze/intentflow/releases/tags/${encodeURIComponent(tag2)}`, {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(8e3)
     });
@@ -14325,51 +14326,6 @@
     } catch {
       return null;
     }
-  }
-  function listLocalDrafts(context) {
-    const out = [];
-    try {
-      for (let index = 0; index < localStorage.length; index++) {
-        const key = localStorage.key(index);
-        if (!key?.startsWith(PREFIX$1)) continue;
-        const raw = localStorage.getItem(key);
-        if (!raw) continue;
-        const doc = JSON.parse(raw);
-        if (doc?.context?.session_id !== context.session_id) continue;
-        if (doc.context.comparison_id === context.comparison_id || !doc.comments?.length) continue;
-        out.push({ comparison_id: doc.context.comparison_id, updated_at: doc.updated_at ?? "", comments: doc.comments.length });
-      }
-    } catch {
-      return out;
-    }
-    return out.sort((left2, right2) => right2.updated_at.localeCompare(left2.updated_at));
-  }
-  function lines(source2) {
-    return source2 ? source2.split("\n").length : 0;
-  }
-  function restoreLocalDraft(context, files, comparisonId) {
-    const source2 = loadLocalReview({ ...context, comparison_id: comparisonId });
-    if (!source2) return null;
-    const byPath = new Map(files.map((file) => [file.path, file]));
-    let adjusted = 0;
-    const comments2 = source2.comments.map((comment2) => {
-      if (!comment2.quote) return comment2;
-      const file = byPath.get(comment2.quote.file);
-      const length = file ? lines(comment2.quote.side === "before" ? file.before : file.after) : 0;
-      if (length && comment2.quote.start >= 1 && comment2.quote.end <= length) return comment2;
-      adjusted++;
-      return { ...comment2, quote: void 0 };
-    });
-    const viewed2 = source2.viewed.filter((entry) => byPath.has(entry.split("#")[0]));
-    const document2 = {
-      ...source2,
-      context,
-      comments: comments2,
-      viewed: viewed2,
-      reviewed_hunks: (source2.reviewed_hunks ?? []).filter((key) => byPath.has(key.split("@")[0])),
-      updated_at: ""
-    };
-    return { document: document2, adjusted };
   }
   function sortedPaths(paths) {
     return [...paths].sort();
@@ -14441,7 +14397,9 @@
       toast: null,
       toastSeq: 0,
       publishLabel: "",
-      closed: false
+      closed: false,
+      threads: { items: [], loading: false, loaded: false, error: "", warning: "", source: "api", viewer: "", author: "", reviews: [], filter: "all", focused: "" },
+      range: { options: [{ id: "all", label: "全部改动", kind: "all" }], current: "all", loading: "", error: "", token: 0 }
     };
     try {
       const snapshot = source2.preview?.();
@@ -14478,19 +14436,19 @@
       throw error2;
     }
   }
-  function reducer(state, action2) {
+  function reducer(state, action) {
     const changed = (next) => ({ ...state, ...next, editVersion: state.editVersion + 1 });
-    switch (action2.type) {
+    switch (action.type) {
       case "payload/loaded": {
-        const doc = action2.payload.session;
+        const doc = action.payload.session;
         return {
           ...state,
-          payload: action2.payload,
+          payload: action.payload,
           loading: false,
           preview: false,
-          pending: action2.pending ?? [],
+          pending: action.pending ?? [],
           error: null,
-          revisionId: action2.id ?? doc.context.revision,
+          revisionId: action.id ?? doc.context.revision,
           revisionLoading: null,
           comments: doc.comments,
           viewed: doc.viewed.filter((entry) => entry.includes("#")),
@@ -14503,116 +14461,179 @@
         };
       }
       case "payload/preview": {
-        return { ...state, payload: action2.payload, loading: true, preview: true, pending: action2.pending, error: null };
+        return { ...state, payload: action.payload, loading: true, preview: true, pending: action.pending, error: null };
       }
       case "payload/upgrade": {
-        const incoming = action2.payload.session;
+        const incoming = action.payload.session;
         const known = new Set(state.comments.map((comment2) => comment2.id));
-        const comments2 = [...state.comments, ...(incoming.comments ?? []).filter((comment2) => !known.has(comment2.id))];
+        const comments = [...state.comments, ...(incoming.comments ?? []).filter((comment2) => !known.has(comment2.id))];
         return {
           ...state,
-          payload: { ...action2.payload, session: { ...incoming, comments: comments2, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
-          comments: comments2,
-          pending: action2.pending ?? [],
+          payload: { ...action.payload, session: { ...incoming, comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+          comments,
+          pending: action.pending ?? [],
           loading: false,
           preview: false,
           error: null
         };
       }
       case "payload/error":
-        return { ...state, loading: false, error: action2.error };
+        return { ...state, loading: false, error: action.error };
       case "payload/retry":
         return { ...state, loading: true, error: null, loadAttempt: state.loadAttempt + 1 };
       case "payload/refresh": {
-        const session = action2.payload.session;
+        const session = action.payload.session;
         return {
           ...state,
-          payload: { ...action2.payload, session: { ...session, comments: state.comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
-          revisionId: action2.id || session.context.revision,
+          payload: { ...action.payload, session: { ...session, comments: state.comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+          revisionId: action.id || session.context.revision,
           revisionLoading: null,
           loading: false,
           error: null
         };
       }
       case "revisions/loaded":
-        return { ...state, revisions: action2.revisions };
+        return { ...state, revisions: action.revisions };
       case "revision/loading":
-        return { ...state, revisionLoading: action2.id };
+        return { ...state, revisionLoading: action.id };
       case "revision/error":
         return { ...state, revisionLoading: null };
       case "panel/toggle":
-        return { ...state, panels: { ...state.panels, [action2.panel]: !state.panels[action2.panel] } };
+        return { ...state, panels: { ...state.panels, [action.panel]: !state.panels[action.panel] } };
       case "drawer/set":
-        return { ...state, drawer: action2.drawer };
+        return { ...state, drawer: action.drawer };
       case "comment/add":
-        return changed({ comments: [...state.comments, action2.comment] });
+        return changed({ comments: [...state.comments, action.comment] });
       case "comment/update":
-        return changed({ comments: state.comments.map((c2) => c2.id === action2.id ? { ...c2, text: action2.text } : c2) });
+        return changed({ comments: state.comments.map((c2) => c2.id === action.id ? { ...c2, text: action.text } : c2) });
       case "comment/resolve":
-        return changed({ comments: state.comments.map((c2) => c2.id === action2.id ? { ...c2, resolved: action2.resolved } : c2) });
+        return changed({ comments: state.comments.map((c2) => c2.id === action.id ? { ...c2, resolved: action.resolved } : c2) });
       case "comment/delete":
-        return changed({ comments: state.comments.filter((c2) => c2.id !== action2.id) });
+        return changed({ comments: state.comments.filter((c2) => c2.id !== action.id) });
       case "viewed/toggle": {
-        const path2 = action2.entry.split("#")[0];
+        const path2 = action.entry.split("#")[0];
         const rest = state.viewed.filter((entry) => !entry.startsWith(`${path2}#`));
-        return changed({ viewed: state.viewed.includes(action2.entry) ? rest : [...rest, action2.entry] });
+        return changed({ viewed: state.viewed.includes(action.entry) ? rest : [...rest, action.entry] });
       }
       case "viewed/all":
-        return changed({ viewed: action2.value ? action2.entries : [], reviewedHunks: action2.value ? state.reviewedHunks : [] });
+        return changed({ viewed: action.value ? action.entries : [], reviewedHunks: action.value ? state.reviewedHunks : [] });
       case "hunk/toggle": {
-        const next = state.reviewedHunks.includes(action2.key) ? state.reviewedHunks.filter((key) => key !== action2.key) : [...state.reviewedHunks, action2.key];
+        const next = state.reviewedHunks.includes(action.key) ? state.reviewedHunks.filter((key) => key !== action.key) : [...state.reviewedHunks, action.key];
         return changed({ reviewedHunks: next });
       }
       case "hunk/replace": {
-        const others = state.reviewedHunks.filter((key) => !key.startsWith(`${action2.file}@`));
-        return changed({ reviewedHunks: [...others, ...action2.keys] });
+        const others = state.reviewedHunks.filter((key) => !key.startsWith(`${action.file}@`));
+        return changed({ reviewedHunks: [...others, ...action.keys] });
       }
       case "review/saving":
-        return action2.comparison !== state.payload?.session.context.comparison_id ? state : { ...state, saveStatus: "saving", saveError: "" };
+        return action.comparison !== state.payload?.session.context.comparison_id ? state : { ...state, saveStatus: "saving", saveError: "" };
       case "review/saved":
-        return action2.comparison !== state.payload?.session.context.comparison_id ? state : {
+        return action.comparison !== state.payload?.session.context.comparison_id ? state : {
           ...state,
-          savedVersion: Math.max(state.savedVersion, action2.version),
+          savedVersion: Math.max(state.savedVersion, action.version),
           saveStatus: "saved",
           saveError: "",
-          payload: { ...state.payload, session: { ...state.payload.session, updated_at: action2.updatedAt } }
+          payload: { ...state.payload, session: { ...state.payload.session, updated_at: action.updatedAt } }
         };
       case "review/error":
-        return action2.comparison !== state.payload?.session.context.comparison_id ? state : { ...state, saveStatus: "error", saveError: action2.error };
+        return action.comparison !== state.payload?.session.context.comparison_id ? state : { ...state, saveStatus: "error", saveError: action.error };
       case "review/imported":
         return !state.payload ? state : {
           ...state,
-          payload: { ...state.payload, session: action2.document },
-          comments: action2.document.comments,
-          viewed: action2.document.viewed.filter((entry) => entry.includes("#")),
-          reviewedHunks: (action2.document.reviewed_hunks ?? []).filter((entry) => entry.includes("#")),
+          payload: { ...state.payload, session: action.document },
+          comments: action.document.comments,
+          viewed: action.document.viewed.filter((entry) => entry.includes("#")),
+          reviewedHunks: (action.document.reviewed_hunks ?? []).filter((entry) => entry.includes("#")),
           editVersion: 0,
           savedVersion: 0,
           saveStatus: "saved",
           saveError: ""
         };
       case "code/reveal":
-        return { ...state, drawer: null, code: { ...state.code, reveal: { file: action2.file, token: state.code.revealToken + 1 }, revealToken: state.code.revealToken + 1, line: action2.line, side: action2.side ?? "after" } };
+        return { ...state, drawer: null, code: { ...state.code, reveal: { file: action.file, token: state.code.revealToken + 1 }, revealToken: state.code.revealToken + 1, line: action.line, side: action.side ?? "after" } };
       case "code/layout":
-        return { ...state, code: { ...state.code, layout: action2.layout } };
+        return { ...state, code: { ...state.code, layout: action.layout } };
       case "code/wrap":
-        return { ...state, code: { ...state.code, wrap: action2.wrap } };
+        return { ...state, code: { ...state.code, wrap: action.wrap } };
       case "code/word":
-        return { ...state, code: { ...state.code, word: action2.word } };
+        return { ...state, code: { ...state.code, word: action.word } };
       case "code/visible": {
-        if (sameList(state.code.visible, action2.files) && sameList(state.code.mounted, action2.mounted)) return state;
-        return { ...state, code: { ...state.code, visible: action2.files, mounted: action2.mounted } };
+        if (sameList(state.code.visible, action.files) && sameList(state.code.mounted, action.mounted)) return state;
+        return { ...state, code: { ...state.code, visible: action.files, mounted: action.mounted } };
       }
       case "tree/focus":
-        return { ...state, treeFocus: { path: action2.path, token: (state.treeFocus?.token ?? 0) + 1 } };
+        return { ...state, treeFocus: { path: action.path, token: (state.treeFocus?.token ?? 0) + 1 } };
       case "toast/show":
-        return { ...state, toast: { id: state.toastSeq + 1, message: action2.message, kind: action2.kind ?? "info" }, toastSeq: state.toastSeq + 1 };
+        return { ...state, toast: { id: state.toastSeq + 1, message: action.message, kind: action.kind ?? "info" }, toastSeq: state.toastSeq + 1 };
       case "toast/clear":
-        return state.toast?.id === action2.id ? { ...state, toast: null } : state;
+        return state.toast?.id === action.id ? { ...state, toast: null } : state;
       case "service/closed":
         return { ...state, closed: true };
       case "publish/capable":
-        return state.publishLabel === action2.label ? state : { ...state, publishLabel: action2.label };
+        return state.publishLabel === action.label ? state : { ...state, publishLabel: action.label };
+      case "comments/clear":
+        return changed({ comments: [] });
+      case "threads/loading":
+        return { ...state, threads: { ...state.threads, loading: true, error: "" } };
+      case "threads/loaded":
+        return {
+          ...state,
+          threads: {
+            ...state.threads,
+            items: action.payload.threads,
+            loading: false,
+            loaded: true,
+            error: "",
+            warning: action.payload.warning ?? "",
+            source: action.payload.source,
+            viewer: action.payload.viewer ?? state.threads.viewer,
+            author: action.payload.author ?? state.threads.author,
+            reviews: action.payload.reviews ?? state.threads.reviews
+          }
+        };
+      case "threads/error":
+        return { ...state, threads: { ...state.threads, loading: false, loaded: true, error: action.error } };
+      case "threads/reload":
+        return { ...state, threads: { ...state.threads, loaded: false, loading: false, error: "" } };
+      case "threads/filter":
+        return { ...state, threads: { ...state.threads, filter: action.filter } };
+      case "threads/focus":
+        return { ...state, drawer: "right", threads: { ...state.threads, focused: action.id, filter: "all" } };
+      case "threads/update":
+        return {
+          ...state,
+          threads: { ...state.threads, items: state.threads.items.map((thread2) => thread2.id === action.thread.id ? action.thread : thread2) }
+        };
+      case "range/options":
+        return {
+          ...state,
+          range: {
+            ...state.range,
+            options: action.options.length ? action.options : state.range.options,
+            current: action.current || state.range.current,
+            error: action.error ?? state.range.error
+          }
+        };
+      case "range/loading":
+        return { ...state, range: { ...state.range, loading: action.id, error: "" } };
+      case "range/error":
+        return { ...state, range: { ...state.range, loading: "", error: action.error } };
+      case "range/loaded": {
+        const incoming = action.payload.session;
+        const known = new Set(state.comments.map((comment2) => comment2.id));
+        const comments = [...state.comments, ...(incoming.comments ?? []).filter((comment2) => comment2.id.startsWith("gh-") && !known.has(comment2.id))];
+        return {
+          ...state,
+          payload: { ...action.payload, session: { ...incoming, comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+          comments,
+          loading: false,
+          preview: false,
+          pending: [],
+          error: null,
+          code: { ...state.code, reveal: null, line: void 0, side: void 0, visible: [], mounted: [] },
+          range: { ...state.range, current: action.id, loading: "", error: "", token: state.range.token + 1 }
+        };
+      }
       default:
         return state;
     }
@@ -14688,6 +14709,56 @@
     reactExports.useEffect(() => {
       savePrefs({ ...state.panels, wrap: state.code.wrap });
     }, [state.panels, state.code.wrap]);
+    const threadsBusy = reactExports.useRef(false);
+    const rangeBusy = reactExports.useRef(false);
+    reactExports.useEffect(() => {
+      const threads2 = source2.threads;
+      if (!threads2 || !state.payload || state.preview || state.threads.loaded || threadsBusy.current) return;
+      let cancelled = false;
+      threadsBusy.current = true;
+      dispatch({ type: "threads/loading" });
+      threads2.fetch(state.threads.items.length > 0).then((payload) => {
+        if (!cancelled) dispatch({ type: "threads/loaded", payload });
+      }).catch((error2) => {
+        if (!cancelled) dispatch({ type: "threads/error", error: error2 instanceof Error ? error2.message : String(error2) });
+      }).finally(() => {
+        threadsBusy.current = false;
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [source2, state.payload?.session.context.comparison_id, state.preview, state.threads.loaded]);
+    reactExports.useEffect(() => {
+      if (!source2.range || !state.payload || state.preview) return;
+      let cancelled = false;
+      source2.range.load().then((payload) => {
+        if (!cancelled) dispatch({ type: "range/options", options: payload.options, current: payload.current, error: payload.error });
+      }).catch((error2) => {
+        if (!cancelled) dispatch({ type: "range/options", options: [], current: "", error: error2 instanceof Error ? error2.message : String(error2) });
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [source2, state.payload?.session.context.comparison_id, state.preview]);
+    reactExports.useEffect(() => {
+      const id = state.range.loading;
+      const range2 = source2.range;
+      if (!id || !range2 || rangeBusy.current) return;
+      rangeBusy.current = true;
+      let cancelled = false;
+      range2.select(id).then((payload) => {
+        if (cancelled) return;
+        range2.reflect(id);
+        dispatch({ type: "range/loaded", payload, id });
+      }).catch((error2) => {
+        if (!cancelled) dispatch({ type: "range/error", error: error2 instanceof Error ? error2.message : String(error2) });
+      }).finally(() => {
+        rangeBusy.current = false;
+      });
+      return () => {
+        cancelled = true;
+      };
+    }, [source2, state.range.loading]);
     reactExports.useEffect(() => {
       if (!state.toast) return;
       const id = state.toast.id;
@@ -14710,7 +14781,7 @@
   const select = "_select_q13bw_8";
   const busy = "_busy_q13bw_30";
   const dirty = "_dirty_q13bw_36";
-  const styles$h = {
+  const styles$i = {
     root: root$5,
     select,
     busy,
@@ -14745,11 +14816,11 @@
         dispatch({ type: "toast/show", message: `切换失败：${message}`, kind: "error" });
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$i.root, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "select",
         {
-          className: styles$h.select,
+          className: styles$i.select,
           "aria-label": "比较范围",
           value: current2,
           disabled: !!revisionLoading,
@@ -14757,8 +14828,8 @@
           children: revisions.revisions.map((revision) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: revision.id, children: labelOf(revision) }, revision.id))
         }
       ),
-      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.busy, children: "读取中…" }),
-      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.dirty, title: "工作区有未提交改动", children: "●" })
+      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.busy, children: "读取中…" }),
+      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$i.dirty, title: "工作区有未提交改动", children: "●" })
     ] });
   }
   const MAX_EDIT_DISTANCE = 2e3;
@@ -14851,10 +14922,10 @@
       b: keep.map((index) => bIndexes[index])
     };
   }
-  function countOccurrences(lines2, lo, hi) {
+  function countOccurrences(lines, lo, hi) {
     const counts = /* @__PURE__ */ new Map();
     for (let i = lo; i < hi; i++) {
-      const text2 = lines2[i];
+      const text2 = lines[i];
       const found = counts.get(text2);
       if (found) found.count++;
       else counts.set(text2, { count: 1, index: i });
@@ -15223,27 +15294,7 @@
     }, [files]);
     return { files, stats: stats2, digests, truncated: truncated2, skipped };
   }
-  const HOST_ID = "intentflow-userscript-root";
-  function appRoot() {
-    const host = document.getElementById(HOST_ID);
-    return host?.shadowRoot ?? document;
-  }
-  function appQuery(selector) {
-    return appRoot().querySelector(selector);
-  }
-  function appActiveElement() {
-    const host = document.getElementById(HOST_ID);
-    return host?.shadowRoot?.activeElement ?? document.activeElement;
-  }
-  const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
-  function containTypingKeys(container) {
-    const onKeyDown = (event) => {
-      const target2 = event.target;
-      if (target2?.closest?.(TYPING)) event.stopPropagation();
-    };
-    container.addEventListener("keydown", onKeyDown);
-    return () => container.removeEventListener("keydown", onKeyDown);
-  }
+  var reactDomExports = requireReactDom();
   let open$1 = false;
   const listeners = /* @__PURE__ */ new Set();
   function setGitHubReviewOpen(value2) {
@@ -15292,8 +15343,8 @@
   function commentScope(comment2) {
     if (!comment2.quote) return "整体意见";
     const { file, start, end, side } = comment2.quote;
-    const range = end > start ? `${start}-${end}` : `${start}`;
-    return `${file}:${range} · ${side === "before" ? "改动前" : "改动后"}`;
+    const range2 = end > start ? `${start}-${end}` : `${start}`;
+    return `${file}:${range2} · ${side === "before" ? "改动前" : "改动后"}`;
   }
   function quoteBlock(comment2) {
     if (!comment2.quote?.snippet) return "";
@@ -15301,46 +15352,46 @@
     return `${snippet2}
 `;
   }
-  function buildReviewMarkdown(review, doc, findings = []) {
-    const lines2 = [];
-    lines2.push(`# Review: ${review.before} → ${review.after}`);
-    lines2.push("");
-    lines2.push(`仓库：${doc.context.repository}`);
-    lines2.push(`分支：${doc.context.branch}`);
-    lines2.push(`比较：${doc.context.revision} · ${doc.context.base.slice(0, 12)} → ${doc.context.head.slice(0, 12)}`);
-    lines2.push("");
-    lines2.push("## Review 意见");
-    lines2.push("");
+  function buildReviewMarkdown(review2, doc, findings = []) {
+    const lines = [];
+    lines.push(`# Review: ${review2.before} → ${review2.after}`);
+    lines.push("");
+    lines.push(`仓库：${doc.context.repository}`);
+    lines.push(`分支：${doc.context.branch}`);
+    lines.push(`比较：${doc.context.revision} · ${doc.context.base.slice(0, 12)} → ${doc.context.head.slice(0, 12)}`);
+    lines.push("");
+    lines.push("## Review 意见");
+    lines.push("");
     if (!doc.comments.length) {
-      lines2.push("（暂无评论）");
-      lines2.push("");
+      lines.push("（暂无评论）");
+      lines.push("");
     } else {
       doc.comments.forEach((comment2, index) => {
-        lines2.push(`### ${index + 1}. ${commentScope(comment2)}${comment2.resolved ? "（已解决）" : ""}`);
-        lines2.push("");
-        lines2.push(quoteBlock(comment2).trimEnd());
-        if (comment2.quote?.snippet) lines2.push("");
-        if (comment2.title) lines2.push(`**${comment2.title}**`);
-        lines2.push(comment2.text.trim());
-        lines2.push("");
+        lines.push(`### ${index + 1}. ${commentScope(comment2)}${comment2.resolved ? "（已解决）" : ""}`);
+        lines.push("");
+        lines.push(quoteBlock(comment2).trimEnd());
+        if (comment2.quote?.snippet) lines.push("");
+        if (comment2.title) lines.push(`**${comment2.title}**`);
+        lines.push(comment2.text.trim());
+        lines.push("");
       });
     }
     if (findings.length) {
-      lines2.push("## 重点位置");
-      lines2.push("");
+      lines.push("## 重点位置");
+      lines.push("");
       for (const finding of findings) {
-        lines2.push(`- [${finding.category_title}] ${finding.title} — ${finding.file}:${finding.line}`);
-        if (finding.snippet) lines2.push(`  - \`${finding.snippet}\``);
+        lines.push(`- [${finding.category_title}] ${finding.title} — ${finding.file}:${finding.line}`);
+        if (finding.snippet) lines.push(`  - \`${finding.snippet}\``);
       }
-      lines2.push("");
+      lines.push("");
     }
-    if (review.notes?.length) {
-      lines2.push("## 运行说明");
-      lines2.push("");
-      for (const note of review.notes) lines2.push(`- ${note}`);
-      lines2.push("");
+    if (review2.notes?.length) {
+      lines.push("## 运行说明");
+      lines.push("");
+      for (const note of review2.notes) lines.push(`- ${note}`);
+      lines.push("");
     }
-    return lines2.join("\n").trimEnd() + "\n";
+    return lines.join("\n").trimEnd() + "\n";
   }
   function composing(event) {
     const native = event.nativeEvent;
@@ -15354,17 +15405,17 @@
   function isCancelShortcut(event) {
     return event.key === "Escape";
   }
-  function submitShortcutLabel(action2 = "提交", platform) {
+  function submitShortcutLabel(action = "提交", platform) {
     const target2 = typeof navigator === "undefined" ? "" : navigator.platform;
-    return /mac|iphone|ipad|ipod/i.test(target2) ? `⌘ + Enter ${action2}` : `Ctrl + Enter ${action2}`;
+    return /mac|iphone|ipad|ipod/i.test(target2) ? `⌘ + Enter ${action}` : `Ctrl + Enter ${action}`;
   }
-  function buildSubmission(context, comments2, verdict2, summary2) {
+  function buildSubmission(context, comments, verdict, summary2) {
     return {
       action: "submit",
       comparison_id: context.comparison_id,
-      verdict: verdict2,
+      verdict,
       summary: summary2,
-      comments: comments2.map((comment2) => {
+      comments: comments.map((comment2) => {
         const quote = comment2.quote;
         return {
           id: comment2.id,
@@ -15383,6 +15434,109 @@
   }
   function buildCancel(context) {
     return { action: "cancel", comparison_id: context.comparison_id };
+  }
+  function cx(...parts) {
+    return parts.filter(Boolean).join(" ");
+  }
+  function timeLabel(timestamp) {
+    const date = new Date(timestamp);
+    return date.toLocaleString("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+  function relativeTime(timestamp, now = Date.now()) {
+    if (!timestamp) return "";
+    const seconds = Math.max(0, Math.round((now - timestamp) / 1e3));
+    if (seconds < 45) return "刚刚";
+    if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} 分钟前`;
+    if (seconds < 86400) return `${Math.round(seconds / 3600)} 小时前`;
+    if (seconds < 30 * 86400) return `${Math.round(seconds / 86400)} 天前`;
+    return new Date(timestamp).toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" });
+  }
+  const EMPTY$1 = { outOfRange: true };
+  function fileOf(files, path2) {
+    return path2 ? files.find((file) => file.path === path2 || file.old_path === path2) : void 0;
+  }
+  function lineInHunks(file, side, line2) {
+    if (!line2 || line2 < 1) return false;
+    const { hunks } = fileDiff(file);
+    return hunks.some((hunk) => {
+      const start = side === "before" ? hunk.beforeStart : hunk.afterStart;
+      const count2 = side === "before" ? hunk.beforeLines : hunk.afterLines;
+      return count2 > 0 && line2 >= start && line2 < start + count2;
+    });
+  }
+  function snippetAt(file, side, line2, radius = 1) {
+    if (!line2 || line2 < 1) return null;
+    const text2 = side === "before" ? file.before : file.after;
+    if (!text2) return null;
+    const lines = text2.split("\n");
+    if (line2 > lines.length) return null;
+    const from = Math.max(1, line2 - radius);
+    const to = Math.min(lines.length, line2 + radius);
+    return { text: lines.slice(from - 1, to).join("\n"), line: from };
+  }
+  function commentAnchor(comment2, files) {
+    const quote = comment2.quote;
+    if (!quote) return { outOfRange: false };
+    return quoteAnchor(quote, files);
+  }
+  function quoteAnchor(quote, files) {
+    const file = fileOf(files, quote.file);
+    if (!file) return { ...EMPTY$1, path: quote.file, side: quote.side, line: quote.end, start: quote.start };
+    const inRange2 = lineInHunks(file, quote.side, quote.end);
+    const snippet2 = snippetAt(file, quote.side, quote.end);
+    return {
+      outOfRange: !inRange2,
+      path: file.path,
+      side: quote.side,
+      line: quote.end,
+      start: quote.start,
+      snippet: snippet2?.text,
+      snippetLine: snippet2?.line
+    };
+  }
+  function threadAnchor(thread2, files) {
+    if (!thread2.path) return { outOfRange: false };
+    const file = fileOf(files, thread2.path);
+    if (!file) return { ...EMPTY$1, path: thread2.path, side: thread2.side, line: thread2.end, start: thread2.start };
+    const side = thread2.side ?? "after";
+    const inRange2 = lineInHunks(file, side, thread2.end);
+    const snippet2 = thread2.snippet ? { text: thread2.snippet, line: thread2.start ?? thread2.end ?? 1 } : snippetAt(file, side, thread2.end);
+    return {
+      outOfRange: !inRange2,
+      path: file.path,
+      side,
+      line: thread2.end,
+      start: thread2.start,
+      snippet: snippet2?.text,
+      snippetLine: snippet2?.line
+    };
+  }
+  const body$5 = "_body_1vdbg_1";
+  const text = "_text_1vdbg_2";
+  const image = "_image_1vdbg_3";
+  const styles$h = {
+    body: body$5,
+    text,
+    image
+  };
+  const IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
+  function CommentBody({ text: text2 }) {
+    const nodes = [];
+    let cursor = 0;
+    for (const match of text2.matchAll(IMAGE)) {
+      const index = match.index ?? 0;
+      if (index > cursor) nodes.push(text2.slice(cursor, index));
+      const src = match[1];
+      nodes.push({ src });
+      cursor = index + match[0].length;
+    }
+    if (cursor < text2.length) nodes.push(text2.slice(cursor));
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$h.body, children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.text, children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: styles$h.image, children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
   }
   function base$1(props) {
     return {
@@ -15442,6 +15596,9 @@
   function IconTrash(props) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { ...base$1(props), children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6" }) });
   }
+  function IconRefresh(props) {
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("svg", { ...base$1(props), children: /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M20 11a8 8 0 1 0-2.3 6.2M20 4v7h-7" }) });
+  }
   function IconPencil(props) {
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("svg", { ...base$1(props), children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M4 20h4L20 8l-4-4L4 16Z" }),
@@ -15480,146 +15637,184 @@
       /* @__PURE__ */ jsxRuntimeExports.jsx("path", { d: "M12 2v3M12 19v3M2 12h3M19 12h3" })
     ] });
   }
-  const root$4 = "_root_1cwca_1";
-  const trigger = "_trigger_1cwca_2";
-  const menu$1 = "_menu_1cwca_3";
-  const submitBlock = "_submitBlock_1cwca_15";
-  const submitHead = "_submitHead_1cwca_16";
-  const verdict = "_verdict_1cwca_19";
-  const summary = "_summary_1cwca_33";
-  const summaryHint = "_summaryHint_1cwca_45";
-  const error$4 = "_error_1cwca_46";
-  const submitActions = "_submitActions_1cwca_47";
-  const cancel = "_cancel_1cwca_48";
-  const submit = "_submit_1cwca_15";
-  const sectionLabel = "_sectionLabel_1cwca_59";
-  const row$2 = "_row_1cwca_60";
-  const label = "_label_1cwca_62";
-  const action = "_action_1cwca_65";
-  const publishRow = "_publishRow_1cwca_67";
-  const publishControls = "_publishControls_1cwca_68";
-  const decision = "_decision_1cwca_69";
-  const publish = "_publish_1cwca_67";
-  const spinner = "_spinner_1cwca_76";
-  const goodbye = "_goodbye_1cwca_78";
-  const goodbyeMark = "_goodbyeMark_1cwca_93";
-  const footer$1 = "_footer_1cwca_96";
-  const danger = "_danger_1cwca_97";
+  const root$4 = "_root_u24ji_1";
+  const trigger$1 = "_trigger_u24ji_2";
+  const triggerCount = "_triggerCount_u24ji_3";
+  const goodbye = "_goodbye_u24ji_4";
+  const goodbyeMark = "_goodbyeMark_u24ji_5";
+  const overlay$1 = "_overlay_u24ji_9";
+  const panel$5 = "_panel_u24ji_10";
+  const head$6 = "_head_u24ji_11";
+  const close$1 = "_close_u24ji_14";
+  const body$4 = "_body_u24ji_16";
+  const summaryLabel = "_summaryLabel_u24ji_17";
+  const summaryHint = "_summaryHint_u24ji_19";
+  const summary = "_summary_u24ji_17";
+  const decisions = "_decisions_u24ji_23";
+  const decision = "_decision_u24ji_23";
+  const decisionOn = "_decisionOn_u24ji_27";
+  const dot$2 = "_dot_u24ji_29";
+  const pending$2 = "_pending_u24ji_34";
+  const pendingHead = "_pendingHead_u24ji_35";
+  const pendingCount = "_pendingCount_u24ji_39";
+  const chevron$3 = "_chevron_u24ji_40";
+  const chevronOpen$2 = "_chevronOpen_u24ji_41";
+  const pendingList = "_pendingList_u24ji_42";
+  const pendingEmpty = "_pendingEmpty_u24ji_43";
+  const pendingRow = "_pendingRow_u24ji_44";
+  const pendingMeta = "_pendingMeta_u24ji_45";
+  const pendingWhere = "_pendingWhere_u24ji_46";
+  const outOfRange$1 = "_outOfRange_u24ji_47";
+  const pendingTime = "_pendingTime_u24ji_48";
+  const snippet$2 = "_snippet_u24ji_51";
+  const exportRow = "_exportRow_u24ji_55";
+  const small = "_small_u24ji_58";
+  const error$6 = "_error_u24ji_61";
+  const foot$2 = "_foot_u24ji_66";
+  const footLeft = "_footLeft_u24ji_67";
+  const footRight = "_footRight_u24ji_67";
+  const discard = "_discard_u24ji_68";
+  const discardConfirm = "_discardConfirm_u24ji_70";
+  const link = "_link_u24ji_71";
+  const hint$1 = "_hint_u24ji_73";
+  const primary = "_primary_u24ji_74";
+  const spinner$1 = "_spinner_u24ji_75";
+  const decisionOff = "_decisionOff_u24ji_90";
+  const selfNote = "_selfNote_u24ji_93";
   const styles$g = {
     root: root$4,
-    trigger,
-    menu: menu$1,
-    submitBlock,
-    submitHead,
-    verdict,
-    summary,
-    summaryHint,
-    error: error$4,
-    submitActions,
-    cancel,
-    submit,
-    sectionLabel,
-    row: row$2,
-    label,
-    action,
-    publishRow,
-    publishControls,
-    decision,
-    publish,
-    spinner,
+    trigger: trigger$1,
+    triggerCount,
     goodbye,
     goodbyeMark,
-    footer: footer$1,
-    danger
+    overlay: overlay$1,
+    panel: panel$5,
+    head: head$6,
+    close: close$1,
+    body: body$4,
+    summaryLabel,
+    summaryHint,
+    summary,
+    decisions,
+    decision,
+    decisionOn,
+    dot: dot$2,
+    pending: pending$2,
+    pendingHead,
+    pendingCount,
+    chevron: chevron$3,
+    chevronOpen: chevronOpen$2,
+    pendingList,
+    pendingEmpty,
+    pendingRow,
+    pendingMeta,
+    pendingWhere,
+    outOfRange: outOfRange$1,
+    pendingTime,
+    "delete": "_delete_u24ji_49",
+    snippet: snippet$2,
+    "export": "_export_u24ji_53",
+    exportRow,
+    small,
+    error: error$6,
+    foot: foot$2,
+    footLeft,
+    footRight,
+    discard,
+    discardConfirm,
+    link,
+    hint: hint$1,
+    primary,
+    spinner: spinner$1,
+    decisionOff,
+    selfNote
   };
-  const VERDICTS = [
-    { value: "approve", label: "通过", title: "可以合并" },
-    { value: "request-changes", label: "要求修改", title: "agent 应按评论修改" },
-    { value: "comment", label: "仅评论", title: "只给意见，不表态" }
+  const DECISIONS = [
+    { value: "comment", label: "评论", title: "只发表意见，不表态", event: "COMMENT", verdict: "comment" },
+    { value: "approve", label: "通过", title: "同意合并", event: "APPROVE", verdict: "approve" },
+    { value: "request-changes", label: "要求修改", title: "请求修改后再合并", event: "REQUEST_CHANGES", verdict: "request-changes" }
   ];
-  const PUBLISH_EVENTS = [
-    { value: "APPROVE", label: "通过", title: "同意合并" },
-    { value: "REQUEST_CHANGES", label: "拒绝", title: "请求修改" },
-    { value: "COMMENT", label: "评论", title: "只评论，不表态" }
-  ];
+  const pendingOf = (comments) => comments.filter((comment2) => !comment2.resolved && !comment2.id.startsWith("gh-"));
+  function useOverlayHost(anchorRef) {
+    const [host, setHost] = reactExports.useState(null);
+    reactExports.useEffect(() => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const scope = anchor.getRootNode();
+      let target2 = anchor;
+      while (target2.parentElement && target2.parentElement !== document.body && target2.parentElement !== scope) {
+        target2 = target2.parentElement;
+      }
+      const div = document.createElement("div");
+      div.dataset.intentflowOverlay = "";
+      target2.append(div);
+      setHost(div);
+      return () => div.remove();
+    }, [anchorRef]);
+    return host;
+  }
   function SubmitMenu() {
+    const rootRef = reactExports.useRef(null);
+    const overlayHost = useOverlayHost(rootRef);
     const state = useApp();
     const dispatch = useAppDispatch();
-    const [open2, setOpen] = reactExports.useState(false);
-    const [event, setEvent] = reactExports.useState("COMMENT");
-    const [publishing, setPublishing] = reactExports.useState(false);
-    const [closing, setClosing] = reactExports.useState(false);
-    const rootRef = reactExports.useRef(null);
     const source2 = useWorkbenchSource();
-    const [verdict2, setVerdict] = reactExports.useState("comment");
+    const [open2, setOpen] = reactExports.useState(false);
+    const [decision2, setDecision] = reactExports.useState("comment");
     const [summary2, setSummary] = reactExports.useState("");
-    const [phase, setPhase] = reactExports.useState("idle");
+    const [showPending, setShowPending] = reactExports.useState(true);
+    const [submitting, setSubmitting] = reactExports.useState(false);
+    const [closing, setClosing] = reactExports.useState(false);
     const [error2, setError] = reactExports.useState("");
+    const [phase, setPhase] = reactExports.useState("idle");
+    const [confirmDiscard, setConfirmDiscard] = reactExports.useState(false);
     const sending = reactExports.useRef(false);
     const githubReview = reactExports.useSyncExternalStore(subscribeGitHubReview, githubReviewOpen, githubReviewOpen);
     const submissionEnabled = Boolean(state.payload?.submission?.enabled);
-    const busy2 = phase === "sending";
+    const busy2 = submitting || phase === "sending";
     const settled = phase === "done" || phase === "cancelled";
-    const unresolved = state.comments.filter((comment2) => !comment2.resolved).length;
+    const pending2 = reactExports.useMemo(() => pendingOf(state.comments), [state.comments]);
+    const pendingCount2 = pending2.length;
+    const canPublish = Boolean(state.publishLabel && source2.publishReview);
+    const allowedEvents = source2.allowedEvents;
+    const option2 = DECISIONS.find((item2) => item2.value === decision2) ?? DECISIONS[0];
+    const selfAuthored = Boolean(source2.allowedEvents && !source2.allowedEvents.includes("APPROVE") && !source2.allowedEvents.includes("REQUEST_CHANGES")) || Boolean(state.threads?.viewer && state.threads?.author && state.threads.viewer === state.threads.author);
+    const canSubmit = canPublish ? !busy2 && (pendingCount2 > 0 || Boolean(summary2.trim()) || decision2 !== "comment") : !busy2;
     const toast2 = (message, kind2 = "success") => dispatch({ type: "toast/show", message, kind: kind2 });
-    const markdown2 = () => buildReviewMarkdown(state.payload.review, reviewDocument(state));
-    const copyMarkdown = async () => {
-      if (!state.payload) return;
-      const ok = await copyText(markdown2());
-      toast2(ok ? "Review Markdown 已复制" : "复制失败", ok ? "success" : "error");
-    };
     reactExports.useEffect(() => {
-      if (githubReview) setOpen(false);
-    }, [githubReview]);
-    reactExports.useEffect(() => {
-      const open22 = () => {
+      const openMenu = () => {
         if (githubReviewOpen()) {
           toast2("GitHub 的评审面板已打开，请在那里完成提交", "info");
           return;
         }
         setOpen(true);
       };
-      window.addEventListener("intentflow:submit", open22);
-      return () => window.removeEventListener("intentflow:submit", open22);
+      window.addEventListener("intentflow:submit", openMenu);
+      return () => window.removeEventListener("intentflow:submit", openMenu);
     }, [toast2]);
     reactExports.useEffect(() => {
+      if (githubReview) setOpen(false);
+    }, [githubReview]);
+    reactExports.useEffect(() => {
       if (!open2) return;
-      const onPointerDown = (event2) => {
-        if (!rootRef.current || !event2.composedPath().includes(rootRef.current)) setOpen(false);
+      const onKey = (event) => {
+        if (event.key === "Escape") {
+          event.stopPropagation();
+          setOpen(false);
+        }
       };
-      const onKeyDown = (event2) => {
-        if (event2.key === "Escape") setOpen(false);
-      };
-      window.addEventListener("pointerdown", onPointerDown);
-      window.addEventListener("keydown", onKeyDown);
-      return () => {
-        window.removeEventListener("pointerdown", onPointerDown);
-        window.removeEventListener("keydown", onKeyDown);
-      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
     }, [open2]);
     reactExports.useEffect(() => {
-      if (!submissionEnabled || settled) return;
-      const source22 = new EventSource("/api/events");
-      return () => source22.close();
-    }, [submissionEnabled, settled]);
+      if (!open2) {
+        setError("");
+        setConfirmDiscard(false);
+      }
+    }, [open2]);
     reactExports.useEffect(() => {
-      if (!settled) return;
-      const timer = window.setTimeout(() => window.close(), 150);
-      return () => window.clearTimeout(timer);
-    }, [settled]);
-    reactExports.useEffect(() => {
-      const onKey = (event2) => {
-        if (!(event2.metaKey || event2.ctrlKey) || event2.altKey || event2.shiftKey) return;
-        if (event2.key !== "Enter" || event2.isComposing) return;
-        const target2 = event2.target;
-        if (target2?.closest('input, textarea, [contenteditable="true"]')) return;
-        if (appQuery('[role="dialog"]')) return;
-        event2.preventDefault();
-        void copyMarkdown();
-      };
-      window.addEventListener("keydown", onKey);
-      return () => window.removeEventListener("keydown", onKey);
-    }, [state.payload, state.comments, state.viewed, state.reviewedHunks]);
+      if (selfAuthored && decision2 !== "comment") setDecision("comment");
+    }, [selfAuthored, decision2]);
     if (!state.payload) return null;
     if (settled) {
       const submitted = phase === "done";
@@ -15630,53 +15825,67 @@
       ] });
     }
     const context = state.payload.session.context;
+    const markdown2 = () => buildReviewMarkdown(state.payload.review, reviewDocument(state));
     const json2 = () => JSON.stringify(reviewDocument(state), null, 2) + "\n";
-    const close2 = () => setOpen(false);
-    const copy = async (text2, label2) => {
+    const copy = async (text2, label) => {
       const ok = await copyText(text2);
-      toast2(ok ? `${label2} 已复制` : "复制失败", ok ? "success" : "error");
-      close2();
+      toast2(ok ? `${label} 已复制` : "复制失败", ok ? "success" : "error");
     };
-    const save = (text2, extension, label2, type) => {
+    const save = (text2, extension, label, type) => {
       downloadText(`intentflow-review-${Date.now()}.${extension}`, text2, type);
-      toast2(`${label2} 已保存`, "success");
-      close2();
+      toast2(`${label} 已保存`, "success");
     };
-    const publish2 = async () => {
-      if (!source2.publishReview || publishing) return;
-      setPublishing(true);
+    const clearDraft = () => {
+      dispatch({ type: "comments/clear" });
+      try {
+        saveLocalReview({ ...reviewDocument(state), comments: [], updated_at: (/* @__PURE__ */ new Date()).toISOString() });
+      } catch {
+      }
+    };
+    const publish = async () => {
+      if (!source2.publishReview || busy2 || !canSubmit || sending.current) return;
+      sending.current = true;
+      setSubmitting(true);
+      setError("");
+      const current2 = option2;
       try {
         await saveCurrentReview(state, dispatch);
-        const message = await source2.publishReview(reviewDocument(state), event);
+        const message = await source2.publishReview(reviewDocument(state), current2.event, summary2);
+        clearDraft();
+        setOpen(false);
         toast2(message, "success");
-        close2();
         if (source2.exit) window.setTimeout(() => source2.exit?.(), 650);
-      } catch (error22) {
-        toast2(error22 instanceof Error ? error22.message : String(error22), "error");
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : String(cause);
+        setError(message);
+        toast2(message, "error");
       } finally {
-        setPublishing(false);
+        sending.current = false;
+        setSubmitting(false);
       }
     };
     const send = async () => {
-      if (sending.current || settled) return;
+      if (busy2 || settled || sending.current) return;
       sending.current = true;
       setPhase("sending");
       setError("");
       try {
-        await submitReview$1(buildSubmission(context, state.comments, verdict2, summary2));
+        await submitReview$1(buildSubmission(context, state.comments, option2.verdict, summary2));
         setOpen(false);
         setPhase("done");
       } catch (cause) {
         const message = cause instanceof Error ? cause.message : String(cause);
         setPhase("idle");
-        sending.current = false;
         setError(message);
         dispatch({ type: "toast/show", message: `提交失败：${message}`, kind: "error" });
+      } finally {
+        sending.current = false;
       }
     };
-    const cancel2 = async () => {
-      if (busy2 || sending.current || settled) return;
+    const cancel = async () => {
+      if (busy2 || settled || sending.current) return;
       if (!window.confirm("取消本次审阅？agent 会收到取消结果。")) return;
+      sending.current = true;
       setPhase("sending");
       setError("");
       try {
@@ -15684,10 +15893,21 @@
         setOpen(false);
         setPhase("cancelled");
       } catch (cause) {
-        const message = cause instanceof Error ? cause.message : String(cause);
         setPhase("idle");
-        setError(message);
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        sending.current = false;
       }
+    };
+    const discard2 = () => {
+      if (!confirmDiscard) {
+        setConfirmDiscard(true);
+        return;
+      }
+      dispatch({ type: "comments/clear" });
+      setConfirmDiscard(false);
+      setOpen(false);
+      toast2("已丢弃待提交意见", "info");
     };
     const shutdown = async () => {
       if (closing) return;
@@ -15695,13 +15915,14 @@
       setClosing(true);
       try {
         await shutdownServer();
-        close2();
+        setOpen(false);
         dispatch({ type: "service/closed" });
-      } catch (error22) {
+      } catch (cause) {
         setClosing(false);
-        toast2(`关闭失败：${error22 instanceof Error ? error22.message : String(error22)}`, "error");
+        toast2(`关闭失败：${cause instanceof Error ? cause.message : String(cause)}`, "error");
       }
     };
+    const primary2 = canPublish ? submitting ? "提交中…" : "提交评审" : busy2 ? "提交中…" : "提交并关闭";
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: rootRef, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
@@ -15717,122 +15938,180 @@
           },
           "aria-haspopup": "dialog",
           "aria-expanded": open2,
-          disabled: !!state.revisionLoading,
+          disabled: Boolean(state.revisionLoading),
           title: "提交 Review（输入框内 ⌘↵ / Ctrl+↵ 提交）",
           children: [
             "提交 Review",
+            pendingCount2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.triggerCount, children: pendingCount2 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 })
           ]
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.menu, role: "dialog", "aria-label": "提交评审", children: [
-        submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitBlock, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitHead, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "提交并关闭" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-                unresolved,
-                " 条意见"
+      open2 && overlayHost && reactDomExports.createPortal(/* @__PURE__ */ jsxRuntimeExports.jsx(
+        "div",
+        {
+          className: styles$g.overlay,
+          role: "presentation",
+          onMouseDown: (event) => {
+            if (event.target === event.currentTarget) setOpen(false);
+          },
+          children: /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$g.panel, role: "dialog", "aria-modal": "true", "aria-label": "完成评审", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$g.head, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "完成评审" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: canPublish ? "提交后会出现在 GitHub 的 Review 里" : "整理意见后提交给 agent" })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.close, "aria-label": "关闭评审面板", onClick: () => setOpen(false), children: "×" })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.body, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$g.summaryLabel, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "评审总结" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "textarea",
+                  {
+                    className: styles$g.summary,
+                    "aria-label": "审阅总结",
+                    rows: 3,
+                    placeholder: "写一段总结，可留空",
+                    value: summary2,
+                    onChange: (event) => setSummary(event.target.value),
+                    onKeyDown: (event) => {
+                      if (!isSubmitShortcut(event)) return;
+                      if (busy2 || !canSubmit || sending.current) return;
+                      event.preventDefault();
+                      void (canPublish ? publish() : send());
+                    }
+                  }
+                ),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.summaryHint, children: submitShortcutLabel("提交评审") })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: styles$g.decisions, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { children: "结论" }),
+                DECISIONS.map((item2) => {
+                  const locked = allowedEvents ? !allowedEvents.includes(item2.event) : selfAuthored && item2.value !== "comment";
+                  return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "label",
+                    {
+                      className: `${styles$g.decision} ${decision2 === item2.value ? styles$g.decisionOn : ""} ${locked ? styles$g.decisionOff : ""}`,
+                      "aria-disabled": locked,
+                      title: locked ? "你是这个 PR 的作者，GitHub 不允许通过或要求修改" : void 0,
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.dot, "aria-hidden": true }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx(
+                          "input",
+                          {
+                            type: "radio",
+                            name: "review-decision",
+                            value: item2.value,
+                            checked: decision2 === item2.value,
+                            disabled: locked,
+                            onChange: () => setDecision(item2.value)
+                          }
+                        ),
+                        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: item2.label }),
+                          /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: locked ? "不能对自己的 PR 操作" : item2.title })
+                        ] })
+                      ]
+                    },
+                    item2.value
+                  );
+                })
+              ] }),
+              selfAuthored && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: styles$g.selfNote, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "你是这个 PR 的作者。" }),
+                "GitHub 只允许发表评论，不能通过或要求修改。"
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$g.pending, "aria-label": "待提交意见", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$g.pendingHead, "aria-expanded": showPending, onClick: () => setShowPending((value2) => !value2), children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "待提交意见" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.pendingCount, children: pendingCount2 }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: canPublish ? "提交前逐条确认" : "会写进提交文档" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { className: showPending ? styles$g.chevronOpen : styles$g.chevron, width: 13, height: 13 })
+                ] }),
+                showPending && (pending2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$g.pendingList, children: pending2.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  PendingRow,
+                  {
+                    comment: comment2,
+                    files: state.payload.code.files,
+                    disabled: busy2,
+                    onDelete: () => dispatch({ type: "comment/delete", id: comment2.id })
+                  },
+                  comment2.id
+                )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$g.pendingEmpty, children: "还没有待提交意见。先在 diff 里点行号写一条。" }))
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: styles$g.export, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("summary", { children: "导出副本（Markdown / JSON）" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.exportRow, children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Markdown" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "人类可读的评审" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.small, onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.small, onClick: () => save(markdown2(), "md", "Markdown", "text/markdown"), children: "保存文件" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.exportRow, children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "JSON" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "完整评审数据" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.small, onClick: () => void copy(json2(), "JSON"), children: "复制" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.small, onClick: () => save(json2(), "json", "JSON", "application/json"), children: "保存文件" })
+                ] })
+              ] }),
+              error2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.error, role: "alert", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "提交失败" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: error2 }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "草稿已保存在本地；可以重试或先导出副本。" })
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.verdict, role: "group", "aria-label": "审阅结论", children: VERDICTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                "aria-pressed": verdict2 === item2.value,
-                title: item2.title,
-                disabled: busy2,
-                onClick: () => setVerdict(item2.value),
-                children: item2.label
-              },
-              item2.value
-            )) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "textarea",
-              {
-                className: styles$g.summary,
-                "aria-label": "审阅总结",
-                placeholder: "总结（可选）",
-                rows: 2,
-                maxLength: 65536,
-                disabled: busy2,
-                value: summary2,
-                onChange: (event2) => setSummary(event2.target.value),
-                onKeyDown: (event2) => {
-                  if (!isSubmitShortcut(event2)) return;
-                  event2.preventDefault();
-                  void send();
-                }
-              }
-            ),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.summaryHint, children: submitShortcutLabel() }),
-            error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.error, role: "alert", children: error2 }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.submitActions, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.cancel, disabled: busy2, onClick: () => void cancel2(), children: "取消审阅" }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `btn btnPrimary ${styles$g.submit}`, disabled: busy2, onClick: () => void send(), children: busy2 ? "提交中…" : "提交并关闭" })
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$g.foot, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.footLeft, children: [
+                canPublish ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: `${styles$g.discard} ${confirmDiscard ? styles$g.discardConfirm : ""}`,
+                    disabled: busy2 || !pendingCount2,
+                    onClick: discard2,
+                    children: confirmDiscard ? "确认丢弃" : "丢弃评审"
+                  }
+                ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.link, onClick: () => void shutdown(), children: "关闭服务" }),
+                  submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.link, onClick: () => void cancel(), children: "取消评审" })
+                ] }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.hint, children: canPublish ? "GitHub · 15 秒超时 · 连点只发一次" : "只保存到本地" })
+              ] }),
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.footRight, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", disabled: busy2, onClick: () => setOpen(false), children: "取消" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                  "button",
+                  {
+                    type: "button",
+                    className: `btn btnSmall btnPrimary ${styles$g.primary}`,
+                    disabled: !canSubmit,
+                    "aria-busy": busy2,
+                    onClick: () => void (canPublish ? publish() : send()),
+                    children: [
+                      busy2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.spinner, "aria-hidden": true }),
+                      primary2
+                    ]
+                  }
+                )
+              ] })
             ] })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.sectionLabel, children: "导出副本" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Markdown" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "人类可读的评审" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 Markdown", onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 Markdown 文件", onClick: () => save(markdown2(), "md", "Markdown", "text/markdown;charset=utf-8"), children: "保存文件" })
-        ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.row, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "JSON" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "完整评审数据" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "复制 JSON", onClick: () => void copy(json2(), "JSON"), children: "复制" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.action, "aria-label": "保存 JSON 文件", onClick: () => save(json2(), "json", "JSON", "application/json;charset=utf-8"), children: "保存文件" })
-        ] }),
-        state.publishLabel && source2.publishReview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.publishRow}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: state.publishLabel }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "用当前登录会话提交到 PR" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.publishControls, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.decision, role: "group", "aria-label": "提交方式", children: PUBLISH_EVENTS.map((item2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                title: item2.title,
-                disabled: publishing,
-                "aria-pressed": event === item2.value,
-                onClick: () => setEvent(item2.value),
-                children: item2.label
-              },
-              item2.value
-            )) }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx(
-              "button",
-              {
-                type: "button",
-                className: `btn btnSmall btnPrimary ${styles$g.publish}`,
-                "aria-label": "发布到 GitHub",
-                "aria-busy": publishing,
-                onClick: () => void publish2(),
-                disabled: publishing,
-                children: publishing ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.spinner, "aria-hidden": "true" }),
-                  "发布中"
-                ] }) : "发布"
-              }
-            )
           ] })
-        ] }),
-        state.payload.capabilities?.shutdown && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: `${styles$g.row} ${styles$g.footer}`, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.label, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "服务" }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "关闭本地工作台" })
-          ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: `${styles$g.action} ${styles$g.danger}`, "aria-label": "关闭服务", onClick: () => void shutdown(), disabled: closing, children: closing ? "关闭中…" : "关闭服务" })
-        ] })
-      ] })
+        }
+      ), overlayHost)
+    ] });
+  }
+  function PendingRow({ comment: comment2, files, disabled, onDelete }) {
+    const anchor = commentAnchor(comment2, files);
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: styles$g.pendingRow, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.pendingMeta, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.pendingWhere, children: comment2.quote ? `${comment2.quote.file}:${comment2.quote.start}${comment2.quote.end > comment2.quote.start ? `–${comment2.quote.end}` : ""}` : "整体意见" }),
+        anchor.outOfRange && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.outOfRange, title: "这一行不在当前 diff 范围里；提交时会写进 Review 摘要", children: "不在当前范围" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.pendingTime, children: relativeTime(comment2.createdAt) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.delete, "aria-label": "删除这条意见", title: "删除这条意见", disabled, onClick: onDelete, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconTrash, { width: 12, height: 12 }) })
+      ] }),
+      anchor.snippet && /* @__PURE__ */ jsxRuntimeExports.jsx("pre", { className: styles$g.snippet, "aria-label": "代码片段", children: anchor.snippet }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.text })
     ] });
   }
   const KEY = "intentflow.theme";
@@ -15861,11 +16140,16 @@
     const host = document.getElementById("intentflow-userscript-root");
     return host ?? document.documentElement;
   }
+  function paint$1(element, resolved2) {
+    element.dataset.theme = resolved2;
+    element.style.colorScheme = resolved2;
+  }
   function applyTheme(target2 = themeTarget(), mode = loadThemeMode()) {
     const resolved2 = resolveTheme(mode);
     if (target2) {
-      target2.dataset.theme = resolved2;
-      target2.style.colorScheme = resolved2;
+      paint$1(target2, resolved2);
+      const appRoot2 = target2.shadowRoot?.querySelector("#root");
+      if (appRoot2) paint$1(appRoot2, resolved2);
     }
     return resolved2;
   }
@@ -15877,11 +16161,11 @@
     return () => media.removeEventListener?.("change", onChange);
   }
   const root$3 = "_root_10eys_1";
-  const menu = "_menu_10eys_2";
+  const menu$1 = "_menu_10eys_2";
   const row$1 = "_row_10eys_14";
   const styles$f = {
     root: root$3,
-    menu,
+    menu: menu$1,
     row: row$1
   };
   const MODES$2 = ["system", "light", "dark"];
@@ -16086,9 +16370,9 @@
       if (!open2 || !available) return;
       let cancelled = false;
       setNotes([]);
-      const tag = available.releaseUrl.match(/\/tag\/([^/?#]+)/)?.[1] ?? releaseTag(available.latest);
+      const tag2 = available.releaseUrl.match(/\/tag\/([^/?#]+)/)?.[1] ?? releaseTag(available.latest);
       const load = source2?.releaseNotes ?? fetchReleaseNotes$1;
-      void load(tag).then((body2) => {
+      void load(tag2).then((body2) => {
         if (!cancelled) setNotes(summaryLines(body2));
       }).catch(() => {
       });
@@ -16138,14 +16422,35 @@
       ] })
     ] });
   }
-  function baseSummary(review) {
-    const parts = [`基线 ${review.baseLabel}`];
-    if (review.needsRebase) {
-      parts.push(review.baseBehind > 0 && review.baseUpstream ? `落后 ${review.baseUpstream} ${review.baseBehind} 个提交，建议 rebase` : "建议 rebase");
-    } else if (review.baseUpstream) {
-      parts.push(`已包含 ${review.baseUpstream}`);
+  function baseSummary(review2) {
+    const parts = [`基线 ${review2.baseLabel}`];
+    if (review2.needsRebase) {
+      parts.push(review2.baseBehind > 0 && review2.baseUpstream ? `落后 ${review2.baseUpstream} ${review2.baseBehind} 个提交，建议 rebase` : "建议 rebase");
+    } else if (review2.baseUpstream) {
+      parts.push(`已包含 ${review2.baseUpstream}`);
     }
     return parts.join(" · ");
+  }
+  const HOST_ID = "intentflow-userscript-root";
+  function appRoot() {
+    const host = document.getElementById(HOST_ID);
+    return host?.shadowRoot ?? document;
+  }
+  function appQuery(selector) {
+    return appRoot().querySelector(selector);
+  }
+  function appActiveElement() {
+    const host = document.getElementById(HOST_ID);
+    return host?.shadowRoot?.activeElement ?? document.activeElement;
+  }
+  const TYPING = 'input, textarea, select, [contenteditable=""], [contenteditable="true"]';
+  function containTypingKeys(container) {
+    const onKeyDown = (event) => {
+      const target2 = event.target;
+      if (target2?.closest?.(TYPING)) event.stopPropagation();
+    };
+    container.addEventListener("keydown", onKeyDown);
+    return () => container.removeEventListener("keydown", onKeyDown);
   }
   const top = "_top_jr9rb_1";
   const mark$2 = "_mark_jr9rb_2";
@@ -16208,8 +16513,8 @@
     const dispatch = useAppDispatch();
     const { files, stats: stats2 } = useReviewData();
     const ctx = payload?.session.context;
-    const review = payload?.review;
-    const baseHint = review && review.comparison.mode === "git" && review.baseLabel ? baseSummary(review) : "";
+    const review2 = payload?.review;
+    const baseHint = review2 && review2.comparison.mode === "git" && review2.baseLabel ? baseSummary(review2) : "";
     const remote = !!publishLabel;
     const kind2 = ctx?.revision === "patch" ? "补丁" : ctx?.revision?.startsWith("pr:") || remote ? "GitHub PR" : "本地 PR";
     const adds = [...stats2.values()].reduce((sum, stat2) => sum + stat2.adds, 0);
@@ -16226,7 +16531,7 @@
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(RevisionPicker, {}),
-      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.base, "data-warn": review?.needsRebase || void 0, title: baseHint, children: baseHint }),
+      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.base, "data-warn": review2?.needsRebase || void 0, title: baseHint, children: baseHint }),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.stats, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           viewed2.length,
@@ -16396,12 +16701,12 @@
   }
   function merge(ranges2, text2) {
     const out = [];
-    for (const range of ranges2) {
-      if (range.end <= range.start) continue;
-      if (!text2.slice(range.start, range.end).trim()) continue;
+    for (const range2 of ranges2) {
+      if (range2.end <= range2.start) continue;
+      if (!text2.slice(range2.start, range2.end).trim()) continue;
       const last = out.at(-1);
-      if (last && range.start <= last.end) last.end = Math.max(last.end, range.end);
-      else out.push({ ...range });
+      if (last && range2.start <= last.end) last.end = Math.max(last.end, range2.end);
+      else out.push({ ...range2 });
     }
     return out;
   }
@@ -16430,7 +16735,7 @@
     const rightMatched = new Set(pairs.map(([, j]) => j));
     const beforeRanges = merge(unmatched(left2, leftMatched), before);
     const afterRanges = merge(unmatched(right2, rightMatched), after);
-    const tooWide = [...beforeRanges, ...afterRanges].some((range) => range.end - range.start > MAX_TOKEN);
+    const tooWide = [...beforeRanges, ...afterRanges].some((range2) => range2.end - range2.start > MAX_TOKEN);
     if (tooWide) return trimMiddle(before, after);
     return { before: beforeRanges, after: afterRanges };
   }
@@ -16455,18 +16760,6 @@
     const charactersPerLine = Math.max(20, Math.floor(widthPx / (12 * CHARS_PER_EM)));
     const visualLines = Math.max(1, Math.ceil(text2.replaceAll("	", "    ").length / charactersPerLine));
     return LINE_HEIGHT * visualLines;
-  }
-  function cx(...parts) {
-    return parts.filter(Boolean).join(" ");
-  }
-  function timeLabel(timestamp) {
-    const date = new Date(timestamp);
-    return date.toLocaleString("zh-CN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
   }
   const TYPES$2 = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
   const MAX_BYTES$1 = 1.5 * 1024 * 1024;
@@ -21282,8 +21575,8 @@
   function javascript$1(hljs) {
     const regex = hljs.regex;
     const hasClosingTag = (match, { after }) => {
-      const tag = "</" + match[0].slice(1);
-      const pos = match.input.indexOf(tag, after);
+      const tag2 = "</" + match[0].slice(1);
+      const pos = match.input.indexOf(tag2, after);
       return pos !== -1;
     };
     const IDENT_RE$1$1 = IDENT_RE$1;
@@ -27509,8 +27802,8 @@
   function javascript(hljs) {
     const regex = hljs.regex;
     const hasClosingTag = (match, { after }) => {
-      const tag = "</" + match[0].slice(1);
-      const pos = match.input.indexOf(tag, after);
+      const tag2 = "</" + match[0].slice(1);
+      const pos = match.input.indexOf(tag2, after);
       return pos !== -1;
     };
     const IDENT_RE$12 = IDENT_RE;
@@ -28121,8 +28414,8 @@
       className: "meta",
       begin: "@" + IDENT_RE$12
     };
-    const swapMode = (mode, label2, replacement) => {
-      const indx = mode.contains.findIndex((m) => m.label === label2);
+    const swapMode = (mode, label, replacement) => {
+      const indx = mode.contains.findIndex((m) => m.label === label);
       if (indx === -1) {
         throw new Error("can not find mode to replace");
       }
@@ -28780,15 +29073,15 @@
   }
   function clip(code2, rangesToClip) {
     const out = [];
-    for (const range of rangesToClip) {
-      const start = Math.max(0, Math.min(code2.length, range.start));
-      const end = Math.max(0, Math.min(code2.length, range.end));
+    for (const range2 of rangesToClip) {
+      const start = Math.max(0, Math.min(code2.length, range2.start));
+      const end = Math.max(0, Math.min(code2.length, range2.end));
       if (end > start) out.push({ start, end });
     }
     return out.sort((a, b) => a.start - b.start);
   }
   function paint(code2, spans, word, emphasis) {
-    const changes = clip(code2, emphasis);
+    const changes2 = clip(code2, emphasis);
     const words = ranges(code2, word);
     const points = /* @__PURE__ */ new Set([0, code2.length]);
     const add2 = (value2) => {
@@ -28798,9 +29091,9 @@
       add2(span.start);
       add2(span.end);
     }
-    for (const range of [...changes, ...words]) {
-      add2(range.start);
-      add2(range.end);
+    for (const range2 of [...changes2, ...words]) {
+      add2(range2.start);
+      add2(range2.end);
     }
     const marks = [...points].sort((a, b) => a - b);
     let spanIndex = 0;
@@ -28812,8 +29105,8 @@
       const end = marks[i + 1];
       while (spanIndex < spans.length && spans[spanIndex].end <= start) spanIndex++;
       const cls = spanIndex < spans.length && spans[spanIndex].start <= start ? spans[spanIndex].cls : void 0;
-      while (changeIndex < changes.length && changes[changeIndex].end <= start) changeIndex++;
-      const changed = changeIndex < changes.length && changes[changeIndex].start <= start && changes[changeIndex].end >= end;
+      while (changeIndex < changes2.length && changes2[changeIndex].end <= start) changeIndex++;
+      const changed = changeIndex < changes2.length && changes2[changeIndex].start <= start && changes2[changeIndex].end >= end;
       while (wordIndex < words.length && words[wordIndex].end <= start) wordIndex++;
       const marked = wordIndex < words.length && words[wordIndex].start <= start && words[wordIndex].end >= end;
       let chunk = escapeHtml(code2.slice(start, end));
@@ -28908,11 +29201,11 @@
     }
     return column;
   }
-  function fillFullRows(rows, lines2) {
-    if (!lines2) return rows;
+  function fillFullRows(rows, lines) {
+    if (!lines) return rows;
     const next = rows.map((row2) => {
       if (row2.type !== "equal") return row2;
-      const text2 = lines2[row2.b.n - 1];
+      const text2 = lines[row2.b.n - 1];
       if (text2 === void 0 || text2 === row2.b.text) return row2;
       return { ...row2, a: { ...row2.a, text: text2 }, b: { ...row2.b, text: text2 } };
     });
@@ -28923,70 +29216,80 @@
       else if (row2.type === "del") delta -= 1;
       if (row2.type !== "del") lastHead = Math.max(lastHead, row2.b.n);
     }
-    for (let n = lastHead + 1; n <= lines2.length; n++) {
-      const text2 = lines2[n - 1];
+    for (let n = lastHead + 1; n <= lines.length; n++) {
+      const text2 = lines[n - 1];
       next.push({ type: "equal", a: { n: n - delta, text: text2 }, b: { n, text: text2 } });
     }
     return next;
   }
-  const card = "_card_1kw9t_1";
-  const isViewed = "_isViewed_1kw9t_2";
-  const head$5 = "_head_1kw9t_3";
-  const toggle = "_toggle_1kw9t_5";
-  const path = "_path_1kw9t_6";
-  const dir$1 = "_dir_1kw9t_7";
-  const oldPath = "_oldPath_1kw9t_8";
-  const arrow = "_arrow_1kw9t_9";
-  const fileIcon$1 = "_fileIcon_1kw9t_10";
-  const viewed = "_viewed_1kw9t_12";
-  const locate = "_locate_1kw9t_15";
-  const badge = "_badge_1kw9t_18";
-  const badge_added = "_badge_added_1kw9t_19";
-  const badge_removed = "_badge_removed_1kw9t_20";
-  const badge_modified = "_badge_modified_1kw9t_21";
-  const badge_renamed = "_badge_renamed_1kw9t_22";
-  const openAll = "_openAll_1kw9t_23";
-  const copyPath = "_copyPath_1kw9t_27";
-  const fullError = "_fullError_1kw9t_29";
-  const stat = "_stat_1kw9t_31";
-  const plus$1 = "_plus_1kw9t_32";
-  const minus$1 = "_minus_1kw9t_32";
-  const body$4 = "_body_1kw9t_33";
-  const row = "_row_1kw9t_34";
-  const splitMode = "_splitMode_1kw9t_35";
-  const gutter = "_gutter_1kw9t_36";
-  const lineNo = "_lineNo_1kw9t_37";
-  const commentAdd = "_commentAdd_1kw9t_38";
-  const cell = "_cell_1kw9t_40";
-  const code$1 = "_code_1kw9t_42";
-  const source = "_source_1kw9t_43";
-  const picked = "_picked_1kw9t_44";
-  const sign = "_sign_1kw9t_48";
-  const add = "_add_1kw9t_49";
-  const del = "_del_1kw9t_50";
-  const blank = "_blank_1kw9t_51";
-  const target = "_target_1kw9t_53";
-  const wrap = "_wrap_1kw9t_54";
-  const gap = "_gap_1kw9t_58";
-  const gapNav = "_gapNav_1kw9t_59";
-  const gapLabel = "_gapLabel_1kw9t_63";
-  const gapHint = "_gapHint_1kw9t_65";
-  const hunkHead = "_hunkHead_1kw9t_66";
-  const hunkCurrent = "_hunkCurrent_1kw9t_67";
-  const clean = "_clean_1kw9t_68";
-  const hunkDone = "_hunkDone_1kw9t_70";
-  const pasteError = "_pasteError_1kw9t_71";
-  const inlineThread = "_inlineThread_1kw9t_72";
-  const inlineComment = "_inlineComment_1kw9t_73";
-  const shortcut$2 = "_shortcut_1kw9t_77";
-  const scrollbars = "_scrollbars_1kw9t_78";
-  const railWrap = "_railWrap_1kw9t_80";
-  const scrollbar = "_scrollbar_1kw9t_78";
-  const scrollThumb = "_scrollThumb_1kw9t_84";
-  const beforeTrack = "_beforeTrack_1kw9t_87";
-  const afterTrack = "_afterTrack_1kw9t_88";
-  const pending$1 = "_pending_1kw9t_93";
-  const pendingPulse = "_pendingPulse_1kw9t_1";
+  const card = "_card_1c4mo_1";
+  const isViewed = "_isViewed_1c4mo_2";
+  const head$5 = "_head_1c4mo_3";
+  const toggle = "_toggle_1c4mo_5";
+  const path = "_path_1c4mo_6";
+  const dir$1 = "_dir_1c4mo_7";
+  const oldPath = "_oldPath_1c4mo_8";
+  const arrow = "_arrow_1c4mo_9";
+  const fileIcon$1 = "_fileIcon_1c4mo_10";
+  const viewed = "_viewed_1c4mo_12";
+  const locate = "_locate_1c4mo_15";
+  const badge = "_badge_1c4mo_18";
+  const badge_added = "_badge_added_1c4mo_19";
+  const badge_removed = "_badge_removed_1c4mo_20";
+  const badge_modified = "_badge_modified_1c4mo_21";
+  const badge_renamed = "_badge_renamed_1c4mo_22";
+  const openAll = "_openAll_1c4mo_23";
+  const copyPath = "_copyPath_1c4mo_27";
+  const fullError = "_fullError_1c4mo_29";
+  const stat = "_stat_1c4mo_31";
+  const plus$1 = "_plus_1c4mo_32";
+  const minus$1 = "_minus_1c4mo_32";
+  const body$3 = "_body_1c4mo_33";
+  const row = "_row_1c4mo_34";
+  const splitMode = "_splitMode_1c4mo_35";
+  const gutter = "_gutter_1c4mo_36";
+  const lineNo = "_lineNo_1c4mo_37";
+  const commentAdd = "_commentAdd_1c4mo_38";
+  const cell = "_cell_1c4mo_40";
+  const code$1 = "_code_1c4mo_42";
+  const source = "_source_1c4mo_43";
+  const picked = "_picked_1c4mo_44";
+  const sign = "_sign_1c4mo_48";
+  const add = "_add_1c4mo_49";
+  const del = "_del_1c4mo_50";
+  const blank = "_blank_1c4mo_51";
+  const target = "_target_1c4mo_53";
+  const wrap = "_wrap_1c4mo_54";
+  const gap = "_gap_1c4mo_58";
+  const gapNav = "_gapNav_1c4mo_59";
+  const gapLabel = "_gapLabel_1c4mo_63";
+  const gapHint = "_gapHint_1c4mo_65";
+  const hunkHead = "_hunkHead_1c4mo_66";
+  const hunkCurrent = "_hunkCurrent_1c4mo_67";
+  const clean = "_clean_1c4mo_68";
+  const hunkDone = "_hunkDone_1c4mo_70";
+  const pasteError = "_pasteError_1c4mo_71";
+  const inlineThread = "_inlineThread_1c4mo_72";
+  const inlineComment = "_inlineComment_1c4mo_73";
+  const shortcut$2 = "_shortcut_1c4mo_77";
+  const scrollbars = "_scrollbars_1c4mo_78";
+  const railWrap = "_railWrap_1c4mo_80";
+  const scrollbar = "_scrollbar_1c4mo_78";
+  const scrollThumb = "_scrollThumb_1c4mo_84";
+  const beforeTrack = "_beforeTrack_1c4mo_87";
+  const afterTrack = "_afterTrack_1c4mo_88";
+  const pending$1 = "_pending_1c4mo_93";
+  const pendingPulse = "_pendingPulse_1c4mo_1";
+  const threadBubble = "_threadBubble_1c4mo_99";
+  const threadBubbleResolved = "_threadBubbleResolved_1c4mo_101";
+  const threadAvatar = "_threadAvatar_1c4mo_102";
+  const threadAvatarFallback = "_threadAvatarFallback_1c4mo_102";
+  const threadBubbleBody = "_threadBubbleBody_1c4mo_104";
+  const threadBubbleHead = "_threadBubbleHead_1c4mo_105";
+  const threadPending = "_threadPending_1c4mo_109";
+  const threadResolved$1 = "_threadResolved_1c4mo_110";
+  const threadReplies = "_threadReplies_1c4mo_111";
+  const threadBubbleText = "_threadBubbleText_1c4mo_112";
   const styles$c = {
     card,
     isViewed,
@@ -29010,7 +29313,7 @@
     stat,
     plus: plus$1,
     minus: minus$1,
-    body: body$4,
+    body: body$3,
     row,
     splitMode,
     gutter,
@@ -29045,9 +29348,19 @@
     beforeTrack,
     afterTrack,
     pending: pending$1,
-    pendingPulse
+    pendingPulse,
+    threadBubble,
+    threadBubbleResolved,
+    threadAvatar,
+    threadAvatarFallback,
+    threadBubbleBody,
+    threadBubbleHead,
+    threadPending,
+    threadResolved: threadResolved$1,
+    threadReplies,
+    threadBubbleText
   };
-  function DiffHorizontalScroll({ root: root2, split, refresh }) {
+  function DiffHorizontalScroll({ root: root2, split, refresh: refresh2 }) {
     const offsets = reactExports.useRef({ before: 0, after: 0 });
     const drag = reactExports.useRef(null);
     reactExports.useEffect(() => {
@@ -29098,7 +29411,7 @@
         resize.disconnect();
         element.removeEventListener("scroll", onScroll, true);
       };
-    }, [root2, split, refresh]);
+    }, [root2, split, refresh2]);
     const start = (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -29227,8 +29540,8 @@
     const virtual = reactExports.useMemo(() => new RowVirtualizer(count2, estimatedHeight, estimateAt), [count2, identity2, estimatedHeight]);
     const [revision, setRevision] = reactExports.useState(0);
     const [measured, setMeasured] = reactExports.useState(null);
-    const range = measured?.virtual === virtual ? measured.range : virtual.window(0, 0);
-    const refresh = reactExports.useRef(() => {
+    const range2 = measured?.virtual === virtual ? measured.range : virtual.window(0, 0);
+    const refresh2 = reactExports.useRef(() => {
     });
     reactExports.useLayoutEffect(() => {
       const element = ref.current;
@@ -29248,7 +29561,7 @@
       const schedule = () => {
         if (!frame) frame = requestAnimationFrame(sync2);
       };
-      refresh.current = schedule;
+      refresh2.current = schedule;
       scroller.addEventListener("scroll", schedule, { passive: true });
       const resize = new ResizeObserver(schedule);
       resize.observe(scroller);
@@ -29276,7 +29589,7 @@
           frame = 0;
           if (changed) {
             setRevision((value2) => value2 + 1);
-            refresh.current();
+            refresh2.current();
           }
         });
       });
@@ -29285,8 +29598,8 @@
         observer.disconnect();
         cancelAnimationFrame(frame);
       };
-    }, [virtual, range.start, range.end]);
-    return { ref, virtual, range };
+    }, [virtual, range2.start, range2.end]);
+    return { ref, virtual, range: range2 };
   }
   const STAGE = {
     click: "if:tab-click",
@@ -29318,48 +29631,26 @@
     } catch {
     }
   }
-  const body$3 = "_body_1vdbg_1";
-  const text = "_text_1vdbg_2";
-  const image = "_image_1vdbg_3";
-  const styles$b = {
-    body: body$3,
-    text,
-    image
-  };
-  const IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
-  function CommentBody({ text: text2 }) {
-    const nodes = [];
-    let cursor = 0;
-    for (const match of text2.matchAll(IMAGE)) {
-      const index = match.index ?? 0;
-      if (index > cursor) nodes.push(text2.slice(cursor, index));
-      const src = match[1];
-      nodes.push({ src });
-      cursor = index + match[0].length;
-    }
-    if (cursor < text2.length) nodes.push(text2.slice(cursor));
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.body, children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.text, children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: styles$b.image, children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
-  }
-  const comment = "_comment_1scln_1";
+  const comment$1 = "_comment_1scln_1";
   const head$4 = "_head_1scln_2";
-  const avatar = "_avatar_1scln_3";
-  const where = "_where_1scln_4";
+  const avatar$1 = "_avatar_1scln_3";
+  const where$1 = "_where_1scln_4";
   const actions$1 = "_actions_1scln_7";
   const confirm = "_confirm_1scln_10";
   const shortcut$1 = "_shortcut_1scln_11";
-  const error$3 = "_error_1scln_12";
+  const error$5 = "_error_1scln_12";
   const resolved = "_resolved_1scln_13";
   const edit = "_edit_1scln_14";
   const compact = "_compact_1scln_16";
-  const styles$a = {
-    comment,
+  const styles$b = {
+    comment: comment$1,
     head: head$4,
-    avatar,
-    where,
+    avatar: avatar$1,
+    where: where$1,
     actions: actions$1,
     confirm,
     shortcut: shortcut$1,
-    error: error$3,
+    error: error$5,
     resolved,
     edit,
     compact
@@ -29381,14 +29672,14 @@
         saveLock.current = false;
       });
     };
-    const cancel2 = () => {
+    const cancel = () => {
       setEditing(false);
       setDraft(comment2.text);
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx(styles$a.comment, compact2 && styles$a.compact, comment2.resolved && styles$a.resolved), children: [
-      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
-        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$a.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx(styles$b.comment, compact2 && styles$b.compact, comment2.resolved && styles$b.resolved), children: [
+      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
+        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$b.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
           comment2.quote.file,
           ":",
           comment2.quote.start,
@@ -29396,7 +29687,7 @@
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: timeLabel(comment2.createdAt) })
       ] }),
-      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.edit, children: [
+      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.edit, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "textarea",
           {
@@ -29414,15 +29705,15 @@
               }
               if (isCancelShortcut(event)) {
                 event.stopPropagation();
-                cancel2();
+                cancel();
               }
             }
           }
         ),
-        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$a.error, children: paste.error }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.actions, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.shortcut, children: submitShortcutLabel("保存") }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnSmall", type: "button", onClick: cancel2, children: "取消" }),
+        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$b.error, children: paste.error }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.shortcut, children: submitShortcutLabel("保存") }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnSmall", type: "button", onClick: cancel, children: "取消" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             "button",
             {
@@ -29435,8 +29726,8 @@
           )
         ] })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.text }),
-      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.confirm, children: "删除？" }),
+      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.confirm, children: "删除？" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnGhost btnSmall", type: "button", onClick: () => setDeleting(false), children: "取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnGhost btnSmall", type: "button", onClick: () => dispatch({ type: "comment/delete", id: comment2.id }), children: "删除" })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -32750,12 +33041,12 @@
     return defaultIcon;
   }
   const icon$1 = "_icon_sw34z_1";
-  const styles$9 = {
+  const styles$a = {
     icon: icon$1
   };
   function FileTypeIcon({ name, size = 14, className }) {
     const svg = reactExports.useMemo(() => getIcon(name).svg, [name]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$9.icon, className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$a.icon, className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
   }
   const FileIcon = reactExports.memo(FileTypeIcon);
   function onUserScroll(root2, stop) {
@@ -32773,13 +33064,13 @@
   const fullOpen = /* @__PURE__ */ new Set();
   const fullCache = /* @__PURE__ */ new Map();
   const fullKeyOf = (file) => `${file.path}#${file.after?.length ?? 0}:${file.before?.length ?? 0}`;
-  function pickedRows(range) {
-    return range ? [Math.min(range.anchor, range.focus), Math.max(range.anchor, range.focus)] : null;
+  function pickedRows(range2) {
+    return range2 ? [Math.min(range2.anchor, range2.focus), Math.max(range2.anchor, range2.focus)] : null;
   }
-  function isPicked(range, row2, side) {
-    const span = pickedRows(range);
-    if (!span || !range || row2 < span[0] || row2 > span[1]) return false;
-    return range.side === side;
+  function isPicked(range2, row2, side) {
+    const span = pickedRows(range2);
+    if (!span || !range2 || row2 < span[0] || row2 > span[1]) return false;
+    return range2.side === side;
   }
   const WORD_CHAR = /[\p{L}\p{N}_$]/u;
   function isWordChar$1(char) {
@@ -32788,11 +33079,11 @@
   function charIndexAtPoint(source2, target2, x, y) {
     const element = target2 instanceof Element ? target2 : target2 instanceof Node ? target2.parentElement : null;
     const scope = element && element !== source2 && source2.contains(element) ? element : source2;
-    const range = document.createRange();
+    const range2 = document.createRange();
     const offsetOf = (node) => {
-      range.selectNodeContents(source2);
-      range.setEnd(node, 0);
-      return range.toString().length;
+      range2.selectNodeContents(source2);
+      range2.setEnd(node, 0);
+      return range2.toString().length;
     };
     const scan = (root2) => {
       const walker = document.createTreeWalker(root2, NodeFilter.SHOW_TEXT);
@@ -32803,9 +33094,9 @@
         const base2 = offsetOf(node);
         for (let index = 0; index < text2.length; index++) {
           if (text2[index] === "\n") continue;
-          range.setStart(node, index);
-          range.setEnd(node, index + 1);
-          const rect = range.getBoundingClientRect();
+          range2.setStart(node, index);
+          range2.setEnd(node, index + 1);
+          const rect = range2.getBoundingClientRect();
           const dx = x < rect.left ? rect.left - x : x > rect.right ? x - rect.right : 0;
           const dy = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0;
           if (dx === 0 && dy === 0) return base2 + index;
@@ -32830,10 +33121,10 @@
     const doc = document;
     let container = null;
     let offset = 0;
-    const range = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
-    if (range) {
-      container = range.startContainer;
-      offset = range.startOffset;
+    const range2 = doc.caretRangeFromPoint?.(event.clientX, event.clientY);
+    if (range2) {
+      container = range2.startContainer;
+      offset = range2.startOffset;
     } else {
       const position2 = doc.caretPositionFromPoint?.(event.clientX, event.clientY);
       if (position2) {
@@ -32930,8 +33221,9 @@
     viewed: viewed2,
     digest: digest2,
     stat: stat2,
-    comments: comments2,
+    comments,
     reviewedHunks,
+    threads: threads2,
     targetLine,
     targetSide = "after",
     pending: pending2 = false,
@@ -33052,7 +33344,8 @@
     reactExports.useLayoutEffect(() => {
       if (rows.length && !pending2) markOnce("if:first-file");
     }, [rows.length, pending2]);
-    const pathComments = reactExports.useMemo(() => comments2.filter((entry) => entry.quote?.file === file.path), [comments2, file.path]);
+    const pathComments = reactExports.useMemo(() => comments.filter((entry) => entry.quote?.file === file.path), [comments, file.path]);
+    const pathThreads = reactExports.useMemo(() => threads2.filter((thread2) => thread2.path === file.path && thread2.end), [threads2, file.path]);
     const pathReviewed = reactExports.useMemo(() => reviewedHunks.filter((key) => key.startsWith(`${file.path}@`)), [reviewedHunks, file.path]);
     const onViewed = () => dispatch({ type: "viewed/toggle", entry: `${file.path}#${digest2}` });
     const onHunkReplace = (keys) => dispatch({ type: "hunk/replace", file: file.path, keys });
@@ -33107,8 +33400,8 @@
     const identity2 = reactExports.useMemo(() => ({ items, wrap: wrap2 }), [items, wrap2]);
     const estimateAt = reactExports.useMemo(() => (index) => {
       const item2 = items[index];
-      const lines2 = itemLines(item2);
-      return estimateItem(item2, wrap2, 900, lines2.after?.text ?? lines2.before?.text ?? "");
+      const lines = itemLines(item2);
+      return estimateItem(item2, wrap2, 900, lines.after?.text ?? lines.before?.text ?? "");
     }, [items, wrap2]);
     const { ref: content, virtual, range: view } = useDiffWindow(showBody ? items.length : 0, identity2, showBody, 22, estimateAt);
     const columns = reactExports.useMemo(() => {
@@ -33116,9 +33409,9 @@
       let after = 0;
       for (const item2 of items) {
         if (item2.type !== "line") continue;
-        const lines2 = itemLines(item2);
-        before = Math.max(before, codeColumns(lines2.before?.text));
-        after = Math.max(after, codeColumns(lines2.after?.text));
+        const lines = itemLines(item2);
+        before = Math.max(before, codeColumns(lines.before?.text));
+        after = Math.max(after, codeColumns(lines.after?.text));
       }
       return { before, after, code: Math.max(before, after) };
     }, [items]);
@@ -33212,8 +33505,8 @@
     reactExports.useEffect(() => {
       if (!picked2) return;
       const onCopy = (event) => {
-        const range = pickedRef.current;
-        const text2 = range ? textInRange(range) : "";
+        const range2 = pickedRef.current;
+        const text2 = range2 ? textInRange(range2) : "";
         if (!text2) return;
         event.clipboardData?.setData("text/plain", text2);
         event.preventDefault();
@@ -33238,28 +33531,28 @@
         document.removeEventListener("keydown", onKey);
       };
     }, [picked2]);
-    const linesInRange = (range) => {
-      const span = pickedRows(range);
+    const linesInRange = (range2) => {
+      const span = pickedRows(range2);
       if (!span) return [];
       const out = [];
       const list2 = itemsRef.current;
       for (let index = span[0]; index <= span[1] && index < list2.length; index++) {
         const own = itemLines(list2[index]);
-        const pick = layout === "split" ? own[range.side] : own.after ?? own.before;
+        const pick = layout === "split" ? own[range2.side] : own.after ?? own.before;
         if (!pick) continue;
         out.push({ side: own.after === pick ? "after" : "before", line: pick.n, text: pick.text });
       }
       return out;
     };
-    const textInRange = (range) => linesInRange(range).map((entry) => entry.text).join("\n");
+    const textInRange = (range2) => linesInRange(range2).map((entry) => entry.text).join("\n");
     const startComment = (side, line2) => {
-      const range = pickedRef.current;
+      const range2 = pickedRef.current;
       setPicked(null);
       clearCodeSelection();
-      const owned = range ? linesInRange(range).filter((entry) => layout !== "split" || entry.side === side) : [];
+      const owned = range2 ? linesInRange(range2).filter((entry) => layout !== "split" || entry.side === side) : [];
       const first = owned[0];
       const last = owned[owned.length - 1];
-      if (range && first && last && owned.length > 1) {
+      if (range2 && first && last && owned.length > 1) {
         setComment({ side: first.side, start: first.line, end: last.line, snippet: quoteSnippet(owned.map((entry) => entry.text).join("\n")) });
         setDraft("");
         return;
@@ -33313,8 +33606,8 @@
       const stop = () => {
         window.removeEventListener("pointermove", move);
         if (frame) cancelAnimationFrame(frame);
-        const range = pickedRef.current;
-        if (range) setCodeSelection(textInRange(range));
+        const range2 = pickedRef.current;
+        if (range2) setCodeSelection(textInRange(range2));
         selectionCleanup.current = () => {
         };
       };
@@ -33351,7 +33644,7 @@
     const dir2 = slash >= 0 ? file.path.slice(0, slash + 1) : "";
     const name = slash >= 0 ? file.path.slice(slash + 1) : file.path;
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: root2, style: { "--before-w": `calc(${columns.before}ch + 32px)`, "--after-w": `calc(${layout === "split" ? columns.after : columns.code}ch + 32px)` }, className: cx(styles$c.card, wrap2 && styles$c.wrap, layout === "split" && styles$c.splitMode, viewed2 && styles$c.isViewed), "data-file": file.path, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$c.head, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$c.head, "data-file-head": true, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$c.toggle, type: "button", "aria-expanded": open2, "aria-label": `${open2 ? "折叠" : "展开"} ${file.path}`, onClick: () => setOpen((value2) => !value2), children: open2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 14, height: 14 }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 14, height: 14 }) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name, size: 14, className: styles$c.fileIcon }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.path, title: file.old_path ? `${file.old_path} → ${file.path}` : file.path, children: file.old_path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -33429,23 +33722,28 @@
             const current2 = !!navTarget && navTarget.path === file.path && navTarget.rowStart >= item2.start && navTarget.rowStart < item2.end;
             return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx(styles$c.hunkHead, done && styles$c.hunkDone, current2 && styles$c.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
           }
-          const lines2 = itemLines(item2);
+          const lines = itemLines(item2);
           const changed = item2.pair ? item2.pair.changed : item2.row.type !== "equal";
-          const commentHere = comment2 && lines2[comment2.side]?.n === comment2.end;
+          const commentHere = comment2 && lines[comment2.side]?.n === comment2.end;
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, children: [
             /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.row, children: layout === "split" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-              renderGutter("before", lines2.before),
-              cell2(index, "before", lines2.before, changed && lines2.before ? "del" : void 0),
-              renderGutter("after", lines2.after),
-              cell2(index, "after", lines2.after, changed && lines2.after ? "add" : void 0)
+              renderGutter("before", lines.before),
+              cell2(index, "before", lines.before, changed && lines.before ? "del" : void 0),
+              renderGutter("after", lines.after),
+              cell2(index, "after", lines.after, changed && lines.after ? "add" : void 0)
             ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-              renderGutter("before", lines2.before),
-              renderGutter("after", lines2.after),
-              cell2(index, item2.row.type === "del" ? "before" : "after", lines2.after ?? lines2.before, item2.row.type === "equal" ? void 0 : item2.row.type)
+              renderGutter("before", lines.before),
+              renderGutter("after", lines.after),
+              cell2(index, item2.row.type === "del" ? "before" : "after", lines.after ?? lines.before, item2.row.type === "equal" ? void 0 : item2.row.type)
             ] }) }),
             (() => {
-              const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === "before" ? lines2.before?.n : lines2.after?.n));
-              return attached.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.inlineThread, children: attached.map((entry) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: entry, compact: true }, entry.id)) }) : null;
+              const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === "before" ? lines.before?.n : lines.after?.n));
+              const existing = pathThreads.filter((thread2) => (thread2.side ?? "after") === "after" ? lines.after?.n === thread2.end : lines.before?.n === thread2.end);
+              if (!attached.length && !existing.length) return null;
+              return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.inlineThread, children: [
+                existing.map((thread2) => /* @__PURE__ */ jsxRuntimeExports.jsx(InlineThread, { thread: thread2, onOpen: () => dispatch({ type: "threads/focus", id: thread2.id }) }, thread2.id)),
+                attached.map((entry) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: entry, compact: true }, entry.id))
+              ] });
             })(),
             commentHere && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: styles$c.inlineComment, onSubmit: (event) => {
               event.preventDefault();
@@ -33487,6 +33785,213 @@
       open2 && !wrap2 && items.length > 0 && (visible ? /* @__PURE__ */ jsxRuntimeExports.jsx(DiffHorizontalScroll, { root: root2, split: layout === "split", refresh: `${view.start}:${view.end}` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.scrollbars, "data-split": layout === "split", "aria-hidden": true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.railWrap }) }))
     ] });
   });
+  function InlineThread({ thread: thread2, onOpen }) {
+    const first = thread2.comments[0];
+    const replies = thread2.comments.length - 1;
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+      "button",
+      {
+        type: "button",
+        className: `${styles$c.threadBubble} ${thread2.resolved ? styles$c.threadBubbleResolved : ""}`,
+        onClick: onOpen,
+        "aria-label": `打开 ${thread2.path}:${thread2.end} 的评论线程`,
+        children: [
+          first?.avatar ? /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: styles$c.threadAvatar, src: first.avatar, alt: "", loading: "lazy" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.threadAvatarFallback, "aria-hidden": true, children: (first?.author || "?").slice(0, 1).toUpperCase() }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$c.threadBubbleBody, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$c.threadBubbleHead, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: first?.author || "未知作者" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: relativeTime(first?.createdAt ?? 0) }),
+              thread2.pending && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$c.threadPending, children: "Pending" }),
+              thread2.resolved && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$c.threadResolved, children: "Resolved" }),
+              replies > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("em", { className: styles$c.threadReplies, children: [
+                replies,
+                " 条回复"
+              ] })
+            ] }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.threadBubbleText, children: first?.body || "" })
+          ] })
+        ]
+      }
+    );
+  }
+  const range = "_range_1sauz_1";
+  const trigger = "_trigger_1sauz_6";
+  const kicker = "_kicker_1sauz_31";
+  const value$1 = "_value_1sauz_37";
+  const spinner = "_spinner_1sauz_50";
+  const menu = "_menu_1sauz_63";
+  const option = "_option_1sauz_78";
+  const optionActive = "_optionActive_1sauz_92";
+  const optionMain = "_optionMain_1sauz_100";
+  const tag = "_tag_1sauz_130";
+  const error$4 = "_error_1sauz_139";
+  const retry = "_retry_1sauz_157";
+  const footer$1 = "_footer_1sauz_170";
+  const styles$9 = {
+    range,
+    trigger,
+    kicker,
+    value: value$1,
+    spinner,
+    menu,
+    option,
+    optionActive,
+    optionMain,
+    tag,
+    error: error$4,
+    retry,
+    footer: footer$1
+  };
+  function RangePicker() {
+    const state = useApp();
+    const dispatch = useAppDispatch();
+    const source2 = useWorkbenchSource();
+    const range2 = state.range ?? { options: [], current: "all", loading: "", error: "" };
+    const [open2, setOpen] = reactExports.useState(false);
+    const [active2, setActive] = reactExports.useState(0);
+    const root2 = reactExports.useRef(null);
+    const applied = reactExports.useRef("");
+    const current2 = range2.options.find((option2) => option2.id === range2.current) ?? range2.options[0];
+    const loading = Boolean(range2.loading);
+    reactExports.useEffect(() => {
+      if (!source2.range || !range2.options.length || range2.current === "all" || range2.loading) return;
+      if (applied.current === range2.current) return;
+      applied.current = range2.current;
+      dispatch({ type: "range/loading", id: range2.current });
+    }, [source2, range2.options.length, range2.current, range2.loading, dispatch]);
+    reactExports.useEffect(() => {
+      if (!source2.range) return;
+      const onKey = (event) => {
+        if (event.defaultPrevented || event.isComposing || event.metaKey || event.ctrlKey || event.altKey) return;
+        if (event.key !== "[" && event.key !== "]") return;
+        const target2 = event.target;
+        if (target2 instanceof Element && target2.closest('input, textarea, select, [contenteditable="true"]')) return;
+        if (appQuery('[role="dialog"]') || open2 || loading) return;
+        const ids = range2.options.map((option2) => option2.id);
+        if (ids.length < 2) return;
+        const index = Math.max(0, ids.indexOf(range2.current));
+        const next = ids[(index + (event.key === "]" ? 1 : -1) + ids.length) % ids.length];
+        event.preventDefault();
+        dispatch({ type: "range/loading", id: next });
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [source2, range2.options, range2.current, open2, loading, dispatch]);
+    reactExports.useEffect(() => {
+      if (!open2) return;
+      const onDown = (event) => {
+        const path2 = typeof event.composedPath === "function" ? event.composedPath() : [];
+        if (root2.current && path2.includes(root2.current)) return;
+        setOpen(false);
+      };
+      window.addEventListener("click", onDown);
+      return () => window.removeEventListener("click", onDown);
+    }, [open2]);
+    reactExports.useEffect(() => {
+      if (!open2) return;
+      const index = range2.options.findIndex((option2) => option2.id === range2.current);
+      setActive(index < 0 ? 0 : index);
+    }, [open2, range2.current, range2.options.length]);
+    reactExports.useEffect(() => {
+      if (!open2) return;
+      const onKey = (event) => {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          setOpen(false);
+          return;
+        }
+        if (event.key !== "ArrowDown" && event.key !== "ArrowUp" && event.key !== "Enter") return;
+        if (!range2.options.length) return;
+        event.preventDefault();
+        if (event.key === "Enter") {
+          const option2 = range2.options[Math.min(active2, range2.options.length - 1)];
+          if (option2) choose(option2.id);
+          return;
+        }
+        setActive((value2) => (value2 + (event.key === "ArrowDown" ? 1 : -1) + range2.options.length) % range2.options.length);
+      };
+      window.addEventListener("keydown", onKey, true);
+      return () => window.removeEventListener("keydown", onKey, true);
+    }, [open2, active2, range2.options, range2.loading, range2.current]);
+    const retry2 = () => {
+      if (!source2.range) return;
+      source2.range.load().then((payload) => dispatch({ type: "range/options", options: payload.options, current: payload.current, error: payload.error })).catch((error2) => dispatch({ type: "range/options", options: [], current: "all", error: error2 instanceof Error ? error2.message : String(error2) }));
+    };
+    const choose = (id) => {
+      if (loading) return;
+      if (id === range2.current && !range2.error) {
+        setOpen(false);
+        return;
+      }
+      applied.current = id;
+      setOpen(false);
+      dispatch({ type: "range/loading", id });
+    };
+    const label = current2?.label ?? "全部改动";
+    const shorten = reactExports.useMemo(() => label.length > 22 ? `${label.slice(0, 21)}…` : label, [label]);
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.range, ref: root2, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs(
+        "button",
+        {
+          type: "button",
+          className: styles$9.trigger,
+          "aria-haspopup": "listbox",
+          "aria-expanded": open2,
+          "aria-label": `比较范围：${label}`,
+          title: `比较范围：${label}`,
+          disabled: loading,
+          onClick: () => setOpen((value2) => !value2),
+          children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.kicker, children: "范围" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.value, children: loading ? "读取中…" : shorten }),
+            loading ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.spinner, "aria-hidden": true }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 })
+          ]
+        }
+      ),
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.menu, role: "listbox", "aria-label": "比较范围", children: [
+        range2.options.map((option2, index) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            role: "option",
+            "aria-selected": option2.id === range2.current,
+            className: `${styles$9.option} ${index === active2 ? styles$9.optionActive : ""}`,
+            onMouseEnter: () => setActive(index),
+            onClick: () => choose(option2.id),
+            children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$9.optionMain, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: option2.label }),
+                option2.detail && /* @__PURE__ */ jsxRuntimeExports.jsx("small", { children: option2.detail })
+              ] }),
+              option2.kind === "last-review" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.tag, children: "Review 后" }),
+              option2.kind === "commit" && option2.sha && /* @__PURE__ */ jsxRuntimeExports.jsx("code", { title: option2.sha, children: option2.sha.slice(0, 7) })
+            ]
+          },
+          option2.id
+        )),
+        range2.error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.error, role: "alert", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: range2.error }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$9.retry, onClick: retry2, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx(IconRefresh, { width: 11, height: 11 }),
+            "重试"
+          ] })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.footer, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+            "按 ",
+            /* @__PURE__ */ jsxRuntimeExports.jsx("kbd", { children: "[" }),
+            " ",
+            /* @__PURE__ */ jsxRuntimeExports.jsx("kbd", { children: "]" }),
+            " 切换"
+          ] }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+            range2.options.length,
+            " 个范围"
+          ] })
+        ] })
+      ] })
+    ] });
+  }
   const FILE_GAP = 14;
   const LIST_PAD_TOP = 16;
   const FILE_CHROME = 45;
@@ -33657,8 +34162,11 @@
   function collapseAnchor(files, path2) {
     const index = files.findIndex((file) => file.path === path2);
     if (index < 0) return { path: null, index: -1, bottom: false };
-    const next = files[index + 1];
-    return next ? { path: next.path, index: index + 1, bottom: false } : { path: null, index: -1, bottom: true };
+    return { path: path2, index, bottom: index === files.length - 1 };
+  }
+  function anchorScrollTop(offsets, index, offset, max = Number.POSITIVE_INFINITY) {
+    if (index < 0 || index >= offsets.length) return 0;
+    return Math.max(0, Math.min(max, offsets[index] - offset));
   }
   const stage = "_stage_18zei_1";
   const head$3 = "_head_18zei_9";
@@ -33703,7 +34211,8 @@
   const EMPTY_STAT = { adds: 0, dels: 0 };
   const EMPTY_HEIGHTS = /* @__PURE__ */ new Map();
   function DiffStage() {
-    const { code: code2, viewed: viewed2, payload, comments: comments2, reviewedHunks, preview, pending: pending2 } = useApp();
+    const { code: code2, viewed: viewed2, payload, comments, reviewedHunks, preview, pending: pending2, threads: threads2, range: range2 } = useApp();
+    const source2 = useWorkbenchSource();
     const dispatch = useAppDispatch();
     const { files, stats: stats2, truncated: truncated2, skipped, digests } = useReviewData();
     const pendingSet = reactExports.useMemo(() => new Set(pending2), [pending2]);
@@ -33785,6 +34294,7 @@
     const navTarget = navIndex >= 0 ? nav2.targets[navIndex] ?? null : null;
     const pinStop = reactExports.useRef(null);
     const pinQueued = reactExports.useRef(false);
+    const pendingFold = reactExports.useRef(null);
     const batching = reactExports.useRef(false);
     const pinContent = reactExports.useCallback((path2, contentTop, offset) => {
       const root2 = scroller.current;
@@ -33831,28 +34341,115 @@
       };
       frame = requestAnimationFrame(align);
     }, []);
-    reactExports.useEffect(() => () => pinStop.current?.(), []);
-    const onCollapse = reactExports.useCallback((path2, offset) => {
-      if (batching.current || pinQueued.current) return;
-      pinQueued.current = true;
-      queueMicrotask(() => {
-        pinQueued.current = false;
-      });
+    const pinFold = reactExports.useCallback((path2, index) => {
       const root2 = scroller.current;
-      const contentTop = root2 ? root2.scrollTop + offset : 0;
+      if (!root2) return;
+      pinStop.current?.();
+      let frame = 0;
+      let cancelled = false;
+      const stop = () => {
+        cancelled = true;
+        if (frame) cancelAnimationFrame(frame);
+        frame = 0;
+      };
+      pinStop.current = stop;
+      const release = onUserScroll(root2, stop);
+      const selector = `[data-file="${cssEscape(path2)}"]`;
+      const resetOuter = () => {
+        const boundary = root2.getRootNode();
+        let node = root2.parentElement;
+        while (node && node !== boundary) {
+          if (node.scrollTop) node.scrollTop = 0;
+          node = node.parentElement;
+        }
+      };
+      const align = (pass) => {
+        frame = 0;
+        if (cancelled) return;
+        const card2 = root2.querySelector(selector);
+        if (!card2) {
+          if (pass === 0) {
+            const top2 = anchorScrollTop(offsetsRef.current, index, 0);
+            if (Math.abs(root2.scrollTop - top2) > 1) {
+              root2.scrollTop = top2;
+              setScrollTop(top2);
+            }
+          }
+        } else {
+          const head2 = card2.querySelector("[data-file-head]") ?? card2;
+          if (pass === 0) {
+            head2.scrollIntoView({ block: "start", inline: "nearest" });
+            resetOuter();
+          } else {
+            resetOuter();
+            const delta = head2.getBoundingClientRect().top - (root2.getBoundingClientRect().top + stickyInset(root2));
+            if (Math.abs(delta) > 0.5) {
+              root2.scrollTop += delta;
+              setScrollTop(root2.scrollTop);
+            }
+            if (pass >= 1) focusCardHead(root2, path2);
+          }
+        }
+        if (pass < 2) frame = requestAnimationFrame(() => align(pass + 1));
+        else {
+          pinStop.current = null;
+          release();
+        }
+      };
+      frame = requestAnimationFrame(() => align(0));
+    }, []);
+    reactExports.useEffect(() => () => pinStop.current?.(), []);
+    const applyFold = reactExports.useCallback((path2) => {
+      const root2 = scroller.current;
       const anchor = collapseAnchor(files, path2);
       if (anchor.bottom) {
+        pinStop.current?.();
         if (root2) {
-          requestAnimationFrame(() => {
+          let frame = 0;
+          let cancelled = false;
+          const stop = () => {
+            cancelled = true;
+            if (frame) cancelAnimationFrame(frame);
+            frame = 0;
+          };
+          pinStop.current = stop;
+          const settle = (pass) => {
+            frame = 0;
+            if (cancelled) return;
+            const boundary = root2.getRootNode();
+            let node = root2.parentElement;
+            while (node && node !== boundary) {
+              if (node.scrollTop) node.scrollTop = 0;
+              node = node.parentElement;
+            }
             root2.scrollTop = root2.scrollHeight;
             setScrollTop(root2.scrollTop);
-          });
+            if (pass === 0) {
+              frame = requestAnimationFrame(() => settle(1));
+              return;
+            }
+            focusCardHead(root2, path2);
+            pinStop.current = null;
+          };
+          frame = requestAnimationFrame(() => settle(0));
         }
         dispatch({ type: "toast/show", message: "已到最后一个文件", kind: "info" });
         return;
       }
-      if (anchor.path) pinContent(anchor.path, contentTop + FILE_CHROME + FILE_GAP, offset);
-    }, [files, pinContent, dispatch]);
+      pinFold(path2, anchor.index);
+    }, [files, pinFold, dispatch]);
+    const onCollapse = reactExports.useCallback((path2, offset) => {
+      if (batching.current) return;
+      pendingFold.current = path2;
+      if (pinQueued.current) return;
+      pinQueued.current = true;
+      queueMicrotask(() => {
+        pinQueued.current = false;
+        const next = pendingFold.current;
+        pendingFold.current = null;
+        if (next) applyFold(next);
+      });
+    }, [applyFold]);
     reactExports.useEffect(() => {
       batching.current = false;
     }, [viewed2]);
@@ -33875,6 +34472,9 @@
     const base2 = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? "";
     const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? "";
     const scroller = reactExports.useRef(null);
+    reactExports.useEffect(() => {
+      if (range2?.token) scroller.current?.scrollTo({ top: 0, behavior: "auto" });
+    }, [range2?.token]);
     const visible = reactExports.useRef([]);
     const [scrollTop, setScrollTop] = reactExports.useState(0);
     const [viewport, setViewport] = reactExports.useState(800);
@@ -33882,6 +34482,8 @@
     const heights = reactExports.useRef(measured);
     heights.current = measured;
     const allViewed = files.length > 0 && files.every((file) => viewed2.includes(viewedEntry(file.path)));
+    const rangeOption = range2?.options.find((option2) => option2.id === range2.current);
+    const emptyRange = range2 && range2.current !== "all";
     const estimated = reactExports.useMemo(
       () => files.map((file) => viewed2.includes(viewedEntry(file.path)) ? FILE_CHROME : estimateFileHeight(file, { layout: code2.layout, wrap: code2.wrap })),
       [files, viewed2, digests, code2.layout, code2.wrap]
@@ -34062,9 +34664,10 @@
     reactExports.useLayoutEffect(() => {
       if (files.length && !preview && !pending2.length) markOnce("if:diff-done");
     }, [files.length, preview, pending2.length]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$8.stage, "aria-label": "代码改动", children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$8.head, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$8.stage, "aria-label": "代码改动", "data-stage": true, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$8.head, "data-stage-head": true, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.title, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx(RangePicker, {}),
           /* @__PURE__ */ jsxRuntimeExports.jsx(IconBranch, { width: 14, height: 14 }),
           /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { title: `${base2} → ${after}`, children: [
             base2,
@@ -34125,8 +34728,18 @@
           [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$8.skeletonLine, style: { width: `${width}%` } }, row2))
         ] }, card2)) }),
         !files.length && !preview && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$8.empty, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: "没有文件改动。" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "确认基线正确，或先修改代码。" })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: !range2 ? "没有文件改动。" : rangeOption?.kind === "last-review" ? "上次 review 之后没有新提交。" : emptyRange ? "这个范围没有改动文件。" : "没有文件改动。" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: emptyRange ? rangeOption?.kind === "last-review" ? "新的提交推送后会出现在这里。" : "换个提交，或回到全部改动。" : "确认基线正确，或先修改代码。" }),
+          range2 && range2.current !== "all" && source2.range && /* @__PURE__ */ jsxRuntimeExports.jsx(
+            "button",
+            {
+              type: "button",
+              className: "btn btnSmall",
+              disabled: Boolean(range2.loading),
+              onClick: () => dispatch({ type: "range/loading", id: "all" }),
+              children: "回到全部改动"
+            }
+          )
         ] }),
         renderStart > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: Math.max(0, offsets[renderStart] - LIST_PAD_TOP) } }),
         windowFiles.map((file) => /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -34138,8 +34751,9 @@
             viewed: viewed2.includes(viewedEntry(file.path)),
             digest: digests.get(file.path) ?? "",
             stat: stats2.get(file.path) ?? EMPTY_STAT,
-            comments: comments2,
+            comments,
             reviewedHunks,
+            threads: threads2?.items ?? [],
             pending: pendingSet.has(file.path),
             visible: code2.visible.includes(file.path),
             revealToken: code2.reveal?.file === file.path ? code2.revealToken : void 0,
@@ -34164,6 +34778,25 @@
   function cssEscape(value2) {
     if (typeof CSS !== "undefined" && typeof CSS.escape === "function") return CSS.escape(value2);
     return value2.replace(/["\\]/g, "\\$&");
+  }
+  function stickyInset(root2) {
+    const rootTop = root2.getBoundingClientRect().top;
+    let inset = 0;
+    const head2 = root2.closest("[data-stage]")?.querySelector("[data-stage-head]");
+    if (head2) {
+      const rect = head2.getBoundingClientRect();
+      if (rect.bottom > rootTop) inset = Math.max(inset, rect.bottom - rootTop);
+    }
+    for (const element of root2.querySelectorAll("[data-sticky-top]")) {
+      const rect = element.getBoundingClientRect();
+      if (rect.top <= rootTop + 1 && rect.bottom > rootTop) inset = Math.max(inset, rect.bottom - rootTop);
+    }
+    return inset;
+  }
+  function focusCardHead(root2, path2) {
+    const head2 = root2.querySelector(`[data-file="${cssEscape(path2)}"] [data-file-head]`);
+    const target2 = head2?.querySelector("button") ?? head2;
+    target2?.focus?.({ preventScroll: true });
   }
   const PREFIX = "intentflow.tree-open.";
   function loadTreeOpen(comparison) {
@@ -34205,7 +34838,7 @@
   const tree = "_tree_k3s5j_74";
   const dir = "_dir_k3s5j_78";
   const dirRow = "_dirRow_k3s5j_82";
-  const chevron$1 = "_chevron_k3s5j_103";
+  const chevron$2 = "_chevron_k3s5j_103";
   const folder = "_folder_k3s5j_113";
   const dirName = "_dirName_k3s5j_118";
   const count$3 = "_count_k3s5j_124";
@@ -34232,7 +34865,7 @@
   const check = "_check_k3s5j_309";
   const foot$1 = "_foot_k3s5j_316";
   const commentCount = "_commentCount_k3s5j_324";
-  const skeleton = "_skeleton_k3s5j_328";
+  const skeleton$1 = "_skeleton_k3s5j_328";
   const collapsePane = "_collapsePane_k3s5j_334";
   const styles$7 = {
     panel: panel$3,
@@ -34245,7 +34878,7 @@
     tree,
     dir,
     dirRow,
-    chevron: chevron$1,
+    chevron: chevron$2,
     folder,
     dirName,
     count: count$3,
@@ -34272,7 +34905,7 @@
     check,
     foot: foot$1,
     commentCount,
-    skeleton,
+    skeleton: skeleton$1,
     collapsePane
   };
   const STATUS_CLASS = {
@@ -34296,7 +34929,7 @@
       if (node.type === "dir") {
         const changed = countChanged(node);
         const aggregate = collectStats(node.children, stats2);
-        const comments22 = collectComments(node.children, commentCounts);
+        const comments2 = collectComments(node.children, commentCounts);
         const total = countFiles(node);
         const done2 = countViewed(node, isViewed2);
         const allViewed = total > 0 && done2 === total;
@@ -34320,9 +34953,9 @@
                   "−",
                   aggregate.dels
                 ] }),
-                comments22 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments22} 条评论`, children: [
+                comments2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments2} 条评论`, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 11, height: 11 }),
-                  comments22
+                  comments2
                 ] }),
                 changed > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.count, children: changed }),
                 allViewed && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.check, "aria-label": "已查看", children: "✓" })
@@ -34335,7 +34968,7 @@
       }
       const stat2 = stats2.get(node.path);
       const status2 = node.file.status;
-      const comments2 = commentCounts.get(node.path) ?? 0;
+      const comments = commentCounts.get(node.path) ?? 0;
       const done = isViewed2(node.path);
       const tone = fileRowTone(node.path, active2, onScreen);
       return /* @__PURE__ */ jsxRuntimeExports.jsxs(
@@ -34352,9 +34985,9 @@
             /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name: node.name, size: 14, className: styles$7.fileIcon }),
             /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$7.fileName, children: node.name }),
             status2 !== "unchanged" && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${styles$7.status} ${STATUS_CLASS[status2]}`, children: STATUS_LETTER[status2] }),
-            comments2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments2} 条评论`, children: [
+            comments > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.commentCount, title: `${comments} 条评论`, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 11, height: 11 }),
-              comments2
+              comments
             ] }),
             stat2 && (stat2.adds > 0 || stat2.dels > 0) && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$7.diffstat, children: [
               stat2.adds > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$7.plus, children: [
@@ -34404,7 +35037,7 @@
     return { adds, dels, changed, files };
   }
   function FileTree() {
-    const { viewed: viewed2, comments: comments2, code: code2, treeFocus, payload, preview } = useApp();
+    const { viewed: viewed2, comments, code: code2, treeFocus, payload, preview } = useApp();
     const dispatch = useAppDispatch();
     const { files, stats: stats2, digests } = useReviewData();
     reactExports.useLayoutEffect(() => {
@@ -34413,12 +35046,12 @@
     }, [files.length, preview]);
     const commentCounts = reactExports.useMemo(() => {
       const counts = /* @__PURE__ */ new Map();
-      for (const comment2 of comments2) {
+      for (const comment2 of comments) {
         const file = comment2.quote?.file;
         if (file) counts.set(file, (counts.get(file) ?? 0) + 1);
       }
       return counts;
-    }, [comments2]);
+    }, [comments]);
     const [filter, setFilter] = reactExports.useState("");
     const [manual, setManual] = reactExports.useState(null);
     const [flash, setFlash] = reactExports.useState("");
@@ -34532,7 +35165,7 @@
   const input$1 = "_input_1rsdw_2";
   const footer = "_footer_1rsdw_17";
   const hint = "_hint_1rsdw_18";
-  const error$2 = "_error_1rsdw_19";
+  const error$3 = "_error_1rsdw_19";
   const actions = "_actions_1rsdw_20";
   const shortcut = "_shortcut_1rsdw_21";
   const styles$6 = {
@@ -34540,7 +35173,7 @@
     input: input$1,
     footer,
     hint,
-    error: error$2,
+    error: error$3,
     actions,
     shortcut
   };
@@ -34563,7 +35196,7 @@
       element.style.height = "auto";
       element.style.height = `${Math.min(element.scrollHeight, compact2 ? 120 : 180)}px`;
     }, [text2, compact2]);
-    const submit2 = () => {
+    const submit = () => {
       if (!canSubmit || submitLock.current) return;
       submitLock.current = true;
       onSubmit(text2.trim());
@@ -34588,7 +35221,7 @@
           onKeyDown: (event) => {
             if (!isSubmitShortcut(event)) return;
             event.preventDefault();
-            submit2();
+            submit();
           }
         }
       ),
@@ -34596,39 +35229,120 @@
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: paste.error ? styles$6.error : styles$6.hint, children: paste.error || (paste.uploading ? "图片上传中…" : "可粘贴图片") }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$6.actions, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$6.shortcut, children: submitShortcutLabel() }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall btnPrimary", disabled: !canSubmit, onClick: submit2, children: submitLabel })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall btnPrimary", disabled: !canSubmit, onClick: submit, children: submitLabel })
         ] })
       ] })
     ] });
   }
-  const panel$2 = "_panel_r9uw8_1";
-  const head$1 = "_head_r9uw8_2";
-  const title$1 = "_title_r9uw8_3";
-  const count$2 = "_count_r9uw8_4";
-  const close = "_close_r9uw8_5";
-  const body$2 = "_body_r9uw8_7";
-  const composerWrap = "_composerWrap_r9uw8_8";
-  const comments = "_comments_r9uw8_9";
-  const empty$2 = "_empty_r9uw8_10";
-  const emptyIcon = "_emptyIcon_r9uw8_11";
-  const foot = "_foot_r9uw8_14";
-  const footCount = "_footCount_r9uw8_15";
-  const drafts = "_drafts_r9uw8_17";
+  const panel$2 = "_panel_105y6_1";
+  const head$1 = "_head_105y6_2";
+  const title$1 = "_title_105y6_3";
+  const count$2 = "_count_105y6_5";
+  const close = "_close_105y6_6";
+  const toolbar = "_toolbar_105y6_9";
+  const filters = "_filters_105y6_10";
+  const filterOn = "_filterOn_105y6_14";
+  const refresh = "_refresh_105y6_16";
+  const body$2 = "_body_105y6_19";
+  const general = "_general_105y6_20";
+  const warning = "_warning_105y6_24";
+  const error$2 = "_error_105y6_25";
+  const skeleton = "_skeleton_105y6_29";
+  const empty$2 = "_empty_105y6_37";
+  const emptyIcon = "_emptyIcon_105y6_38";
+  const threads = "_threads_105y6_42";
+  const thread = "_thread_105y6_42";
+  const threadFocus = "_threadFocus_105y6_44";
+  const threadResolved = "_threadResolved_105y6_45";
+  const threadHead = "_threadHead_105y6_46";
+  const threadToggle = "_threadToggle_105y6_48";
+  const chevron$1 = "_chevron_105y6_50";
+  const chevronOpen$1 = "_chevronOpen_105y6_51";
+  const where = "_where_105y6_52";
+  const whereStatic = "_whereStatic_105y6_57";
+  const badges = "_badges_105y6_58";
+  const pendingBadge = "_pendingBadge_105y6_59";
+  const resolvedBadge = "_resolvedBadge_105y6_59";
+  const outOfRange = "_outOfRange_105y6_62";
+  const snippet$1 = "_snippet_105y6_64";
+  const commentList = "_commentList_105y6_65";
+  const comment = "_comment_105y6_65";
+  const commentHead = "_commentHead_105y6_68";
+  const avatar = "_avatar_105y6_69";
+  const avatarFallback = "_avatarFallback_105y6_69";
+  const threadFoot = "_threadFoot_105y6_74";
+  const resolveBtn = "_resolveBtn_105y6_75";
+  const replyBtn = "_replyBtn_105y6_75";
+  const replyForm = "_replyForm_105y6_78";
+  const replyInput = "_replyInput_105y6_79";
+  const replyActions = "_replyActions_105y6_81";
+  const more$1 = "_more_105y6_83";
+  const foot = "_foot_105y6_86";
+  const footCount = "_footCount_105y6_87";
+  const reviews = "_reviews_105y6_95";
+  const reviewsHead = "_reviewsHead_105y6_96";
+  const review = "_review_105y6_95";
+  const reviewHead = "_reviewHead_105y6_101";
+  const reviewState = "_reviewState_105y6_104";
+  const approved = "_approved_105y6_105";
+  const changes = "_changes_105y6_106";
+  const commented = "_commented_105y6_107";
   const styles$5 = {
     panel: panel$2,
     head: head$1,
     title: title$1,
     count: count$2,
     close,
+    toolbar,
+    filters,
+    filterOn,
+    refresh,
     body: body$2,
-    composerWrap,
-    comments,
+    general,
+    warning,
+    error: error$2,
+    skeleton,
     empty: empty$2,
     emptyIcon,
+    threads,
+    thread,
+    threadFocus,
+    threadResolved,
+    threadHead,
+    threadToggle,
+    chevron: chevron$1,
+    chevronOpen: chevronOpen$1,
+    where,
+    whereStatic,
+    badges,
+    pendingBadge,
+    resolvedBadge,
+    outOfRange,
+    snippet: snippet$1,
+    commentList,
+    comment,
+    commentHead,
+    avatar,
+    avatarFallback,
+    threadFoot,
+    resolveBtn,
+    replyBtn,
+    replyForm,
+    replyInput,
+    replyActions,
+    more: more$1,
     foot,
     footCount,
-    drafts
+    reviews,
+    reviewsHead,
+    review,
+    reviewHead,
+    reviewState,
+    approved,
+    changes,
+    commented
   };
+  const PAGE_SIZE = 30;
   function RightPanel() {
     const state = useApp();
     const dispatch = useAppDispatch();
@@ -34639,86 +35353,322 @@
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.panel, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.head, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.title, children: [
-          "Review",
-          state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.count, children: state.comments.length }) : null
+          /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 13, height: 13 }),
+          "Comments",
+          state.threads.items.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.count, children: state.threads.items.length })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$5.close, type: "button", "aria-label": "关闭评审面板", title: "关闭评审面板", onClick: close2, children: "×" })
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$5.close, type: "button", "aria-label": "关闭评论面板", title: "关闭评论面板", onClick: close2, children: "×" })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx(ReviewTab, {})
+      /* @__PURE__ */ jsxRuntimeExports.jsx(ThreadsTab, {})
     ] });
   }
-  function ReviewTab() {
+  function ThreadsTab() {
     const state = useApp();
     const dispatch = useAppDispatch();
-    const [drafts2, setDrafts] = reactExports.useState([]);
-    const [restoring, setRestoring] = reactExports.useState("");
-    const comparison = state.payload?.session.context.comparison_id;
+    const source2 = useWorkbenchSource();
+    const threads2 = state.threads;
+    const [replyTo, setReplyTo] = reactExports.useState("");
+    const [replyText, setReplyText] = reactExports.useState("");
+    const [busy2, setBusy] = reactExports.useState("");
+    const [error2, setError] = reactExports.useState("");
+    const [visible, setVisible] = reactExports.useState(PAGE_SIZE);
+    const [collapsed, setCollapsed] = reactExports.useState({});
+    const refs = reactExports.useRef(/* @__PURE__ */ new Map());
+    const pendingCount2 = state.comments.filter((comment2) => !comment2.resolved && !comment2.id.startsWith("gh-")).length;
+    const files = state.payload?.code.files ?? [];
+    const reviews2 = threads2.reviews.filter((review2) => review2.body.trim() || review2.state !== "COMMENTED");
+    const counts = reactExports.useMemo(() => ({
+      all: threads2.items.length,
+      unresolved: threads2.items.filter((thread2) => !thread2.resolved).length,
+      mine: threads2.viewer ? threads2.items.filter((thread2) => thread2.comments.some((comment2) => comment2.author === threads2.viewer)).length : 0
+    }), [threads2.items, threads2.viewer]);
+    const filtered = reactExports.useMemo(() => {
+      const items = threads2.items.filter((thread2) => {
+        if (threads2.filter === "unresolved") return !thread2.resolved;
+        if (threads2.filter === "mine") return Boolean(threads2.viewer) && thread2.comments.some((comment2) => comment2.author === threads2.viewer);
+        return true;
+      });
+      return items.slice().sort((a, b) => Number(a.resolved) - Number(b.resolved) || (b.comments.at(-1)?.createdAt ?? 0) - (a.comments.at(-1)?.createdAt ?? 0));
+    }, [threads2.items, threads2.filter, threads2.viewer]);
     reactExports.useEffect(() => {
-      if (!comparison) return;
-      const context = state.payload?.session.context;
-      setDrafts(context ? listLocalDrafts(context) : []);
-    }, [comparison, state.payload?.session.context]);
-    const restore = (draft) => {
-      const context = state.payload?.session.context;
-      const files = state.payload?.code.files ?? [];
-      if (!context) return;
-      setRestoring(draft.comparison_id);
-      const result = restoreLocalDraft(context, files, draft.comparison_id);
-      setRestoring("");
-      if (!result) {
-        dispatch({ type: "toast/show", message: "找不到这份草稿", kind: "error" });
-        return;
-      }
-      dispatch({ type: "review/imported", document: result.document });
-      setDrafts((current2) => current2.filter((item2) => item2.comparison_id !== draft.comparison_id));
-      dispatch({ type: "toast/show", message: `已恢复 ${result.document.comments.length} 条意见${result.adjusted ? `；${result.adjusted} 条失效行号改为不绑定行号` : ""}`, kind: "success" });
+      setVisible(PAGE_SIZE);
+    }, [threads2.filter, threads2.items.length]);
+    reactExports.useEffect(() => {
+      if (!threads2.focused) return;
+      setCollapsed((current2) => ({ ...current2, [threads2.focused]: false }));
+      const element = refs.current.get(threads2.focused);
+      if (element) element.scrollIntoView({ block: "center", behavior: "smooth" });
+    }, [threads2.focused, filtered.length]);
+    const anchorOf = (thread2) => threadAnchor(thread2, files);
+    const reveal = (thread2) => {
+      const anchor = anchorOf(thread2);
+      if (!anchor.path || anchor.outOfRange) return;
+      dispatch({ type: "code/reveal", file: anchor.path, line: anchor.line, side: anchor.side });
     };
-    const body2 = /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.body, id: "tab-review", role: "tabpanel", children: [
-      drafts2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$5.drafts, "aria-label": "其他草稿", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
-          "这个分支还有 ",
-          drafts2.length,
-          " 份旧草稿"
-        ] }),
-        drafts2.map((draft) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", disabled: restoring === draft.comparison_id, onClick: () => restore(draft), children: restoring === draft.comparison_id ? "恢复中…" : `恢复 ${draft.comments} 条` }, draft.comparison_id))
-      ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.composerWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(
-        CommentComposer,
-        {
-          compact: true,
-          rows: 2,
-          placeholder: "写一条评审意见，或粘贴图片…",
-          onSubmit: (text2) => {
-            const comment2 = {
-              id: uid("c-"),
-              text: text2,
-              title: "",
-              source: "manual",
-              signalId: "",
-              createdAt: Date.now(),
-              resolved: false
-            };
-            dispatch({ type: "comment/add", comment: comment2 });
-          }
-        }
-      ) }),
-      state.comments.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.comments, children: state.comments.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: comment2 }, comment2.id)) }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.empty, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.emptyIcon, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 22, height: 22 }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "还没有意见" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "选中代码行即可添加意见" })
-      ] })
-    ] });
-    const count2 = state.comments.length;
+    const reply = async (thread2) => {
+      const text2 = replyText.trim();
+      if (!text2 || !source2.threads?.reply || !source2.threads.reply || busy2) return;
+      setBusy(thread2.id);
+      setError("");
+      try {
+        const created = await source2.threads.reply(thread2, text2);
+        const comment2 = created ?? {
+          id: `local-${Date.now()}`,
+          author: threads2.viewer || "你",
+          body: text2,
+          createdAt: Date.now(),
+          pending: false
+        };
+        dispatch({ type: "threads/update", thread: { ...thread2, comments: [...thread2.comments, comment2] } });
+        setReplyTo("");
+        setReplyText("");
+      } catch (cause) {
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setBusy("");
+      }
+    };
+    const toggleResolved = async (thread2) => {
+      if (!source2.threads?.resolve || busy2) return;
+      const next = !thread2.resolved;
+      dispatch({ type: "threads/update", thread: { ...thread2, resolved: next } });
+      setBusy(thread2.id);
+      setError("");
+      try {
+        await source2.threads.resolve(thread2, next);
+      } catch (cause) {
+        dispatch({ type: "threads/update", thread: thread2 });
+        setError(cause instanceof Error ? cause.message : String(cause));
+      } finally {
+        setBusy("");
+      }
+    };
+    const addGeneral = (text2) => {
+      const comment2 = {
+        id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        text: text2,
+        title: "",
+        source: "manual",
+        signalId: "",
+        createdAt: Date.now(),
+        resolved: false
+      };
+      dispatch({ type: "comment/add", comment: comment2 });
+    };
     return /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      body2,
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.foot, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.footCount, children: [
-          count2,
-          " 条意见"
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.toolbar, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.filters, role: "tablist", "aria-label": "评论筛选", children: [["all", "All", counts.all], ["unresolved", "Unresolved", counts.unresolved], ["mine", "Mine", counts.mine]].map(([value2, label, count2]) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+          "button",
+          {
+            type: "button",
+            role: "tab",
+            "aria-selected": threads2.filter === value2,
+            className: threads2.filter === value2 ? styles$5.filterOn : "",
+            onClick: () => dispatch({ type: "threads/filter", filter: value2 }),
+            children: [
+              label,
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: count2 })
+            ]
+          },
+          value2
+        )) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(
+          "button",
+          {
+            type: "button",
+            className: styles$5.refresh,
+            "aria-label": "刷新评论",
+            title: "刷新评论",
+            disabled: threads2.loading,
+            onClick: () => dispatch({ type: "threads/reload" }),
+            children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconRefresh, { width: 12, height: 12 })
+          }
+        )
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.body, id: "tab-review", role: "tabpanel", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: styles$5.general, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("summary", { children: "写一条整体意见" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(CommentComposer, { compact: true, rows: 2, placeholder: "写一条整体意见，或粘贴图片…", onSubmit: addGeneral })
         ] }),
+        reviews2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$5.reviews, "aria-label": "已有 Review", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$5.reviewsHead, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Reviews" }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: reviews2.length })
+          ] }),
+          reviews2.map((review2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: styles$5.review, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.reviewHead, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx(Avatar, { author: review2.author, src: review2.avatar }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: review2.author || "未知作者" }),
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `${styles$5.reviewState} ${review2.state === "APPROVED" ? styles$5.approved : review2.state === "CHANGES_REQUESTED" ? styles$5.changes : styles$5.commented}`, children: reviewStateLabel(review2.state) }),
+              review2.submittedAt ? /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: relativeTime(review2.submittedAt) }) : null
+            ] }),
+            review2.body && /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: review2.body })
+          ] }, review2.id))
+        ] }),
+        threads2.warning && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.warning, role: "status", children: threads2.warning }),
+        error2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.error, role: "alert", children: error2 }),
+        threads2.error && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.error, role: "alert", children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: threads2.error }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => dispatch({ type: "threads/reload" }), children: "重试" })
+        ] }),
+        threads2.loading && !threads2.items.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.skeleton, "aria-label": "正在读取评论", children: [0, 1, 2].map((row2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", {}),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", {})
+        ] }, row2)) }),
+        !threads2.loading && !threads2.error && !filtered.length && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.empty, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.emptyIcon, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconComment, { width: 22, height: 22 }) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: threads2.filter === "mine" ? "没有你的评论" : threads2.filter === "unresolved" ? "没有未解决的评论" : "还没有评论" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: threads2.filter === "all" ? "提交 Review 后，已有评论会出现在这里" : "切换筛选看看全部评论" })
+        ] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.threads, children: filtered.slice(0, visible).map((thread2) => {
+          const anchor = anchorOf(thread2);
+          const open2 = !collapsed[thread2.id];
+          const focused = threads2.focused === thread2.id;
+          return /* @__PURE__ */ jsxRuntimeExports.jsxs(
+            "article",
+            {
+              ref: (element) => {
+                if (element) refs.current.set(thread2.id, element);
+                else refs.current.delete(thread2.id);
+              },
+              className: `${styles$5.thread} ${focused ? styles$5.threadFocus : ""} ${thread2.resolved ? styles$5.threadResolved : ""}`,
+              children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$5.threadHead, children: [
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(
+                    "button",
+                    {
+                      type: "button",
+                      className: styles$5.threadToggle,
+                      "aria-expanded": open2,
+                      "aria-label": open2 ? "折叠评论" : "展开评论",
+                      onClick: () => setCollapsed((current2) => ({ ...current2, [thread2.id]: open2 })),
+                      children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13, className: open2 ? styles$5.chevronOpen : styles$5.chevron })
+                    }
+                  ),
+                  anchor.path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(
+                    "button",
+                    {
+                      type: "button",
+                      className: styles$5.where,
+                      title: anchor.path,
+                      disabled: anchor.outOfRange,
+                      onClick: () => reveal(thread2),
+                      children: [
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: anchor.path }),
+                        anchor.line ? /* @__PURE__ */ jsxRuntimeExports.jsxs("em", { children: [
+                          "Line ",
+                          anchor.start && anchor.start !== anchor.line ? `${anchor.start}–${anchor.line}` : anchor.line
+                        ] }) : null
+                      ]
+                    }
+                  ) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.whereStatic, children: "整体评论" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$5.badges, children: [
+                    thread2.pending && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.pendingBadge, children: "Pending" }),
+                    thread2.resolved && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.resolvedBadge, children: "Resolved" })
+                  ] })
+                ] }),
+                open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                  anchor.outOfRange && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.outOfRange, children: "这条评论不在当前比较范围里" }),
+                  anchor.snippet && /* @__PURE__ */ jsxRuntimeExports.jsx("pre", { className: styles$5.snippet, "aria-label": "代码片段", children: anchor.snippet }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$5.commentList, children: thread2.comments.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.comment, children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.commentHead, children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(Avatar, { author: comment2.author, src: comment2.avatar }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: comment2.author || "未知作者" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: relativeTime(comment2.createdAt) }),
+                      comment2.pending && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.pendingBadge, children: "Pending" })
+                    ] }),
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.body })
+                  ] }, comment2.id)) }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$5.threadFoot, children: [
+                    source2.threads?.resolve && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        className: styles$5.resolveBtn,
+                        disabled: busy2 === thread2.id,
+                        onClick: () => void toggleResolved(thread2),
+                        children: thread2.resolved ? "重新打开" : "Resolve"
+                      }
+                    ),
+                    source2.threads?.reply && thread2.path && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "button",
+                      {
+                        type: "button",
+                        className: styles$5.replyBtn,
+                        "aria-expanded": replyTo === thread2.id,
+                        onClick: () => {
+                          setReplyTo(replyTo === thread2.id ? "" : thread2.id);
+                          setReplyText("");
+                        },
+                        children: "Write a reply"
+                      }
+                    )
+                  ] }),
+                  replyTo === thread2.id && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.replyForm, children: [
+                    /* @__PURE__ */ jsxRuntimeExports.jsx(
+                      "textarea",
+                      {
+                        className: styles$5.replyInput,
+                        "aria-label": "回复评论",
+                        placeholder: "Write a reply",
+                        rows: 2,
+                        value: replyText,
+                        onChange: (event) => setReplyText(event.target.value),
+                        onKeyDown: (event) => {
+                          if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
+                            event.preventDefault();
+                            void reply(thread2);
+                          }
+                        }
+                      }
+                    ),
+                    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.replyActions, children: [
+                      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", onClick: () => {
+                        setReplyTo("");
+                        setReplyText("");
+                      }, children: "取消" }),
+                      /* @__PURE__ */ jsxRuntimeExports.jsx(
+                        "button",
+                        {
+                          type: "button",
+                          className: "btn btnSmall btnPrimary",
+                          disabled: !replyText.trim() || busy2 === thread2.id,
+                          onClick: () => void reply(thread2),
+                          children: busy2 === thread2.id ? "回复中…" : "回复"
+                        }
+                      )
+                    ] })
+                  ] })
+                ] })
+              ]
+            },
+            thread2.id
+          );
+        }) }),
+        visible < filtered.length && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$5.more, onClick: () => setVisible((value2) => value2 + PAGE_SIZE), children: [
+          "显示更多（还有 ",
+          filtered.length - visible,
+          " 条）"
+        ] })
+      ] }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$5.foot, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.footCount, children: pendingCount2 ? `${pendingCount2} 条待提交` : "没有待提交意见" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: "btn btnSmall btnPrimary", type: "button", onClick: () => window.dispatchEvent(new Event("intentflow:submit")), children: "提交 Review" })
       ] })
     ] });
+  }
+  function reviewStateLabel(state) {
+    if (state === "APPROVED") return "通过";
+    if (state === "CHANGES_REQUESTED") return "要求修改";
+    if (state === "DISMISSED") return "已忽略";
+    if (state === "PENDING") return "待提交";
+    return "评论";
+  }
+  function Avatar({ author, src }) {
+    const [failed, setFailed] = reactExports.useState(false);
+    if (src && !failed) return /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: styles$5.avatar, src, alt: "", loading: "lazy", onError: () => setFailed(true) });
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$5.avatarFallback, "aria-hidden": true, children: (author || "?").slice(0, 1).toUpperCase() });
   }
   const WORD = /[\p{L}\p{N}_$]/u;
   function isWordChar(char) {
@@ -34942,8 +35892,8 @@
     const cards = [...scroller.querySelectorAll("[data-file]")];
     const card2 = cards.find((element) => element.getBoundingClientRect().bottom > top2);
     if (!card2?.dataset.file) return null;
-    const lines2 = [...card2.querySelectorAll("[data-line]")];
-    const line2 = lines2.find((element) => element.getBoundingClientRect().bottom > top2);
+    const lines = [...card2.querySelectorAll("[data-line]")];
+    const line2 = lines.find((element) => element.getBoundingClientRect().bottom > top2);
     return { path: card2.dataset.file, line: Number(line2?.dataset.line ?? 0) };
   }
   function nearestIndex(results2, anchor, files) {
@@ -35355,10 +36305,10 @@
         if (timer !== void 0) window.clearTimeout(timer);
         timer = window.setTimeout(() => {
           timer = void 0;
-          void refresh();
+          void refresh2();
         }, DEBOUNCE_MS);
       };
-      const refresh = async () => {
+      const refresh2 = async () => {
         if (disposed) return;
         const start = latest2.current;
         if (!start.payload) return;
@@ -35556,7 +36506,7 @@
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles.error, children: error2 ?? "payload 为空" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn", onClick: () => dispatch({ type: "payload/retry" }), children: "重试" }) })
     ] });
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: shell2, className: styles.shell, "data-right": panels.right, "data-resizing": dragging || leftDragging, "data-preview": preview, style: { "--review-width": `${width}px`, "--left-width": `${leftWidth}px` }, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: shell2, className: styles.shell, "data-shell": true, "data-right": panels.right, "data-resizing": dragging || leftDragging, "data-preview": preview, style: { "--review-width": `${width}px`, "--left-width": `${leftWidth}px` }, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles.workspace, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(TopBar, { onSearch: () => setSearchOpen(true) }),
         error2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles.errorBar, role: "alert", children: [
@@ -35722,10 +36672,10 @@
     }
     return keep;
   }
-  function codeBundle(files, label2) {
+  function codeBundle(files, label) {
     const sizes = files.map((file) => file.before.length + file.after.length);
     const keep = allocate(sizes, MAX_TOTAL_BYTES);
-    const out = { files: [], root: label2, skipped: [], truncated: false };
+    const out = { files: [], root: label, skipped: [], truncated: false };
     files.forEach((file, index) => {
       const code2 = {
         after: keep[index] ? file.after : "",
@@ -35840,8 +36790,8 @@
       ...repository !== "patch" ? { repo: repository } : {},
       selected: []
     };
-    const review = emptyReview(before, after, comparison);
-    review.notes = [note];
+    const review2 = emptyReview(before, after, comparison);
+    review2.notes = [note];
     const revisions = {
       base: before,
       current: "range",
@@ -35849,7 +36799,7 @@
       head: after,
       revisions: [{ author: "", date: "", files: files.length, id: "range", kind: "range", label: "补丁", sha: "", short: "", subject: title2 }]
     };
-    return { before, after, code: code2, note, repository, branch: branch2, review, revisions };
+    return { before, after, code: code2, note, repository, branch: branch2, review: review2, revisions };
   }
   async function buildPayload(files, meta) {
     const shape = assemble(files, meta);
@@ -36061,22 +37011,22 @@ ${text2}` : title2;
     out.push(file);
   }
   function applyHunks(base2, hunks) {
-    let lines2 = base2 === "" ? [] : base2.split("\n");
+    let lines = base2 === "" ? [] : base2.split("\n");
     let offset = 0;
     for (const hunk of hunks) {
       validateHunk(hunk);
       let start = hunk.oldStart - 1 + offset;
       if (hunk.oldStart === 0) start = offset;
       if (start < 0) start = 0;
-      while (lines2.length < start) lines2.push("");
+      while (lines.length < start) lines.push("");
       const end = start + hunk.oldLines;
-      while (lines2.length < end) lines2.push("");
+      while (lines.length < end) lines.push("");
       const block = [];
       for (const line2 of hunk.lines) if (line2.kind === " " || line2.kind === "+") block.push(line2.text);
-      lines2 = [...lines2.slice(0, start), ...block, ...lines2.slice(end)];
+      lines = [...lines.slice(0, start), ...block, ...lines.slice(end)];
       offset += hunk.newLines - hunk.oldLines;
     }
-    return lines2.join("\n");
+    return lines.join("\n");
   }
   function mergeFiles(raw) {
     const byPath = /* @__PURE__ */ new Map();
@@ -36117,8 +37067,8 @@ ${text2}` : title2;
   function parsePatch(data) {
     const text2 = String(data).replace(/\r\n/g, "\n");
     if (!text2.trim()) throw new Error("补丁里没有 diff");
-    const lines2 = text2.split("\n");
-    if (lines2[lines2.length - 1] === "") lines2.pop();
+    const lines = text2.split("\n");
+    if (lines[lines.length - 1] === "") lines.pop();
     const raw = [];
     const subjects = [];
     let current2 = null;
@@ -36134,8 +37084,8 @@ ${text2}` : title2;
       oldLeft = 0;
       newLeft = 0;
     };
-    for (let index = 0; index < lines2.length; index += 1) {
-      const line2 = lines2[index];
+    for (let index = 0; index < lines.length; index += 1) {
+      const line2 = lines[index];
       if (hunk && (oldLeft > 0 || newLeft > 0)) {
         if (line2 === "\\ No newline at end of file") continue;
         const kind2 = line2 === "" ? " " : line2[0];
@@ -36179,10 +37129,10 @@ ${text2}` : title2;
       }
       if (line2.startsWith("--- ")) {
         let next = "";
-        for (let probe = index + 1; probe < lines2.length; probe += 1) {
-          if (lines2[probe].startsWith("diff --git ") || lines2[probe].startsWith("@@ ")) break;
-          if (lines2[probe].startsWith("+++ ")) {
-            next = lines2[probe];
+        for (let probe = index + 1; probe < lines.length; probe += 1) {
+          if (lines[probe].startsWith("diff --git ") || lines[probe].startsWith("@@ ")) break;
+          if (lines[probe].startsWith("+++ ")) {
+            next = lines[probe];
             break;
           }
         }
@@ -36271,15 +37221,15 @@ ${text2}` : title2;
   function delay(ms, signal) {
     return new Promise((resolve, reject) => {
       signal.throwIfAborted();
-      const cancel2 = () => {
+      const cancel = () => {
         clearTimeout(timer);
         reject(aborted$1());
       };
       const timer = setTimeout(() => {
-        signal.removeEventListener("abort", cancel2);
+        signal.removeEventListener("abort", cancel);
         resolve();
       }, ms);
-      signal.addEventListener("abort", cancel2, { once: true });
+      signal.addEventListener("abort", cancel, { once: true });
     });
   }
   async function retryRead(read2, { signal, onRetry, wait = delay, random = Math.random, attempts = 3 } = {}) {
@@ -36319,10 +37269,10 @@ ${text2}` : title2;
         if (done) return;
         done = true;
         clearTimeout(timer);
-        signal?.removeEventListener("abort", cancel2);
+        signal?.removeEventListener("abort", cancel);
         fn(value2);
       };
-      const cancel2 = () => {
+      const cancel = () => {
         finish(reject, aborted$1());
         handle?.abort();
       };
@@ -36331,7 +37281,7 @@ ${text2}` : title2;
         handle?.abort();
       };
       const timer = setTimeout(timedOut, timeout);
-      signal?.addEventListener("abort", cancel2, { once: true });
+      signal?.addEventListener("abort", cancel, { once: true });
       try {
         handle = gm({
           method: "GET",
@@ -36476,7 +37426,9 @@ ${text2}` : title2;
     return {
       title: doc.querySelector('meta[property="og:title"]')?.getAttribute("content") || pull.title || value(doc.querySelector("title")),
       base: { ref: pull.baseBranch || pull.baseRefName || branch(doc.querySelector(".base-ref") || refs[0]), sha: pull.baseSha || "" },
-      head: { ref: pull.headBranch || pull.headRefName || branch(doc.querySelector(".head-ref") || refs[1]), sha: pull.headSha || "" }
+      head: { ref: pull.headBranch || pull.headRefName || branch(doc.querySelector(".head-ref") || refs[1]), sha: pull.headSha || "" },
+      author: pull.author?.login || "",
+      allowedNonCommentReviewTypes: Array.isArray(pull.viewerAllowedNonCommentReviewTypes) ? pull.viewerAllowedNonCommentReviewTypes : null
     };
   }
   function viewerFromPage(doc) {
@@ -36497,17 +37449,17 @@ ${markup}`.matchAll(markerRe), (m) => m[1]))];
     return { id: kindPrefix[kind2] + id, kind: kind2, body: body2.replace(markerRe, "").trim(), markers, ...fields };
   }
   function embeddedComments(payload, out) {
-    const walk = (node, thread = {}) => {
+    const walk = (node, thread2 = {}) => {
       if (!node || typeof node !== "object") return;
       if (Array.isArray(node)) {
-        for (const v of node) walk(v, thread);
+        for (const v of node) walk(v, thread2);
         return;
       }
       const type = node.__typename || node.type;
       const kind2 = { IssueComment: "issue", PullRequestReviewComment: "inline", PullRequestReview: "review" }[type];
       const id = node.databaseId ?? node.database_id ?? node.id;
       if (kind2 && id && (typeof node.body === "string" || typeof node.bodyText === "string")) {
-        const anchor = { ...thread, ...node };
+        const anchor = { ...thread2, ...node };
         out.push(item(kind2, id, node.body || node.bodyText || "", {
           author: node.author?.login || node.user?.login || "",
           created_at: node.createdAt,
@@ -36522,7 +37474,7 @@ ${markup}`.matchAll(markerRe), (m) => m[1]))];
           } : {}
         }));
       }
-      const scope = type === "PullRequestReviewThread" ? node : thread;
+      const scope = type === "PullRequestReviewThread" ? node : thread2;
       for (const [key, child] of Object.entries(node)) if (key !== "diffs" && typeof child === "object") walk(child, scope);
     };
     walk(payload);
@@ -36539,12 +37491,12 @@ ${markup}`.matchAll(markerRe), (m) => m[1]))];
       const box = own ? el : el.closest(".review-comment, .timeline-comment, .js-comment-container, .TimelineItem, [data-comment-id]") || el.nextElementSibling;
       const body2 = own || box?.querySelector(selector);
       if (!body2) continue;
-      const thread = box.closest("[data-path], [data-file-path], .js-file, .js-resolvable-timeline-thread-container");
-      const link = thread?.querySelector('a[href*="#diff-"]')?.getAttribute("href") || box.querySelector('a[href*="#diff-"]')?.getAttribute("href") || "";
-      const pos = /([LR])(\d+)(?:-([LR])(\d+))?$/.exec(link);
+      const thread2 = box.closest("[data-path], [data-file-path], .js-file, .js-resolvable-timeline-thread-container");
+      const link2 = thread2?.querySelector('a[href*="#diff-"]')?.getAttribute("href") || box.querySelector('a[href*="#diff-"]')?.getAttribute("href") || "";
+      const pos = /([LR])(\d+)(?:-([LR])(\d+))?$/.exec(link2);
       const row2 = box.closest("[data-line-number], [data-line], tr");
-      const path2 = thread?.getAttribute("data-path") || thread?.getAttribute("data-file-path") || thread?.querySelector(".file-header")?.getAttribute("data-path");
-      const anchor = (key) => box.getAttribute(key) || row2?.getAttribute(key) || thread?.getAttribute(key);
+      const path2 = thread2?.getAttribute("data-path") || thread2?.getAttribute("data-file-path") || thread2?.querySelector(".file-header")?.getAttribute("data-path");
+      const anchor = (key) => box.getAttribute(key) || row2?.getAttribute(key) || thread2?.getAttribute(key);
       const raw = box.querySelector('.js-comment-update textarea[name$="[body]"]')?.textContent;
       out.push(item(kind2, match[2], value(body2) || raw || "", {
         author: value(box.querySelector('.author, [data-testid="comment-author"]')),
@@ -36593,9 +37545,9 @@ ${raw || ""}`));
     if (!/[ "\\\t\n]/.test(path2)) return path2;
     return `"${path2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\t/g, "\\t").replace(/\n/g, "\\n")}"`;
   }
-  function pushLine(lines2, kind2, text2) {
+  function pushLine(lines, kind2, text2) {
     if (!kind2) return;
-    lines2.push({ kind: kind2, text: text2 });
+    lines.push({ kind: kind2, text: text2 });
   }
   function patchFromPage(doc, seen = /* @__PURE__ */ new Set()) {
     return patchFromNodes(doc.querySelectorAll(".js-file"), seen);
@@ -36621,9 +37573,9 @@ ${raw || ""}`));
           } else if (entry.kind === "-") oldCount += 1;
           else if (entry.kind === "+") newCount += 1;
         }
-        const range = /@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(hunk.header);
-        if (range && (Number(range[2] ?? 1) !== oldCount || Number(range[4] ?? 1) !== newCount)) {
-          hunk.header = hunk.header.replace(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/, `@@ -${range[1]},${oldCount} +${range[3]},${newCount} @@`);
+        const range2 = /@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(hunk.header);
+        if (range2 && (Number(range2[2] ?? 1) !== oldCount || Number(range2[4] ?? 1) !== newCount)) {
+          hunk.header = hunk.header.replace(/@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/, `@@ -${range2[1]},${oldCount} +${range2[3]},${newCount} @@`);
         }
         hunks.push(hunk);
         hunk = null;
@@ -36752,9 +37704,9 @@ ${raw || ""}`));
       seen.add(next);
       out.push({ path: next, status: FILE_STATUS[String(status2).toUpperCase()] || "modified" });
     };
-    const changes = changesFromPage(doc);
-    if (changes?.summaries?.length) {
-      for (const summary2 of changes.summaries) add2(summary2.path, summary2.changeType);
+    const changes2 = changesFromPage(doc);
+    if (changes2?.summaries?.length) {
+      for (const summary2 of changes2.summaries) add2(summary2.path, summary2.changeType);
       return out;
     }
     for (const item2 of doc.querySelectorAll('li[data-tree-entry-type="file"], li[data-tree-entry-type="symlink"], li[data-tree-entry-type="submodule"]')) {
@@ -36788,8 +37740,8 @@ ${raw || ""}`));
 `;
       out += `+++ ${removed2 ? "/dev/null" : quotePath(`b/${entry.path}`)}
 `;
-      const lines2 = (entry.diffLines || []).map((line2) => String(line2.text ?? "").replace(/\r/g, "").replace(/\n$/, ""));
-      if (lines2.length) out += `${lines2.join("\n")}
+      const lines = (entry.diffLines || []).map((line2) => String(line2.text ?? "").replace(/\r/g, "").replace(/\n$/, ""));
+      if (lines.length) out += `${lines.join("\n")}
 `;
       chunks.push(out);
     }
@@ -36797,21 +37749,21 @@ ${raw || ""}`));
   }
   function commentsFromThreads(data) {
     const out = [];
-    const threads = data?.threads || data?.data?.threads || data?.pullRequest?.reviewThreads?.nodes || [];
-    for (const thread of threads) {
-      const path2 = thread.path || thread.filePath || thread.diffEntry?.path || thread.subject?.path;
-      const line2 = lineOf(thread.line ?? thread.endLine ?? thread.position?.line ?? thread.subject?.line);
-      const start = lineOf(thread.startLine ?? thread.position?.startLine ?? thread.subject?.startLine);
-      const side = (thread.diffSide || thread.side || thread.subject?.side) === "LEFT" ? "LEFT" : "RIGHT";
-      const comments2 = thread.commentsData?.comments || thread.comments || thread.nodes || thread.reviewComments || [];
-      for (const comment2 of comments2) {
+    const threads2 = data?.threads || data?.data?.threads || data?.pullRequest?.reviewThreads?.nodes || [];
+    for (const thread2 of threads2) {
+      const path2 = thread2.path || thread2.filePath || thread2.diffEntry?.path || thread2.subject?.path;
+      const line2 = lineOf(thread2.line ?? thread2.endLine ?? thread2.position?.line ?? thread2.subject?.line);
+      const start = lineOf(thread2.startLine ?? thread2.position?.startLine ?? thread2.subject?.startLine);
+      const side = (thread2.diffSide || thread2.side || thread2.subject?.side) === "LEFT" ? "LEFT" : "RIGHT";
+      const comments = thread2.commentsData?.comments || thread2.comments || thread2.nodes || thread2.reviewComments || [];
+      for (const comment2 of comments) {
         const id = comment2.databaseId ?? comment2.database_id ?? comment2.id;
         const body2 = comment2.body ?? comment2.bodyText ?? "";
         if (!id || typeof body2 !== "string") continue;
         out.push(item("inline", String(id), body2, {
           author: comment2.author?.login || comment2.user?.login || "",
           created_at: comment2.createdAt || comment2.created_at,
-          pending: comment2.isPending === true || comment2.state === "PENDING" || thread.isPending === true,
+          pending: comment2.isPending === true || comment2.state === "PENDING" || thread2.isPending === true,
           path: path2,
           line: line2,
           side,
@@ -36883,8 +37835,8 @@ ${raw || ""}`));
     };
     const readEntryBatch = (list2, head2) => {
       const encoded = encodeURIComponent(list2.map((path2) => encodeURIComponent(path2)).join(","));
-      const range = head2 ? `&range=${encodeURIComponent(head2)}` : "";
-      return readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range}`);
+      const range2 = head2 ? `&range=${encodeURIComponent(head2)}` : "";
+      return readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range2}`);
     };
     const fillEntry = async (entry, head2) => {
       if (entry?.diffLines?.length) return entry;
@@ -36897,13 +37849,13 @@ ${raw || ""}`));
         try {
           const rawUrl = new URL(`/${pr.owner}/${pr.repo}/raw/${head2}/${entry.path}`, "https://github.com").href;
           const text2 = await retryRead(() => rawTransport(rawUrl, { signal }), { signal, onRetry });
-          const lines2 = String(text2).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
-          if (lines2.length && lines2.length === entry.newTreeEntry.lineCount) {
+          const lines = String(text2).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+          if (lines.length && lines.length === entry.newTreeEntry.lineCount) {
             return {
               ...entry,
               diffLines: [
-                { type: "HUNK", text: `@@ -0,0 +1,${lines2.length} @@` },
-                ...lines2.map((line2) => ({ type: "ADDITION", text: `+${line2}` }))
+                { type: "HUNK", text: `@@ -0,0 +1,${lines.length} @@` },
+                ...lines.map((line2) => ({ type: "ADDITION", text: `+${line2}` }))
               ]
             };
           }
@@ -36920,19 +37872,19 @@ ${raw || ""}`));
     const loadHtml = async () => {
       const first = parse2(await read2(`${page}/files?diff=unified`));
       ensurePage(first);
-      let comments2 = commentsFromPage(first);
+      let comments = commentsFromPage(first);
       const pull = pullFromPage(first);
-      const pages = [first];
+      const pages2 = [first];
       let next = progressiveSrc(first);
       for (let batch = 0; next && batch < 40; batch += 1) {
         const fragment = parse2(await read2(next));
-        pages.push(fragment);
-        comments2 = mergeItems(comments2, commentsFromPage(fragment));
+        pages2.push(fragment);
+        comments = mergeItems(comments, commentsFromPage(fragment));
         next = progressiveSrc(fragment);
       }
       const nodes = [];
       const lazy = [];
-      for (const doc of pages) {
+      for (const doc of pages2) {
         for (const file of doc.querySelectorAll(".js-file")) {
           const loader = file.querySelector(".js-diff-entry-loader[data-fragment-url]");
           if (loader && !file.querySelector("td.blob-code")) lazy.push({ file, url: loader.getAttribute("data-fragment-url") });
@@ -36966,31 +37918,31 @@ ${raw || ""}`));
             continue;
           }
           nodes.push(...loaded);
-          comments2 = mergeItems(comments2, commentsFromPage(doc));
+          comments = mergeItems(comments, commentsFromPage(doc));
         } catch {
           nodes.push(item2.file);
         }
       }
       const diff = patchFromNodes(nodes, /* @__PURE__ */ new Set());
       if (!diff.trim()) throw new Error(`PR 页面没有可解析的 diff（${page}/files）`);
-      if (/\/pull\/\d+\/?$/.test(currentPath())) comments2 = mergeItems(comments2, commentsFromPage(live));
-      return { diff, comments: comments2, pull };
+      if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
+      return { diff, comments, pull };
     };
     const loadOneJSON = async () => {
       let doc = live;
-      let changes = changesFromPage(live);
-      if (!changes) {
+      let changes2 = changesFromPage(live);
+      if (!changes2) {
         doc = parse2(await read2(`${page}/changes?diff=unified`));
         ensurePage(doc);
-        changes = changesFromPage(doc);
+        changes2 = changesFromPage(doc);
       }
-      if (!changes?.summaries?.length) return null;
+      if (!changes2?.summaries?.length) return null;
       const pull = pullFromPage(doc);
-      const head2 = changes.headOid || pull.head?.sha || "";
-      const paths = changes.summaries.map((summary2) => summary2.path).filter(Boolean);
+      const head2 = changes2.headOid || pull.head?.sha || "";
+      const paths = changes2.summaries.map((summary2) => summary2.path).filter(Boolean);
       const batches = pathBatches(paths);
       const readBatch = (list2) => readEntryBatch(list2, head2);
-      const [threads, conversation, ...entryBatches] = await Promise.all([
+      const [threads2, conversation, ...entryBatches] = await Promise.all([
         readJSON(`${page}/page_data/threads`).catch(() => null),
         readJSON(`${page}/page_data/conversation_comments?direction=desc`).catch(() => null),
         ...batches.map(readBatch)
@@ -37003,25 +37955,25 @@ ${raw || ""}`));
         const byPath = new Map(filled.map((entry) => [entry.path, entry]));
         entries = entries.map((entry) => byPath.get(entry.path) || entry);
       }
-      const diff = patchFromEntries(entries, changes.summaries);
+      const diff = patchFromEntries(entries, changes2.summaries);
       if (!diff.trim()) throw new Error(`PR 页面没有可解析的 diff（${page}/changes）`);
-      let comments2 = threads ? commentsFromThreads(threads) : [];
-      if (conversation) comments2 = mergeItems(comments2, commentsFromConversation(conversation));
-      if (/\/pull\/\d+\/?$/.test(currentPath())) comments2 = mergeItems(comments2, commentsFromPage(live));
-      return { diff, comments: comments2, pull };
+      let comments = threads2 ? commentsFromThreads(threads2) : [];
+      if (conversation) comments = mergeItems(comments, commentsFromConversation(conversation));
+      if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
+      return { diff, comments, pull };
     };
     const loadFromDiff = async () => {
       const url = new URL(`${page}.diff`, "https://github.com").href;
-      const [diff, threads, conversation] = await Promise.all([
+      const [diff, threads2, conversation] = await Promise.all([
         retryRead(() => diffTransport(url, { signal }), { signal, onRetry }),
         readJSON(`${page}/page_data/threads`).catch(() => null),
         readJSON(`${page}/page_data/conversation_comments?direction=desc`).catch(() => null)
       ]);
       if (!/^diff --git /m.test(diff)) throw new Error(`GitHub .diff 没有返回补丁（${page}.diff）`);
-      let comments2 = threads ? commentsFromThreads(threads) : [];
-      if (conversation) comments2 = mergeItems(comments2, commentsFromConversation(conversation));
-      if (/\/pull\/\d+\/?$/.test(currentPath())) comments2 = mergeItems(comments2, commentsFromPage(live));
-      return { diff, comments: comments2, pull: pullFromPage(live) };
+      let comments = threads2 ? commentsFromThreads(threads2) : [];
+      if (conversation) comments = mergeItems(comments, commentsFromConversation(conversation));
+      if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
+      return { diff, comments, pull: pullFromPage(live) };
     };
     const loadChanges = (fresh) => cached("changes", async () => {
       try {
@@ -37038,40 +37990,40 @@ ${raw || ""}`));
         if (error2?.name === "AbortError") throw error2;
       }
       let doc = live;
-      let changes = changesFromPage(live);
-      if (!changes) {
+      let changes2 = changesFromPage(live);
+      if (!changes2) {
         doc = parse2(await read2(`${page}/changes?diff=unified`));
         ensurePage(doc);
-        changes = changesFromPage(doc);
+        changes2 = changesFromPage(doc);
       }
-      if (!changes) return loadHtml();
+      if (!changes2) return loadHtml();
       const pull = pullFromPage(doc);
-      const head2 = changes.headOid || pull.head?.sha || "";
-      const paths = changes.summaries.map((summary2) => summary2.path).filter(Boolean);
+      const head2 = changes2.headOid || pull.head?.sha || "";
+      const paths = changes2.summaries.map((summary2) => summary2.path).filter(Boolean);
       const entries = [];
       for (let i = 0; i < paths.length; i += 8) {
         const batch = paths.slice(i, i + 8);
         const encoded = encodeURIComponent(batch.map((path2) => encodeURIComponent(path2)).join(","));
-        const range = head2 ? `&range=${encodeURIComponent(head2)}` : "";
-        const data = await readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range}`);
+        const range2 = head2 ? `&range=${encodeURIComponent(head2)}` : "";
+        const data = await readJSON(`${page}/page_data/diff_entries?paths=${encoded}&ctx=&w=0${range2}`);
         if (!Array.isArray(data)) throw new Error(`GitHub diff 接口没有返回文件列表（${page}）`);
         entries.push(...data);
       }
-      const diff = patchFromEntries(entries, changes.summaries);
+      const diff = patchFromEntries(entries, changes2.summaries);
       if (!diff.trim()) throw new Error(`PR 页面没有可解析的 diff（${page}/changes）`);
-      let comments2 = [];
+      let comments = [];
       try {
-        comments2 = commentsFromThreads(await readJSON(`${page}/page_data/threads`));
+        comments = commentsFromThreads(await readJSON(`${page}/page_data/threads`));
       } catch {
       }
-      if (/\/pull\/\d+\/?$/.test(currentPath())) comments2 = mergeItems(comments2, commentsFromPage(live));
+      if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
       else {
         try {
-          comments2 = mergeItems(comments2, commentsFromConversation(await readJSON(`${page}/page_data/conversation_comments?direction=desc`)));
+          comments = mergeItems(comments, commentsFromConversation(await readJSON(`${page}/page_data/conversation_comments?direction=desc`)));
         } catch {
         }
       }
-      return { diff, comments: comments2, pull };
+      return { diff, comments, pull };
     }, fresh);
     const loadDotDiff = (fresh) => cached("dotdiff", async () => {
       const isPublic = live?.querySelector?.('meta[name="octolytics-dimension-repository_public"]')?.getAttribute("content") !== "false";
@@ -37133,14 +38085,14 @@ ${raw || ""}`));
       return { mode: "entries", pull, paths, missing: missing.length };
     };
     const loadCommentsOnly = (fresh) => cached("comments-only", async () => {
-      const [threads, conversation] = await Promise.all([
+      const [threads2, conversation] = await Promise.all([
         readJSON(`${page}/page_data/threads`).catch(() => null),
         readJSON(`${page}/page_data/conversation_comments?direction=desc`).catch(() => null)
       ]);
-      let comments2 = threads ? commentsFromThreads(threads) : [];
-      if (conversation) comments2 = mergeItems(comments2, commentsFromConversation(conversation));
-      if (/\/pull\/\d+\/?$/.test(currentPath())) comments2 = mergeItems(comments2, commentsFromPage(live));
-      return comments2;
+      let comments = threads2 ? commentsFromThreads(threads2) : [];
+      if (conversation) comments = mergeItems(comments, commentsFromConversation(conversation));
+      if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
+      return comments;
     }, fresh);
     const rawFile = async (path2, ref) => retryRead(() => rawTransport(
       new URL(`/${pr.owner}/${pr.repo}/raw/${ref}/${path2}`, "https://github.com").href,
@@ -37222,11 +38174,11 @@ ${raw || ""}`));
     });
   }
   function inRange(ranges2, start, end) {
-    return ranges2.some((range) => start >= range.start && end <= range.end);
+    return ranges2.some((range2) => start >= range2.start && end <= range2.end);
   }
-  function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText).files)) {
+  function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText).files), bodyPrefix = "") {
     const inline = [];
-    const general = [];
+    const general2 = [];
     const unmapped = [];
     for (const comment2 of doc.comments || []) {
       if (!comment2 || comment2.resolved || String(comment2.id || "").startsWith("gh-")) continue;
@@ -37234,7 +38186,7 @@ ${raw || ""}`));
       if (!text2) continue;
       const quote = comment2.quote;
       if (!quote || !quote.file) {
-        general.push(text2);
+        general2.push(text2);
         continue;
       }
       const ranges2 = index.get(quote.file);
@@ -37253,9 +38205,10 @@ ${raw || ""}`));
       }
     }
     const body2 = [];
-    if (general.length) body2.push(`## 整体意见
+    if (String(bodyPrefix).trim()) body2.push(String(bodyPrefix).trim());
+    if (general2.length) body2.push(`## 整体意见
 
-${general.join("\n\n")}`);
+${general2.join("\n\n")}`);
     if (unmapped.length) body2.push(`## 未映射到当前 diff 的评论
 
 ${unmapped.join("\n")}`);
@@ -37274,10 +38227,10 @@ ${unmapped.join("\n")}`);
     }
     return fields;
   }
-  function reviewFields(review) {
+  function reviewFields(review2) {
     return {
-      "pull_request_review[body]": review.body ?? "",
-      "pull_request_review[event]": review.event ?? "COMMENT"
+      "pull_request_review[body]": review2.body ?? "",
+      "pull_request_review[event]": review2.event ?? "COMMENT"
     };
   }
   function findAuthenticityToken(root2 = document) {
@@ -37313,7 +38266,7 @@ ${unmapped.join("\n")}`);
     return match ? match[1] : "";
   };
   const aborted = () => new DOMException("已关闭工作台", "AbortError");
-  async function postNativeForm(path2, fields, token, { signal, fetchImpl = fetch, timeout = 3e4 } = {}) {
+  async function postNativeForm(path2, fields, token, { signal, fetchImpl = fetch, timeout = 15e3 } = {}) {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -37356,8 +38309,8 @@ ${unmapped.join("\n")}`);
       signal?.removeEventListener("abort", onAbort);
     }
   }
-  const jsonEvent = (event) => ({ APPROVE: "approve", REQUEST_CHANGES: "request_changes" })[event] || "comment";
-  async function postPageJSON(path2, { method = "POST", body: body2, nonce, signal, fetchImpl = fetch, timeout = 3e4, action: action2 = "提交" } = {}) {
+  const jsonEvent = (event) => ({ APPROVE: "approve", REQUEST_CHANGES: "request changes" })[event] || "comment";
+  async function postPageJSON(path2, { method = "POST", body: body2, nonce, signal, fetchImpl = fetch, timeout = 15e3, action = "提交" } = {}) {
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -37401,23 +38354,23 @@ ${unmapped.join("\n")}`);
       return { status: response.status, url: response.url, text: text2, json: json2 };
     } catch (error2) {
       if (signal?.aborted) throw aborted();
-      if (timedOut) throw new Error(`${action2}超时（结果未知，请刷新 PR 确认；未自动重试）`);
+      if (timedOut) throw new Error(`${action}超时（15 秒；结果未知，请刷新 PR 确认；草稿仍保留，可重试）`);
       throw error2;
     } finally {
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
     }
   }
-  async function submitReviewJson(pr, review, { context, signal, fetchImpl = fetch, timeout = 3e4 } = {}) {
+  async function submitReviewJson(pr, review2, { context, signal, fetchImpl = fetch, timeout = 15e3 } = {}) {
     const base2 = `/${pr.owner}/${pr.repo}/pull/${pr.number}`;
     const headOid = context?.headOid || "";
     const baseOid = context?.baseOid || "";
     if (!context?.nonce || !headOid) throw new Error("缺少新版 GitHub 页面的发布上下文；请刷新 PR 页面后重试");
-    const send = (method, path2, body2, action2) => postPageJSON(path2, { method, body: body2, nonce: context.nonce, signal, fetchImpl, timeout, action: action2 });
+    const send = (method, path2, body2, action) => postPageJSON(path2, { method, body: body2, nonce: context.nonce, signal, fetchImpl, timeout, action });
     const ids = [];
     let posted = 0;
     try {
-      for (const comment2 of review.comments ?? []) {
+      for (const comment2 of review2.comments ?? []) {
         const line2 = Number(comment2.line);
         if (!comment2.path || !Number.isInteger(line2) || line2 < 1) {
           throw new Error(`行内评论缺少有效行号（${comment2.path || "未知文件"}）`);
@@ -37452,8 +38405,8 @@ ${unmapped.join("\n")}`);
         if (id != null) ids.push({ kind: "inline", id: String(id) });
       }
       const response = await send("PUT", `${base2}/page_data/submit_review`, {
-        body: review.body ?? "",
-        event: jsonEvent(review.event),
+        body: review2.body ?? "",
+        event: jsonEvent(review2.event),
         headSha: headOid
       }, "提交评审");
       const reviewId = /#pullrequestreview-(\d+)/.exec(response.json?.redirectUrl || "")?.[1] || String(response.json?.review?.id ?? "");
@@ -37461,13 +38414,14 @@ ${unmapped.join("\n")}`);
     } catch (error2) {
       const message = error2 instanceof Error ? error2.message : String(error2);
       const suffix = posted ? `（已创建 ${posted} 条待提交评论，可在 GitHub 页面继续）` : "";
-      throw new Error(`${message}${suffix}`);
+      const selfReview = error2?.status === 422 && /Oh no|422/i.test(`${message} ${error2?.body || ""}`) ? "；GitHub 拒绝了对自己的 PR 通过/要求修改。请改用「评论」，或让其他评审者操作" : "";
+      throw new Error(`${message}${selfReview}${suffix}`);
     }
-    return { comments: posted, event: review.event || "COMMENT", ids };
+    return { comments: posted, event: review2.event || "COMMENT", ids };
   }
-  async function submitReview(pr, review, { token, getToken, context, signal, fetchImpl = fetch, timeout = 3e4 } = {}) {
+  async function submitReview(pr, review2, { token, getToken, context, signal, fetchImpl = fetch, timeout = 15e3 } = {}) {
     if (context?.nonce && context?.headOid) {
-      return submitReviewJson(pr, review, { context, signal, fetchImpl, timeout });
+      return submitReviewJson(pr, review2, { context, signal, fetchImpl, timeout });
     }
     const paths = webReviewPaths(pr.owner, pr.repo, pr.number);
     let current2 = token || "";
@@ -37488,21 +38442,22 @@ ${unmapped.join("\n")}`);
     const ids = [];
     let posted = 0;
     try {
-      for (const comment2 of review.comments ?? []) {
+      for (const comment2 of review2.comments ?? []) {
         const response2 = await send(paths.comment, reviewCommentFields(comment2));
         posted += 1;
         const id = responseId(response2.text, "discussion_r");
         if (id) ids.push({ kind: "inline", id });
       }
-      const response = await send(paths.review, reviewFields(review));
+      const response = await send(paths.review, reviewFields(review2));
       const reviewId = responseId(response.text, "pullrequestreview-");
       if (reviewId) ids.push({ kind: "review", id: reviewId });
     } catch (error2) {
       const message = error2 instanceof Error ? error2.message : String(error2);
       const suffix = posted ? `（已创建 ${posted} 条待提交评论，可在 GitHub 页面继续）` : "";
-      throw new Error(`${message}${suffix}`);
+      const selfReview = error2?.status === 422 && /Oh no|422/i.test(`${message} ${error2?.body || ""}`) ? "；GitHub 拒绝了对自己的 PR 通过/要求修改。请改用「评论」，或让其他评审者操作" : "";
+      throw new Error(`${message}${selfReview}${suffix}`);
     }
-    return { comments: posted, event: review.event || "COMMENT", ids };
+    return { comments: posted, event: review2.event || "COMMENT", ids };
   }
   function reviewFingerprint(comment2) {
     const body2 = String(comment2.body ?? "").replace(markerRe, "").replace(/\s+/g, " ").trim();
@@ -37518,6 +38473,440 @@ ${unmapped.join("\n")}`);
     if (Number(item2.line) !== Number(comment2.line)) return false;
     if ((Number(item2.start_line) || null) !== (Number(comment2.start_line) || null)) return false;
     return a === b;
+  }
+  const API = "https://api.github.com";
+  const apiHeaders = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28"
+  };
+  function nextLink(headers) {
+    return /<([^>]+)>;\s*rel="next"/i.exec(headers || "")?.[1] || "";
+  }
+  function apiGet(url, { signal } = {}) {
+    return new Promise((resolve, reject) => {
+      if (typeof GM_xmlhttpRequest !== "function") {
+        reject(new Error("GM 请求不可用"));
+        return;
+      }
+      let handle;
+      const timer = setTimeout(() => {
+        try {
+          handle?.abort?.();
+        } catch {
+        }
+        reject(new Error(`读取 GitHub API 超时（${url}）`));
+      }, 2e4);
+      const finish = (fn) => (value2) => {
+        clearTimeout(timer);
+        fn(value2);
+      };
+      try {
+        handle = GM_xmlhttpRequest({
+          method: "GET",
+          url,
+          headers: apiHeaders,
+          anonymous: true,
+          timeout: 2e4,
+          onload: finish((response) => {
+            let json2 = null;
+            try {
+              json2 = JSON.parse(response.responseText);
+            } catch {
+            }
+            resolve({ status: response.status, json: json2, headers: response.responseHeaders || "", text: response.responseText || "" });
+          }),
+          onerror: finish(() => reject(new Error(`读取 GitHub API 失败（${url}）`))),
+          ontimeout: finish(() => reject(new Error(`读取 GitHub API 超时（${url}）`)))
+        });
+      } catch (error2) {
+        clearTimeout(timer);
+        reject(error2);
+      }
+      signal?.addEventListener("abort", () => {
+        try {
+          handle?.abort?.();
+        } catch {
+        }
+      }, { once: true });
+    });
+  }
+  async function pages(path2, { signal, maxPages = 10 } = {}) {
+    let url = `${API}${path2}${path2.includes("?") ? "&" : "?"}per_page=100`;
+    const out = [];
+    for (let page = 0; url && page < maxPages; page += 1) {
+      const response = await apiGet(url, { signal });
+      if (response.status === 403 || response.status === 429) {
+        if (/rate limit/i.test(response.text) || /x-ratelimit-remaining:\s*0/i.test(response.headers)) {
+          throw new Error("GitHub API 限流，请稍后重试");
+        }
+        throw new Error(`GitHub API HTTP ${response.status}`);
+      }
+      if (response.status === 404) throw new Error("仓库或 PR 不可读（私有仓库会退回页面快照）");
+      if (response.status === 401) throw new Error("GitHub API 未授权");
+      if (response.status < 200 || response.status >= 300) throw new Error(`GitHub API HTTP ${response.status}`);
+      if (Array.isArray(response.json)) out.push(...response.json);
+      url = nextLink(response.headers);
+    }
+    return out;
+  }
+  function hunkSnippet(hunk) {
+    if (!hunk) return "";
+    const lines = String(hunk).split("\n").filter((line2) => line2 && !line2.startsWith("@@"));
+    return lines.slice(-3).map((line2) => line2.slice(1)).join("\n");
+  }
+  function pageComment(comment2) {
+    return {
+      id: String(comment2.databaseId ?? comment2.id ?? ""),
+      nodeId: comment2.id,
+      author: comment2.author?.login || "",
+      avatar: comment2.author?.avatarUrl || "",
+      body: comment2.body || "",
+      createdAt: Date.parse(comment2.createdAt) || 0,
+      pending: comment2.publishedAt == null,
+      url: comment2.url || ""
+    };
+  }
+  function restComment(comment2) {
+    return {
+      id: String(comment2.id),
+      nodeId: comment2.node_id,
+      author: comment2.user?.login || "",
+      avatar: comment2.user?.avatar_url || "",
+      body: comment2.body || "",
+      createdAt: Date.parse(comment2.created_at || comment2.published_at) || 0,
+      pending: comment2.state === "PENDING" || comment2.published_at == null,
+      url: comment2.html_url || ""
+    };
+  }
+  function pageThreadsFrom(json2) {
+    return (json2?.threads || []).map((thread2) => {
+      const comments = thread2.commentsData?.comments || [];
+      return {
+        id: String(thread2.id),
+        rootCommentId: String(comments[0]?.databaseId ?? ""),
+        path: thread2.path || thread2.diffEntry?.path || thread2.subject?.path,
+        side: (thread2.diffSide || thread2.side) === "LEFT" ? "before" : "after",
+        start: thread2.startLine ?? void 0,
+        end: thread2.line ?? void 0,
+        snippet: "",
+        resolved: !!thread2.isResolved,
+        pending: comments.length > 0 && comments.every((comment2) => comment2.publishedAt == null),
+        canResolve: true,
+        comments: comments.map(pageComment)
+      };
+    });
+  }
+  function mergeThreads(comments, pageThreads) {
+    const byId = new Map(comments.map((comment2) => [String(comment2.id), comment2]));
+    const roots = comments.filter((comment2) => !comment2.in_reply_to_id || !byId.has(String(comment2.in_reply_to_id)));
+    const groups = new Map(roots.map((comment2) => [String(comment2.id), [comment2]]));
+    for (const comment2 of comments) {
+      let root2 = comment2.in_reply_to_id ? byId.get(String(comment2.in_reply_to_id)) : null;
+      const seen = /* @__PURE__ */ new Set();
+      while (root2?.in_reply_to_id && byId.has(String(root2.in_reply_to_id)) && !seen.has(String(root2.id))) {
+        seen.add(String(root2.id));
+        root2 = byId.get(String(root2.in_reply_to_id));
+      }
+      if (root2 && root2 !== comment2) groups.get(String(root2.id))?.push(comment2);
+    }
+    const pageByNode = /* @__PURE__ */ new Map();
+    for (const thread2 of pageThreads) {
+      for (const comment2 of thread2.comments) pageByNode.set(comment2.nodeId || comment2.id, thread2);
+    }
+    return roots.map((root2) => {
+      const page = pageByNode.get(root2.node_id) || pageByNode.get(root2.id);
+      const items = groups.get(String(root2.id)) || [root2];
+      const line2 = root2.line ?? root2.original_line ?? void 0;
+      const start = root2.start_line ?? root2.original_start_line ?? void 0;
+      return {
+        id: String(page?.id ?? `rest-${root2.id}`),
+        rootCommentId: String(root2.id),
+        path: root2.path,
+        side: root2.side === "LEFT" ? "before" : "after",
+        start: start && line2 && start <= line2 ? start : void 0,
+        end: line2,
+        snippet: hunkSnippet(root2.diff_hunk),
+        resolved: !!page?.resolved,
+        pending: items.every((comment2) => comment2.state === "PENDING" || comment2.published_at == null),
+        canResolve: !!page?.id,
+        comments: items.map(restComment)
+      };
+    });
+  }
+  async function pageSnapshot(pr, { signal } = {}) {
+    const base2 = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data`;
+    const text2 = await pageGet(`${base2}/threads`, { signal, json: true });
+    const threads2 = pageThreadsFrom(JSON.parse(text2));
+    const ids = threads2.map((thread2) => thread2.id).filter((id) => /^\d+$/.test(id));
+    if (!ids.length) return threads2;
+    try {
+      const posText = await pageGet(`${base2}/thread_preview_positioning?thread_ids=${encodeURIComponent(ids.join(","))}`, { signal, json: true });
+      const positions = JSON.parse(posText).threads || {};
+      for (const thread2 of threads2) {
+        const pos = positions[thread2.id];
+        if (!pos || !pos.path) continue;
+        thread2.path = pos.path;
+        thread2.side = pos.endDiffSide === "LEFT" ? "before" : "after";
+        thread2.start = pos.endLine ?? void 0;
+        thread2.end = pos.endLine ?? void 0;
+        thread2.snippet = snippetFromLines(pos.diffLines);
+      }
+    } catch {
+    }
+    return threads2;
+  }
+  function snippetFromLines(lines) {
+    return (lines || []).filter((line2) => line2 && line2.type !== "HUNK" && typeof line2.text === "string").map((line2) => line2.text.replace(/^[+-]/, "")).join("\n").slice(0, 400);
+  }
+  const reviewCache = /* @__PURE__ */ new Map();
+  function reviewKey(pr) {
+    return `${pr.owner}/${pr.repo}/${pr.number}`;
+  }
+  async function pageReviews(pr, { signal } = {}) {
+    const url = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data/conversation_comments?direction=desc`;
+    const text2 = await pageGet(url, { signal, json: true });
+    const items = JSON.parse(text2).items || [];
+    return items.filter((item2) => item2.type === "review_summary").map((item2) => ({
+      id: String(item2.id),
+      author: item2.author?.login || "",
+      avatar: item2.author?.avatarUrl || "",
+      state: item2.state || "COMMENTED",
+      body: item2.body || "",
+      submittedAt: Date.parse(item2.publishedAt || item2.createdAt) || 0,
+      commitId: "",
+      url: item2.url || ""
+    }));
+  }
+  async function fetchReviews(pr, { signal, fresh = false } = {}) {
+    const key = reviewKey(pr);
+    const hit2 = reviewCache.get(key);
+    if (!fresh && hit2 && Date.now() - hit2.at < 6e4) return hit2.value;
+    const base2 = `/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`;
+    const [reviews2, pull] = await Promise.all([
+      pages(`${base2}/reviews`, { signal }),
+      apiGet(`${API}${base2}`, { signal }).then((response) => response.status === 200 ? response.json : null)
+    ]);
+    const value2 = {
+      author: pull?.user?.login || "",
+      reviews: (reviews2 || []).map((review2) => ({
+        id: String(review2.id),
+        author: review2.user?.login || "",
+        avatar: review2.user?.avatar_url || "",
+        state: review2.state || "",
+        body: review2.body || "",
+        submittedAt: Date.parse(review2.submitted_at) || 0,
+        commitId: review2.commit_id || ""
+      }))
+    };
+    reviewCache.set(key, { at: Date.now(), value: value2 });
+    return value2;
+  }
+  async function lastReviewedSha(pr, options = {}) {
+    try {
+      const { reviews: reviews2 } = await fetchReviews(pr, options);
+      const sorted = [...reviews2].sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+      return sorted.find((review2) => review2.commitId)?.commitId || "";
+    } catch {
+      return "";
+    }
+  }
+  async function fetchThreads(pr, { viewer = "", author: pageAuthor = "", signal, fresh = false } = {}) {
+    let pageThreads = [];
+    let pageError = "";
+    try {
+      pageThreads = await pageSnapshot(pr, { signal });
+    } catch (error2) {
+      pageError = error2 instanceof Error ? error2.message : String(error2);
+    }
+    let reviews2 = [];
+    let author = pageAuthor;
+    try {
+      reviews2 = await pageReviews(pr, { signal });
+    } catch {
+      try {
+        const summary2 = await fetchReviews(pr, { signal, fresh });
+        reviews2 = summary2.reviews;
+        author = summary2.author || author;
+      } catch {
+      }
+    }
+    if (!pageError) {
+      const missing = pageThreads.filter((thread2) => !thread2.path).length;
+      return {
+        threads: pageThreads,
+        viewer,
+        author,
+        reviews: reviews2,
+        source: "page",
+        ...missing ? { warning: `${missing} 条线程没有行号，已按整体评论显示` } : {}
+      };
+    }
+    const base2 = `/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`;
+    try {
+      const [comments, fallbackReviews] = await Promise.all([
+        pages(`${base2}/comments`, { signal }),
+        pages(`${base2}/reviews`, { signal })
+      ]);
+      return {
+        threads: mergeThreads(comments, []),
+        viewer,
+        author: author || pageAuthor,
+        reviews: (fallbackReviews || []).map((review2) => ({
+          id: String(review2.id),
+          author: review2.user?.login || "",
+          avatar: review2.user?.avatar_url || "",
+          state: review2.state || "",
+          body: review2.body || "",
+          submittedAt: Date.parse(review2.submitted_at) || 0,
+          commitId: review2.commit_id || ""
+        })),
+        source: "api"
+      };
+    } catch (error2) {
+      const reason = error2 instanceof Error ? error2.message : String(error2);
+      throw new Error(`${pageError}；REST 也读取失败：${reason}`);
+    }
+  }
+  async function replyThread(pr, thread2, body2, { context, signal } = {}) {
+    if (!context?.nonce) throw new Error("当前页面不支持回复；请刷新 PR 页面后重试");
+    if (!thread2.rootCommentId) throw new Error("这个线程缺少根评论 id，无法回复");
+    const base2 = `/${pr.owner}/${pr.repo}/pull/${pr.number}`;
+    const response = await postPageJSON(`${base2}/page_data/create_review_comment`, {
+      method: "POST",
+      body: { text: body2, submitBatch: true, inReplyTo: Number(thread2.rootCommentId), path: thread2.path },
+      nonce: context.nonce,
+      signal,
+      timeout: 15e3,
+      action: "回复评论"
+    });
+    const comment2 = response.json?.thread?.commentsData?.comments?.slice(-1)[0];
+    return comment2 ? pageComment(comment2) : void 0;
+  }
+  async function resolveThread(pr, thread2, resolved2, { context, signal } = {}) {
+    if (!context?.nonce) throw new Error("当前页面不支持 Resolve；请刷新 PR 页面后重试");
+    if (!/^\d+$/.test(String(thread2.id))) throw new Error("这个线程来自只读快照，缺少可操作的线程 id");
+    const base2 = `/${pr.owner}/${pr.repo}/pull/${pr.number}`;
+    await postPageJSON(`${base2}/page_data/${resolved2 ? "resolve_thread" : "unresolve_thread"}`, {
+      method: "POST",
+      body: { threadId: Number(thread2.id) },
+      nonce: context.nonce,
+      signal,
+      timeout: 15e3,
+      action: resolved2 ? "Resolve 评论" : "重新打开评论"
+    });
+  }
+  const short = (sha = "") => String(sha).slice(0, 7);
+  function hashRange() {
+    const match = /(?:^|[?&#])range=([^&]+)/.exec(globalThis.location?.hash || "");
+    return match ? decodeURIComponent(match[1]) : "all";
+  }
+  async function commitsOf(pr, { signal } = {}) {
+    const url = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data/commits`;
+    const text2 = await pageGet(url, { signal, json: true });
+    const groups = JSON.parse(text2).commitGroups || [];
+    return groups.flatMap((group2) => group2.commits || []);
+  }
+  async function patchOf(url, { signal } = {}) {
+    const text2 = await gmGet(url, { signal, patch: true });
+    return String(text2 || "");
+  }
+  function createRangeSource(pr, { pull = {}, signal, fullPayload, meta } = {}) {
+    let options = [];
+    let current2 = hashRange();
+    let loaded = false;
+    async function loadOptions() {
+      let error2 = "";
+      let commits = [];
+      try {
+        commits = await commitsOf(pr, { signal });
+      } catch (cause) {
+        error2 = `读取提交列表失败：${cause instanceof Error ? cause.message : String(cause)}`;
+      }
+      const list2 = [{ id: "all", label: "全部改动", kind: "all", detail: `${pull.base?.ref || "base"} → ${pull.head?.ref || "head"}` }];
+      const last = commits.length ? await lastReviewedSha(pr, { signal }) : "";
+      if (last && commits.some((commit) => commit.oid === last)) {
+        list2.push({
+          id: `last:${last}`,
+          label: "上次 review 之后",
+          kind: "last-review",
+          sha: last,
+          detail: `从 ${short(last)} 到 ${short(pull.head?.sha || "")}`
+        });
+      }
+      for (const commit of commits) {
+        const author = commit.authors?.[0]?.login || commit.committer?.login || "";
+        list2.push({
+          id: commit.oid,
+          label: commit.shortMessage || short(commit.oid),
+          kind: "commit",
+          sha: commit.oid,
+          author,
+          at: Date.parse(commit.committedDate) || 0,
+          detail: `${short(commit.oid)}${author ? ` · ${author}` : ""}`
+        });
+      }
+      options = list2;
+      loaded = true;
+      if (!options.some((option2) => option2.id === current2)) {
+        if (current2 !== "all") error2 = `${error2 ? `${error2}；` : ""}链接里的范围不存在，已回到全部改动`;
+        current2 = "all";
+      }
+      return { options, current: current2, ...error2 ? { error: error2 } : {} };
+    }
+    async function select2(id) {
+      if (!loaded) await loadOptions();
+      const option2 = options.find((item2) => item2.id === id);
+      if (!option2) throw new Error("这个范围已失效，请刷新页面后重试");
+      if (option2.kind === "all") {
+        current2 = "all";
+        return fullPayload ? fullPayload() : null;
+      }
+      let patch;
+      let baseRef;
+      let headRef;
+      let before;
+      let after;
+      if (option2.kind === "commit") {
+        const sha = option2.sha || option2.id;
+        patch = await patchOf(`https://github.com/${pr.owner}/${pr.repo}/commit/${sha}.diff`, { signal });
+        baseRef = `${sha}^`;
+        headRef = sha;
+        before = "父提交";
+        after = short(sha);
+      } else {
+        const from = option2.sha;
+        const to = pull.head?.sha || "";
+        if (!from || !to) throw new Error("缺少上次 review 或当前 head 的提交号");
+        patch = await patchOf(`https://github.com/${pr.owner}/${pr.repo}/compare/${from}...${to}.diff`, { signal });
+        baseRef = from;
+        headRef = to;
+        before = `上次 review ${short(from)}`;
+        after = short(to);
+      }
+      const files = patch.trim() ? parsePatch(patch).files : [];
+      const rangeMeta = {
+        ...meta,
+        before,
+        after,
+        baseRef,
+        headRef,
+        comparisonKey: `${meta.comparisonKey}:range:${option2.id}`,
+        note: `GitHub PR #${pr.number}：当前显示「${option2.label}」；diff 由浏览器脚本在本地解析。`
+      };
+      const built = await buildPayload(files, rangeMeta);
+      current2 = option2.id;
+      return built.payload;
+    }
+    function reflect(id) {
+      current2 = id;
+      const hash = `#intentflow?range=${encodeURIComponent(id)}`;
+      if (globalThis.location?.hash === hash) return;
+      try {
+        globalThis.history.replaceState(null, "", hash);
+      } catch {
+      }
+    }
+    return { load: loadOptions, select: select2, reflect, current: () => current2 };
   }
   const jsContent = '(function() {\n  "use strict";\n  function isNullPath(path) {\n    return path === "/dev/null" || path === "dev/null";\n  }\n  function stripPrefix(path) {\n    if (isNullPath(path)) return "";\n    return path.startsWith("a/") || path.startsWith("b/") ? path.slice(2) : path;\n  }\n  function unquoteGitPath(raw) {\n    if (!raw.startsWith(\'"\')) return raw;\n    let escaped = false;\n    for (let i = 1; i < raw.length; i += 1) {\n      if (escaped) {\n        escaped = false;\n        continue;\n      }\n      if (raw[i] === "\\\\") {\n        escaped = true;\n        continue;\n      }\n      if (raw[i] !== \'"\') continue;\n      const body = raw.slice(1, i);\n      return body.replace(/\\\\([0-7]{1,3}|.)/g, (_, ch) => {\n        if (/^[0-7]+$/.test(ch)) return String.fromCharCode(parseInt(ch, 8));\n        switch (ch) {\n          case "n":\n            return "\\n";\n          case "t":\n            return "	";\n          case "r":\n            return "\\r";\n          case "b":\n            return "\\b";\n          case "f":\n            return "\\f";\n          case "v":\n            return "\\v";\n          case "\\\\":\n            return "\\\\";\n          case \'"\':\n            return \'"\';\n          default:\n            return ch;\n        }\n      });\n    }\n    return raw;\n  }\n  function takeToken(input) {\n    const text = input.replace(/^ +/, "");\n    if (!text) return null;\n    if (text.startsWith(\'"\')) {\n      let escaped = false;\n      for (let i = 1; i < text.length; i += 1) {\n        if (escaped) {\n          escaped = false;\n          continue;\n        }\n        if (text[i] === "\\\\") {\n          escaped = true;\n          continue;\n        }\n        if (text[i] === \'"\') {\n          return { token: unquoteGitPath(text.slice(0, i + 1)), rest: text.slice(i + 1) };\n        }\n      }\n      return null;\n    }\n    const space = text.indexOf(" ");\n    if (space < 0) return { token: text, rest: "" };\n    return { token: text.slice(0, space), rest: text.slice(space + 1) };\n  }\n  function splitGitHeader(rest) {\n    const first = takeToken(rest);\n    if (!first) return null;\n    const second = takeToken(first.rest);\n    if (!second) return null;\n    return { oldPath: stripPrefix(first.token), newPath: stripPrefix(second.token) };\n  }\n  function headerPath(raw) {\n    const text = raw.trim();\n    let path = text;\n    if (text.startsWith(\'"\')) {\n      const token = takeToken(text);\n      if (token) path = token.token;\n    } else {\n      const tab = path.indexOf("	");\n      if (tab >= 0) path = path.slice(0, tab);\n    }\n    return { path: isNullPath(path) ? "" : stripPrefix(path), nullPath: isNullPath(path) };\n  }\n  function parseRange(field, sign) {\n    if (!field || field[0] !== sign) return null;\n    const body = field.slice(1);\n    const comma = body.indexOf(",");\n    let start = body, count = 1;\n    if (comma >= 0) {\n      start = body.slice(0, comma);\n      count = Number(body.slice(comma + 1));\n      if (!Number.isInteger(count) || count < 0) return null;\n    }\n    const value = Number(start);\n    if (!Number.isInteger(value) || value < 0) return null;\n    return { start: value, count };\n  }\n  function parseHunkHeader(line) {\n    const match = /^@@ -(\\d+(?:,\\d+)?) \\+(\\d+(?:,\\d+)?) @@(.*)$/.exec(line);\n    if (!match) throw new Error(`无法解析 hunk 头: ${line}`);\n    const oldRange = parseRange("-" + match[1], "-");\n    const newRange = parseRange("+" + match[2], "+");\n    if (!oldRange || !newRange) throw new Error(`无法解析 hunk 头: ${line}`);\n    return {\n      oldStart: oldRange.start,\n      oldLines: oldRange.count,\n      newStart: newRange.start,\n      newLines: newRange.count,\n      section: match[3].trim(),\n      lines: []\n    };\n  }\n  function validateHunk(hunk) {\n    let oldCount = 0, newCount = 0;\n    for (const line of hunk.lines) {\n      if (line.kind === " ") {\n        oldCount += 1;\n        newCount += 1;\n      } else if (line.kind === "-") oldCount += 1;\n      else if (line.kind === "+") newCount += 1;\n      else throw new Error(`hunk 含未知行类型 ${line.kind}`);\n    }\n    if (oldCount !== hunk.oldLines || newCount !== hunk.newLines) {\n      throw new Error(`hunk @@ -${hunk.oldStart},${hunk.oldLines} +${hunk.newStart},${hunk.newLines} @@ 声明行数与内容不一致`);\n    }\n  }\n  function reconstruct(hunks) {\n    const oldLines = [];\n    const newLines = [];\n    for (const hunk of hunks) {\n      validateHunk(hunk);\n      if (hunk.oldStart > 0) while (oldLines.length < hunk.oldStart - 1) oldLines.push("");\n      if (hunk.newStart > 0) while (newLines.length < hunk.newStart - 1) newLines.push("");\n      for (const line of hunk.lines) {\n        if (line.kind === " ") {\n          oldLines.push(line.text);\n          newLines.push(line.text);\n        } else if (line.kind === "-") oldLines.push(line.text);\n        else if (line.kind === "+") newLines.push(line.text);\n      }\n    }\n    return { before: oldLines.join("\\n"), after: newLines.join("\\n") };\n  }\n  function finishFile(builder, out) {\n    if (!builder) return;\n    let status = "modified";\n    if (builder.deletedFile || builder.newNull || builder.newPath === "" && builder.oldPath !== "") status = "removed";\n    else if (builder.newFile || builder.oldNull || builder.oldPath === "" && builder.newPath !== "") status = "added";\n    else if (builder.renamed || builder.oldPath && builder.newPath && builder.oldPath !== builder.newPath) status = "renamed";\n    const path = builder.newPath || builder.oldPath;\n    if (!path || isNullPath(path)) return;\n    const file = {\n      path,\n      oldPath: status === "renamed" && builder.oldPath !== path ? builder.oldPath : "",\n      status,\n      binary: builder.binary,\n      hunks: builder.hunks.slice(),\n      before: "",\n      after: ""\n    };\n    if (!builder.binary) {\n      const text = reconstruct(builder.hunks);\n      file.before = status === "added" ? "" : text.before;\n      file.after = status === "removed" ? "" : text.after;\n    }\n    out.push(file);\n  }\n  function applyHunks(base, hunks) {\n    let lines = base === "" ? [] : base.split("\\n");\n    let offset = 0;\n    for (const hunk of hunks) {\n      validateHunk(hunk);\n      let start = hunk.oldStart - 1 + offset;\n      if (hunk.oldStart === 0) start = offset;\n      if (start < 0) start = 0;\n      while (lines.length < start) lines.push("");\n      const end = start + hunk.oldLines;\n      while (lines.length < end) lines.push("");\n      const block = [];\n      for (const line of hunk.lines) if (line.kind === " " || line.kind === "+") block.push(line.text);\n      lines = [...lines.slice(0, start), ...block, ...lines.slice(end)];\n      offset += hunk.newLines - hunk.oldLines;\n    }\n    return lines.join("\\n");\n  }\n  function mergeFiles(raw) {\n    const byPath = /* @__PURE__ */ new Map();\n    for (const file of raw) {\n      let state = file.status !== "added" ? byPath.get(file.oldPath) : void 0;\n      if (!state) state = byPath.get(file.path);\n      if (!state) {\n        byPath.set(file.path, { ...file, hunks: file.hunks.slice() });\n        continue;\n      }\n      if (file.status === "added" && state.status === "removed") {\n        const next = { ...file, hunks: file.hunks.slice() };\n        byPath.set(file.path, next);\n        continue;\n      }\n      state.after = applyHunks(state.after, file.hunks);\n      if (file.status === "renamed" && state.status !== "added" && state.status !== "removed") {\n        state.oldPath = file.oldPath;\n        state.status = "renamed";\n      }\n      if (file.status === "removed") {\n        state.status = "removed";\n        state.after = "";\n      }\n      if (state.path !== file.path) {\n        byPath.delete(state.path);\n        state.path = file.path;\n        byPath.set(state.path, state);\n      }\n    }\n    const files = [...byPath.values()];\n    for (const file of files) {\n      if (file.status === "added") file.before = "";\n      if (file.status === "removed") file.after = "";\n    }\n    return files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);\n  }\n  function parsePatch(data) {\n    const text = String(data).replace(/\\r\\n/g, "\\n");\n    if (!text.trim()) throw new Error("补丁里没有 diff");\n    const lines = text.split("\\n");\n    if (lines[lines.length - 1] === "") lines.pop();\n    const raw = [];\n    const subjects = [];\n    let current = null;\n    let hunk = null;\n    let oldLeft = 0;\n    let newLeft = 0;\n    const ensureCurrent = () => {\n      if (!current) current = { oldPath: "", newPath: "", oldNull: false, newNull: false, newFile: false, deletedFile: false, renamed: false, binary: false, gitHeader: false, hunks: [] };\n      return current;\n    };\n    const resetHunk = () => {\n      hunk = null;\n      oldLeft = 0;\n      newLeft = 0;\n    };\n    for (let index = 0; index < lines.length; index += 1) {\n      const line = lines[index];\n      if (hunk && (oldLeft > 0 || newLeft > 0)) {\n        if (line === "\\\\ No newline at end of file") continue;\n        const kind = line === "" ? " " : line[0];\n        const body = line === "" ? "" : line.slice(1);\n        if (kind === " ") {\n          if (oldLeft === 0 || newLeft === 0) throw new Error("hunk 含有超出声明行数的上下文行");\n          hunk.lines.push({ kind, text: body });\n          oldLeft -= 1;\n          newLeft -= 1;\n        } else if (kind === "-") {\n          if (oldLeft === 0) throw new Error("hunk 含有超出声明行数的删除行");\n          hunk.lines.push({ kind, text: body });\n          oldLeft -= 1;\n        } else if (kind === "+") {\n          if (newLeft === 0) throw new Error("hunk 含有超出声明行数的添加行");\n          hunk.lines.push({ kind, text: body });\n          newLeft -= 1;\n        } else {\n          throw new Error(`hunk 中出现无法识别的行 ${JSON.stringify(line)}`);\n        }\n        if (oldLeft === 0 && newLeft === 0) hunk = null;\n        continue;\n      }\n      if (line.startsWith("Subject:")) {\n        let subject = line.slice("Subject:".length).trim();\n        if (subject.startsWith("[PATCH")) {\n          const close = subject.indexOf("]");\n          if (close >= 0) subject = subject.slice(close + 1).trim();\n        }\n        if (subject) subjects.push(subject);\n        continue;\n      }\n      if (line.startsWith("diff --git ")) {\n        finishFile(current, raw);\n        current = null;\n        resetHunk();\n        const paths = splitGitHeader(line.slice("diff --git ".length));\n        if (!paths) throw new Error(`无法解析 diff --git 路径: ${line}`);\n        current = { oldPath: paths.oldPath, newPath: paths.newPath, oldNull: false, newNull: false, newFile: false, deletedFile: false, renamed: false, binary: false, gitHeader: true, hunks: [] };\n        continue;\n      }\n      if (line.startsWith("--- ")) {\n        let next = "";\n        for (let probe = index + 1; probe < lines.length; probe += 1) {\n          if (lines[probe].startsWith("diff --git ") || lines[probe].startsWith("@@ ")) break;\n          if (lines[probe].startsWith("+++ ")) {\n            next = lines[probe];\n            break;\n          }\n        }\n        if (!next) continue;\n        if (!current || !current.gitHeader && (current.oldPath || current.newPath || current.hunks.length)) {\n          finishFile(current, raw);\n          current = null;\n          resetHunk();\n        }\n        const parsed = headerPath(line.slice(4));\n        current = ensureCurrent();\n        current.oldPath = parsed.path;\n        current.oldNull = parsed.nullPath;\n        continue;\n      }\n      if (line.startsWith("+++ ")) {\n        const parsed = headerPath(line.slice(4));\n        current = ensureCurrent();\n        current.newPath = parsed.path;\n        current.newNull = parsed.nullPath;\n        continue;\n      }\n      if (line.startsWith("@@ ")) {\n        current = ensureCurrent();\n        const nextHunk = parseHunkHeader(line);\n        current.hunks.push(nextHunk);\n        hunk = nextHunk;\n        oldLeft = nextHunk.oldLines;\n        newLeft = nextHunk.newLines;\n        if (oldLeft === 0 && newLeft === 0) hunk = null;\n        continue;\n      }\n      if (line.startsWith("new file mode ") || line === "new file mode") {\n        ensureCurrent().newFile = true;\n        continue;\n      }\n      if (line.startsWith("deleted file mode ") || line === "deleted file mode") {\n        ensureCurrent().deletedFile = true;\n        continue;\n      }\n      if (line.startsWith("rename from ")) {\n        ensureCurrent().renamed = true;\n        current.oldPath = line.slice("rename from ".length).trim();\n        continue;\n      }\n      if (line.startsWith("rename to ")) {\n        ensureCurrent().renamed = true;\n        current.newPath = line.slice("rename to ".length).trim();\n        continue;\n      }\n      if (line.startsWith("Binary files ") || line.startsWith("GIT binary patch")) {\n        ensureCurrent().binary = true;\n        continue;\n      }\n    }\n    if (hunk && (oldLeft > 0 || newLeft > 0)) throw new Error("补丁在 hunk 中间结束");\n    finishFile(current, raw);\n    if (raw.length === 0) throw new Error("补丁里没有 diff");\n    return { files: mergeFiles(raw), subjects };\n  }\n  self.onmessage = (event) => {\n    const { id, diff } = event.data || {};\n    try {\n      const parsed = parsePatch(diff);\n      self.postMessage({ id, files: parsed.files });\n    } catch (error) {\n      self.postMessage({ id, error: error instanceof Error ? error.message : String(error) });\n    }\n  };\n})();\n';
   const blob = typeof self !== "undefined" && self.Blob && new Blob(["(self.URL || self.webkitURL).revokeObjectURL(self.location.href);", jsContent], { type: "text/javascript;charset=utf-8" });
@@ -37694,7 +39083,7 @@ ${unmapped.join("\n")}`);
     };
     const files = () => order.map((path2) => bodies2.get(path2) ?? { path: path2, status: status2.get(path2) || "modified", before: "", after: "" });
     const pending2 = () => streaming ? order.filter((path2) => !bodies2.has(path2)) : [];
-    const publish2 = () => {
+    const publish = () => {
       if (!started) return chain;
       chain = chain.then(async () => {
         const built = await buildPayload(files(), meta);
@@ -37707,7 +39096,7 @@ ${unmapped.join("\n")}`);
       if (!parsed.length) return false;
       for (const file of parsed) remember(file);
       started = true;
-      void publish2();
+      void publish();
       return true;
     };
     setTimeout(() => {
@@ -37717,10 +39106,10 @@ ${unmapped.join("\n")}`);
       } catch {
       }
     }, 0);
-    reader.fetchCommentsOnly().then((comments2) => {
-      imported = importComments(comments2);
+    reader.fetchCommentsOnly().then((comments) => {
+      imported = importComments(comments);
       mark("if:comments-done");
-      return publish2();
+      return publish();
     }).catch(() => {
       mark("if:comments-failed");
     });
@@ -37752,7 +39141,7 @@ ${unmapped.join("\n")}`);
           for (const file of parsed) remember(file);
           started = true;
           mark("if:reconcile-done");
-          await publish2();
+          await publish();
         } catch {
         }
       };
@@ -37766,6 +39155,7 @@ ${unmapped.join("\n")}`);
     const listeners2 = /* @__PURE__ */ new Set();
     let attempt = null;
     let snapshot;
+    let latest2 = null;
     const preview = () => {
       if (snapshot !== void 0) return snapshot;
       try {
@@ -37787,6 +39177,7 @@ ${unmapped.join("\n")}`);
       const current2 = { ready };
       attempt = current2;
       const emit = (payload, revisions, update2) => {
+        latest2 = payload;
         resolve({ payload, revisions });
         for (const listener of listeners2) {
           try {
@@ -37802,50 +39193,87 @@ ${unmapped.join("\n")}`);
       return current2;
     };
     const load = () => start();
-    const publish2 = async (document2, event) => {
-      const diff = await reader.fetchDiff(true);
-      const review = mapReview(document2, diff, indexPatch((await parsePatchAsync(diff, { signal: controller.signal })).files));
-      if (!review.comments.length && !review.body.trim() && event === "COMMENT") {
+    const range2 = createRangeSource(pr, {
+      pull: reader.pull(),
+      signal: controller.signal,
+      meta: metaFor(pr, reader.pull()),
+      fullPayload: async () => latest2 ?? (await load().ready).payload
+    });
+    const initialHash = globalThis.location?.hash || "";
+    const restoreHash = () => {
+      try {
+        const keep = initialHash && !initialHash.startsWith("#intentflow") ? initialHash : "";
+        globalThis.history.replaceState(null, "", `${globalThis.location.pathname}${globalThis.location.search}${keep}`);
+      } catch {
+      }
+    };
+    const publish = async (document2, event, bodyPrefix = "") => {
+      const diff = await reader.fetchDiff();
+      const review2 = mapReview(document2, diff, indexPatch((await parsePatchAsync(diff, { signal: controller.signal })).files), bodyPrefix);
+      const hasBody = !!review2.body.trim();
+      if (!review2.comments.length && !hasBody && event === "COMMENT") {
         throw new Error("没有可发布的评论；请先写一条评审意见");
       }
-      const posting = [review.body, ...review.comments.map(reviewFingerprint)].join("\n");
+      const posting = [review2.body, ...review2.comments.map(reviewFingerprint)].join("\n");
       const key = digest(`${event}
 ${posting}`);
       const ledger = readLedger(pr);
-      const existing = await reader.fetchComments(true);
+      const existing = await reader.fetchComments();
       const existingInline = existing.filter((item2) => item2.kind === "inline");
       const existingReviews = existing.filter((item2) => item2.kind === "review");
-      const plans = review.comments.filter((comment2) => !existingInline.some((item2) => sameInlineComment(item2, comment2)));
-      const bodySeen = !!review.body.trim() && existingReviews.some((item2) => normalize(item2.body) === normalize(review.body));
-      if (!plans.length && (!review.body.trim() || bodySeen)) {
-        if (ledger[key] || existingInline.length || bodySeen) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
-      }
-      if (ledger[key]) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
-      const body2 = bodySeen ? "" : review.body;
+      const plans = review2.comments.filter((comment2) => !existingInline.some((item2) => sameInlineComment(item2, comment2)));
+      const bodySeen = hasBody && existingReviews.some((item2) => normalize(item2.body) === normalize(review2.body));
+      const isEmptyDecision = !review2.comments.length && !hasBody;
+      if (!plans.length && hasBody && bodySeen) return `已在 GitHub 上发布，未重复提交（${review2.comments.length} 条行内评论）`;
+      if (!isEmptyDecision && ledger[key]) return `已在 GitHub 上发布，未重复提交（${review2.comments.length} 条行内评论）`;
+      const body2 = bodySeen ? "" : review2.body;
       const context = await reader.getPublishContext();
       const useJson = !!context?.nonce && !!context?.headOid;
       const token = useJson ? "" : await reader.getToken(false);
-      const result = await submitReview(pr, { ...review, body: body2, comments: plans, event }, {
+      const result = await submitReview(pr, { ...review2, body: body2, comments: plans, event }, {
         token,
         context,
         getToken: (fresh) => reader.getToken(fresh),
         signal: controller.signal
       });
-      const after = await reader.fetchComments(true);
-      const missing = plans.filter((comment2) => !after.some((item2) => sameInlineComment(item2, comment2) && !item2.pending));
-      if (missing.length) {
-        throw new Error(`GitHub 已接受提交，但重抓只确认 ${plans.length - missing.length}/${plans.length} 条行内评论；未自动重发。缺失：${missing.map((item2) => `${item2.path}:${item2.line}`).join("、")}`);
+      if (!isEmptyDecision) {
+        ledger[key] = Date.now();
+        writeLedger(pr, ledger);
       }
-      const summarySeen = !body2.trim() || after.some((item2) => item2.kind === "review" && normalize(item2.body) === normalize(body2));
-      ledger[key] = Date.now();
-      writeLedger(pr, ledger);
-      const skipped = review.skipped ? `，${review.skipped} 条未映射进 diff 的评论写进了摘要` : "";
-      const warning = body2.trim() && !summarySeen ? "；摘要尚未在重抓页面中出现，请刷新确认" : "";
-      return `已提交 ${result.comments} 条行内评论${skipped}${warning}`;
+      const skipped = review2.skipped ? `，${review2.skipped} 条未映射进 diff 的评论写进了摘要` : "";
+      const decision2 = { APPROVE: "通过", REQUEST_CHANGES: "要求修改" }[event];
+      if (isEmptyDecision) return `已提交评审：${decision2 || "评论"}`;
+      if (!result.comments) return `已提交评审摘要${skipped}`;
+      return `已提交 ${result.comments} 条行内评论${skipped}`;
     };
     let publishing;
+    let threadContext;
+    const publishContext = () => {
+      if (!threadContext) {
+        threadContext = reader.getPublishContext().catch((error2) => {
+          threadContext = void 0;
+          throw error2;
+        });
+      }
+      return threadContext;
+    };
     return {
       publishLabel: "GitHub",
+      allowedEvents: (() => {
+        const raw = reader.pull().allowedNonCommentReviewTypes;
+        if (!Array.isArray(raw)) return void 0;
+        return [
+          "COMMENT",
+          ...raw.some((value2) => /approve/i.test(value2)) ? ["APPROVE"] : [],
+          ...raw.some((value2) => /request|change/i.test(value2)) ? ["REQUEST_CHANGES"] : []
+        ];
+      })(),
+      threads: {
+        fetch: (fresh) => fetchThreads(pr, { viewer: viewerFromPage(live), author: reader.pull().author, signal: controller.signal, fresh }),
+        reply: async (thread2, body2) => replyThread(pr, thread2, body2, { context: await publishContext(), signal: controller.signal }),
+        resolve: async (thread2, resolved2) => resolveThread(pr, thread2, resolved2, { context: await publishContext(), signal: controller.signal })
+      },
+      range: { load: range2.load, select: range2.select, current: range2.current, reflect: range2.reflect },
       back: onBack,
       // 页面在 github.com 上，没有本地服务的 api/update.json。
       updateCheck: false,
@@ -37861,14 +39289,17 @@ ${posting}`);
         listeners2.add(listener);
         return () => listeners2.delete(listener);
       },
-      publishReview: (document2, event) => {
+      publishReview: (document2, event, body2) => {
         if (publishing) return publishing;
-        publishing = publish2(document2, event).finally(() => {
+        publishing = publish(document2, event, body2).finally(() => {
           publishing = void 0;
         });
         return publishing;
       },
-      exit: onExit,
+      exit: () => {
+        restoreHash();
+        onExit?.();
+      },
       dispose: () => controller.abort()
     };
   }
@@ -37888,7 +39319,7 @@ ${posting}`);
     return [...body2.querySelectorAll("p, li, h1, h2, h3, h4")].map((node) => (node.textContent ?? "").trim()).filter(Boolean).join("\n");
   }
   function fetchReleaseNotes(version, { gm = globalThis.GM_xmlhttpRequest, timeout = TIMEOUT, parse: parse2 = parseReleaseNotes } = {}) {
-    const tag = /^v/i.test(String(version ?? "")) ? version : `v${version}`;
+    const tag2 = /^v/i.test(String(version ?? "")) ? version : `v${version}`;
     return new Promise((resolve, reject) => {
       if (typeof gm !== "function") {
         reject(new Error("GM 请求不可用"));
@@ -37897,7 +39328,7 @@ ${posting}`);
       try {
         gm({
           method: "GET",
-          url: `${RELEASE_PAGE}/${encodeURIComponent(tag)}`,
+          url: `${RELEASE_PAGE}/${encodeURIComponent(tag2)}`,
           timeout,
           anonymous: false,
           nocache: true,
@@ -37971,8 +39402,9 @@ ${posting}`);
     });
   }
   const HASH = "#intentflow";
+  const isIntentflowHash = () => location.hash === HASH || location.hash.startsWith(`${HASH}?`);
   const TAB = "data-intentflow-tab";
-  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_1cwca_1 { position: relative; }\n._trigger_1cwca_2 { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; font-size: 12px; }\n._menu_1cwca_3 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: min(380px, calc(100vw - 20px));\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._submitBlock_1cwca_15 { display: flex; flex-direction: column; gap: 8px; padding: 9px 8px 10px; }\n._submitHead_1cwca_16 { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }\n._submitHead_1cwca_16 b { font-size: 12px; font-weight: 600; }\n._submitHead_1cwca_16 span { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._verdict_1cwca_19 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }\n._verdict_1cwca_19 button {\n  height: 30px;\n  padding: 0 8px;\n  border: 0;\n  border-right: 1px solid var(--line);\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._verdict_1cwca_19 button:last-child { border-right: 0; }\n._verdict_1cwca_19 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._verdict_1cwca_19 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._verdict_1cwca_19 button:disabled { opacity: .55; }\n._summary_1cwca_33 {\n  width: 100%;\n  min-height: 52px;\n  padding: 7px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  font: 12px/1.5 var(--sans);\n  resize: vertical;\n}\n._summary_1cwca_33:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }\n._summaryHint_1cwca_45 { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }\n._error_1cwca_46 { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }\n._submitActions_1cwca_47 { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }\n._cancel_1cwca_48 {\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n}\n._cancel_1cwca_48:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._submit_1cwca_15 { height: 30px; padding: 0 14px; font-size: 12px; }\n._sectionLabel_1cwca_59 { padding: 8px 9px 3px; border-top: 1px solid var(--line); color: var(--faint); font-size: 10px; letter-spacing: .04em; }\n._row_1cwca_60 { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px; padding: 10px 9px; border-radius: 0; }\n._row_1cwca_60 + ._row_1cwca_60 { border-top: 1px solid var(--line); }\n._label_1cwca_62 { display: flex; flex-direction: column; gap: 2px; min-width: 0; }\n._label_1cwca_62 b { font-size: 12px; font-weight: 600; }\n._label_1cwca_62 em { color: var(--faint); font-size: 10.5px; font-style: normal; }\n._action_1cwca_65 { height: 26px; padding: 0 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; white-space: nowrap; }\n._action_1cwca_65:hover:not(:disabled) { border-color: var(--line-strong); background: var(--panel-2); }\n._publishRow_1cwca_67 { grid-template-columns: minmax(0, 1fr) auto; }\n._publishControls_1cwca_68 { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 6px; }\n._decision_1cwca_69 { display: inline-flex; flex: 0 0 auto; height: 26px; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }\n._decision_1cwca_69 button { height: 24px; padding: 0 8px; border: 0; border-right: 1px solid var(--line); background: var(--panel); color: var(--dim); font-size: 11px; white-space: nowrap; }\n._decision_1cwca_69 button:last-child { border-right: 0; }\n._decision_1cwca_69 button:hover:not(:disabled):not([aria-pressed='true']) { background: var(--panel-2); color: var(--ink); }\n._decision_1cwca_69 button[aria-pressed='true'] { background: var(--ink); color: var(--panel); }\n._decision_1cwca_69 button:disabled { opacity: .55; }\n._publish_1cwca_67 { flex: 0 0 auto; min-width: 68px; }\n._spinner_1cwca_76 { width: 11px; height: 11px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_1cwca_76 .7s linear infinite; }\n@keyframes _spin_1cwca_76 { to { transform: rotate(360deg); } }\n._goodbye_1cwca_78 {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-content: center;\n  justify-items: center;\n  gap: 10px;\n  padding: 24px;\n  background: var(--panel);\n  color: var(--dim);\n  text-align: center;\n}\n._goodbye_1cwca_78 h1 { margin: 4px 0 0; color: var(--ink); font-size: 20px; font-weight: 600; }\n._goodbye_1cwca_78 p { margin: 0; font-size: 13px; }\n._goodbyeMark_1cwca_93 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n\n._action_1cwca_65:disabled { opacity: 0.6; cursor: progress; }\n._footer_1cwca_96 { grid-template-columns: minmax(0, 1fr) auto; }\n._action_1cwca_65._danger_1cwca_97 { color: var(--red); }\n._action_1cwca_65._danger_1cwca_97:hover { border-color: var(--red); background: var(--panel-2); }\n@media (max-width: 1200px) {\n  ._publishRow_1cwca_67 { grid-template-columns: minmax(0, 1fr); align-items: start; }\n  ._publishControls_1cwca_68 { justify-content: flex-start; }\n}\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_1cwca_76 { animation-duration: 1.6s; }\n}\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_vdixo_1 { position: relative; display: flex; flex: none; }\n\n/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */\n._badge_vdixo_4 {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 1px solid var(--amber-line);\n  border-radius: 999px;\n  background: var(--amber-soft);\n  color: var(--amber);\n  font: 9.5px/1 var(--mono);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n._badge_vdixo_4:hover, ._badge_vdixo_4:focus-visible { border-color: var(--amber); }\n._dot_vdixo_20 { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }\n\n._panel_vdixo_22 {\n  position: absolute;\n  top: calc(100% + 9px);\n  left: -4px;\n  z-index: 130;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  color: var(--ink);\n  font-size: 12px;\n}\n\n._versions_vdixo_41 { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }\n._versions_vdixo_41 b { color: var(--ink); font-weight: 600; }\n._arrow_vdixo_43 { color: var(--faint); }\n\n._notes_vdixo_45 {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  max-height: 92px;\n  overflow: hidden;\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1.5;\n}\n._notes_vdixo_45 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._notes_vdixo_45 li::before { content: '·'; margin-right: 5px; color: var(--faint); }\n\n._notesLink_vdixo_61 { color: var(--blue); font-size: 11px; text-decoration: none; }\n._notesLink_vdixo_61:hover { text-decoration: underline; }\n\n._actions_vdixo_64 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }\n._dismiss_vdixo_65 {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--faint);\n  font-size: 11px;\n  cursor: pointer;\n}\n._dismiss_vdixo_65:hover { color: var(--ink); }\n._update_vdixo_74 { text-decoration: none; }\n\n@media(max-width: 650px) {\n  ._panel_vdixo_22 { left: -32px; }\n}\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1kw9t_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1kw9t_2 { border-color: var(--line); }\n._isViewed_1kw9t_2 ._head_1kw9t_3 { opacity: 0.72; }\n._head_1kw9t_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1kw9t_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1kw9t_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1kw9t_7 { color: var(--faint); }\n._oldPath_1kw9t_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1kw9t_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1kw9t_10 { margin-right: -2px; }\n._path_1kw9t_6 b { font-weight: 600; }\n._viewed_1kw9t_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1kw9t_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1kw9t_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1kw9t_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1kw9t_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1kw9t_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1kw9t_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1kw9t_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1kw9t_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1kw9t_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1kw9t_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1kw9t_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1kw9t_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1kw9t_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1kw9t_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1kw9t_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1kw9t_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1kw9t_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1kw9t_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1kw9t_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1kw9t_32 { color: var(--green); }._minus_1kw9t_32 { color: var(--red); }\n._body_1kw9t_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1kw9t_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1kw9t_35 ._row_1kw9t_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1kw9t_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1kw9t_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1kw9t_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1kw9t_34:hover ._commentAdd_1kw9t_38, ._commentAdd_1kw9t_38:focus-visible { opacity: 1; }\n._cell_1kw9t_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1kw9t_40::-webkit-scrollbar { display: none; }\n._code_1kw9t_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1kw9t_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1kw9t_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1kw9t_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1kw9t_40[data-scroll-side='before'] ._code_1kw9t_42 { min-width: max(100%, var(--before-w)); }\n._cell_1kw9t_40[data-scroll-side='after'] ._code_1kw9t_42 { min-width: max(100%, var(--after-w)); }\n._sign_1kw9t_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1kw9t_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1kw9t_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1kw9t_51 { background: var(--bg-soft); }\n._add_1kw9t_49 ._sign_1kw9t_48 { color: var(--green); }._del_1kw9t_50 ._sign_1kw9t_48 { color: var(--red); }\n._target_1kw9t_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1kw9t_54 ._cell_1kw9t_40, ._wrap_1kw9t_54 ._code_1kw9t_42 { height: auto; min-height: 22px; }\n._wrap_1kw9t_54 ._cell_1kw9t_40 ._code_1kw9t_42 { min-width: 0; }\n._wrap_1kw9t_54 ._code_1kw9t_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1kw9t_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1kw9t_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1kw9t_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1kw9t_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1kw9t_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1kw9t_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1kw9t_63:hover { color: var(--ink); }\n._gapHint_1kw9t_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1kw9t_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1kw9t_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1kw9t_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1kw9t_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1kw9t_70 { color: var(--faint); }\n._pasteError_1kw9t_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1kw9t_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1kw9t_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1kw9t_73 label { display: block; color: var(--ink); }\n._inlineComment_1kw9t_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1kw9t_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._inlineComment_1kw9t_73 ._shortcut_1kw9t_77 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._scrollbars_1kw9t_78 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1kw9t_78[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1kw9t_80 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1kw9t_78 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1kw9t_78[data-split='true'] ._railWrap_1kw9t_80 { margin-left: 48px; }\n._scrollbar_1kw9t_78::-webkit-scrollbar { display: none; }\n._scrollThumb_1kw9t_84 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1kw9t_84:hover { background: var(--faint); }\n._scrollThumb_1kw9t_84:active { cursor: grabbing; }\n._beforeTrack_1kw9t_87 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1kw9t_88 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1kw9t_58 em { display: none; } ._viewed_1kw9t_12 span { display: none; } ._path_1kw9t_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1kw9t_93 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1kw9t_93 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1kw9t_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1kw9t_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1kw9t_93 span { animation: none; } }\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._comment_1scln_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1scln_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1scln_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1scln_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1scln_4:hover { text-decoration: underline; }\n._head_1scln_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1scln_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1scln_7 > :first-child { margin-right: auto; }\n._actions_1scln_7 ._btn_1scln_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1scln_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._shortcut_1scln_11 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._error_1scln_12 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1scln_13 { background: var(--panel-2); }\n._edit_1scln_14 { padding: 8px 10px 4px; }\n._edit_1scln_14 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1scln_16 { border-radius: 5px; margin: 0; }\n._compact_1scln_16 ._actions_1scln_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1scln_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1rsdw_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1rsdw_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1rsdw_2:focus { outline: none; }\n._input_1rsdw_2::placeholder { color: var(--faint); }\n._footer_1rsdw_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1rsdw_18 { color: var(--faint); font-size: 10.5px; }\n._error_1rsdw_19 { color: var(--red); font-size: 10.5px; }\n._actions_1rsdw_20 { display: flex; align-items: center; gap: 8px; }\n._shortcut_1rsdw_21 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._panel_r9uw8_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_r9uw8_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_r9uw8_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._count_r9uw8_4 { min-width: 16px; padding: 1px 4px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_r9uw8_5 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_r9uw8_5:hover { background: var(--panel-2); color: var(--ink); }\n._body_r9uw8_7 { flex: 1; min-height: 0; overflow: auto; padding: 0 12px; }\n._composerWrap_r9uw8_8 { position: sticky; top: 0; z-index: 2; padding: 12px 0 8px; background: var(--panel); }\n._comments_r9uw8_9 { display: flex; flex-direction: column; gap: 10px; padding: 4px 0 14px; }\n._empty_r9uw8_10 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 44px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_r9uw8_11 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--faint); }\n._empty_r9uw8_10 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_r9uw8_10 span:last-child { color: var(--faint); font-size: 11.5px; }\n._foot_r9uw8_14 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_r9uw8_15 { color: var(--dim); font-size: 12px; }\n._foot_r9uw8_14 button { margin-left: auto; }\n._drafts_r9uw8_17 { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 0; padding: 8px 10px; border: 1px solid var(--amber); border-radius: 6px; background: var(--amber-soft); color: var(--dim); font-size: 11px; }\n._drafts_r9uw8_17 button { height: 24px; margin-left: auto; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]) {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
+  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._root_u24ji_1 { position: relative; }\n._trigger_u24ji_2 { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }\n._triggerCount_u24ji_3 { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); color: inherit; font: 10px/1 var(--mono); }\n._goodbye_u24ji_4 { display: grid; place-items: center; gap: 6px; height: 100%; padding: 40px; color: var(--dim); text-align: center; }\n._goodbyeMark_u24ji_5 { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--panel-3); color: var(--ink); font: 600 14px var(--mono); }\n._goodbye_u24ji_4 h1 { margin: 6px 0 0; color: var(--ink); font-size: 18px; }\n._goodbye_u24ji_4 p { margin: 0; font-size: 12px; }\n\n._overlay_u24ji_9 { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: rgba(1, 4, 9, 0.62); backdrop-filter: blur(2px); }\n._panel_u24ji_10 { display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(84vh, 900px); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }\n._head_u24ji_11 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._head_u24ji_11 b { display: block; color: var(--ink); font-size: 14px; font-weight: 650; }\n._head_u24ji_11 span { display: block; margin-top: 2px; color: var(--faint); font-size: 11.5px; }\n._close_u24ji_14 { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 21px; line-height: 1; }\n._close_u24ji_14:hover { background: var(--panel-3); color: var(--ink); }\n._body_u24ji_16 { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }\n._summaryLabel_u24ji_17 { display: flex; flex-direction: column; gap: 6px; }\n._summaryLabel_u24ji_17 > span { color: var(--dim); font-size: 11.5px; }\n._summaryHint_u24ji_19 { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }\n._summary_u24ji_17 { width: 100%; min-height: 74px; max-height: 200px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2); color: var(--ink); font: 12.5px/1.6 var(--sans); resize: vertical; }\n._summary_u24ji_17:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }\n\n._decisions_u24ji_23 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }\n._decisions_u24ji_23 legend { margin-bottom: 6px; padding: 0; color: var(--dim); font-size: 11.5px; }\n._decision_u24ji_23 { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }\n._decision_u24ji_23:hover { border-color: var(--line-strong); }\n._decisionOn_u24ji_27 { border-color: var(--blue); background: var(--blue-soft); }\n._decision_u24ji_23 input { position: absolute; opacity: 0; pointer-events: none; }\n._dot_u24ji_29 { flex: none; width: 13px; height: 13px; margin-top: 2px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel); }\n._decisionOn_u24ji_27 ._dot_u24ji_29 { border: 4px solid var(--blue); background: var(--panel); }\n._decision_u24ji_23 b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }\n._decision_u24ji_23 em { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; font-style: normal; line-height: 1.45; }\n\n._pending_u24ji_34 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden; }\n._pendingHead_u24ji_35 { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; }\n._pendingHead_u24ji_35:hover { background: var(--panel-3); }\n._pendingHead_u24ji_35 b { font-size: 12px; font-weight: 600; }\n._pendingHead_u24ji_35 em { margin-left: auto; color: var(--faint); font-size: 10.5px; font-style: normal; }\n._pendingCount_u24ji_39 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 10px/1.4 var(--mono); text-align: center; }\n._chevron_u24ji_40 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_u24ji_41 { transform: rotate(0deg); }\n._pendingList_u24ji_42 { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 10px 10px; list-style: none; }\n._pendingEmpty_u24ji_43 { padding: 2px 11px 12px 29px; color: var(--faint); font-size: 11.5px; }\n._pendingRow_u24ji_44 { padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }\n._pendingMeta_u24ji_45 { display: flex; align-items: center; gap: 7px; min-width: 0; }\n._pendingWhere_u24ji_46 { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.6 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._outOfRange_u24ji_47 { flex: none; padding: 1px 6px; border: 1px solid var(--amber-line); border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n._pendingTime_u24ji_48 { margin-left: auto; flex: none; color: var(--faint); font: 10px/1.6 var(--mono); }\n._delete_u24ji_49 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--faint); }\n._delete_u24ji_49:hover { background: var(--red-soft); color: var(--red); }\n._snippet_u24ji_51 { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); font: 10.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }\n\n._export_u24ji_53 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }\n._export_u24ji_53 summary { padding: 8px 11px; color: var(--dim); font-size: 11.5px; cursor: pointer; }\n._exportRow_u24ji_55 { display: flex; align-items: center; gap: 8px; padding: 6px 11px 8px; border-top: 1px solid var(--line); }\n._exportRow_u24ji_55 b { flex: none; width: 68px; color: var(--ink); font-size: 11px; }\n._exportRow_u24ji_55 span { flex: 1; min-width: 0; color: var(--faint); font-size: 10.5px; }\n._small_u24ji_58 { flex: none; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._small_u24ji_58:hover { border-color: var(--blue); color: var(--blue); }\n\n._error_u24ji_61 { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px solid var(--red-line); border-radius: 7px; background: var(--red-soft); }\n._error_u24ji_61 b { color: var(--red); font-size: 11.5px; }\n._error_u24ji_61 span { color: var(--ink); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }\n._error_u24ji_61 em { color: var(--dim); font-size: 10.5px; font-style: normal; }\n\n._foot_u24ji_66 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel-2); }\n._footLeft_u24ji_67, ._footRight_u24ji_67 { display: flex; align-items: center; gap: 8px; min-width: 0; }\n._discard_u24ji_68 { height: 26px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--red); font-size: 11.5px; }\n._discard_u24ji_68:hover { border-color: var(--red); background: var(--red-soft); }\n._discardConfirm_u24ji_70 { border-color: var(--red); background: var(--red-soft); }\n._link_u24ji_71 { height: 24px; padding: 0 4px; border: 0; background: transparent; color: var(--faint); font-size: 11px; }\n._link_u24ji_71:hover { color: var(--ink); text-decoration: underline; }\n._hint_u24ji_73 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._primary_u24ji_74 { min-width: 92px; }\n._spinner_u24ji_75 { width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_u24ji_75 0.7s linear infinite; }\n@keyframes _spin_u24ji_75 { to { transform: rotate(360deg); } }\n\n@media (max-width: 760px) {\n  ._overlay_u24ji_9 { padding: 10px; }\n  ._decisions_u24ji_23 { grid-template-columns: minmax(0, 1fr); }\n  ._foot_u24ji_66 { align-items: flex-start; flex-direction: column; }\n  ._footRight_u24ji_67 { width: 100%; justify-content: flex-end; }\n  ._hint_u24ji_73 { display: none; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_u24ji_75 { animation-duration: 1.6s; }\n}\n\n._decisionOff_u24ji_90 { opacity: 0.55; cursor: not-allowed; }\n._decisionOff_u24ji_90:hover { border-color: var(--line); }\n._decisionOff_u24ji_90 input { cursor: not-allowed; }\n._selfNote_u24ji_93 { margin: -4px 0 0; color: var(--faint); font-size: 10.5px; line-height: 1.5; }\n._selfNote_u24ji_93 b { color: var(--dim); font-weight: 600; }\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_vdixo_1 { position: relative; display: flex; flex: none; }\n\n/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */\n._badge_vdixo_4 {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 1px solid var(--amber-line);\n  border-radius: 999px;\n  background: var(--amber-soft);\n  color: var(--amber);\n  font: 9.5px/1 var(--mono);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n._badge_vdixo_4:hover, ._badge_vdixo_4:focus-visible { border-color: var(--amber); }\n._dot_vdixo_20 { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }\n\n._panel_vdixo_22 {\n  position: absolute;\n  top: calc(100% + 9px);\n  left: -4px;\n  z-index: 130;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  color: var(--ink);\n  font-size: 12px;\n}\n\n._versions_vdixo_41 { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }\n._versions_vdixo_41 b { color: var(--ink); font-weight: 600; }\n._arrow_vdixo_43 { color: var(--faint); }\n\n._notes_vdixo_45 {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  max-height: 92px;\n  overflow: hidden;\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1.5;\n}\n._notes_vdixo_45 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._notes_vdixo_45 li::before { content: '·'; margin-right: 5px; color: var(--faint); }\n\n._notesLink_vdixo_61 { color: var(--blue); font-size: 11px; text-decoration: none; }\n._notesLink_vdixo_61:hover { text-decoration: underline; }\n\n._actions_vdixo_64 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }\n._dismiss_vdixo_65 {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--faint);\n  font-size: 11px;\n  cursor: pointer;\n}\n._dismiss_vdixo_65:hover { color: var(--ink); }\n._update_vdixo_74 { text-decoration: none; }\n\n@media(max-width: 650px) {\n  ._panel_vdixo_22 { left: -32px; }\n}\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1c4mo_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1c4mo_2 { border-color: var(--line); }\n._isViewed_1c4mo_2 ._head_1c4mo_3 { opacity: 0.72; }\n._head_1c4mo_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1c4mo_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1c4mo_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1c4mo_7 { color: var(--faint); }\n._oldPath_1c4mo_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1c4mo_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1c4mo_10 { margin-right: -2px; }\n._path_1c4mo_6 b { font-weight: 600; }\n._viewed_1c4mo_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1c4mo_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1c4mo_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1c4mo_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1c4mo_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1c4mo_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1c4mo_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1c4mo_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1c4mo_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1c4mo_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1c4mo_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1c4mo_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1c4mo_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1c4mo_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1c4mo_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1c4mo_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1c4mo_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1c4mo_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1c4mo_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1c4mo_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1c4mo_32 { color: var(--green); }._minus_1c4mo_32 { color: var(--red); }\n._body_1c4mo_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1c4mo_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1c4mo_35 ._row_1c4mo_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1c4mo_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1c4mo_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1c4mo_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1c4mo_34:hover ._commentAdd_1c4mo_38, ._commentAdd_1c4mo_38:focus-visible { opacity: 1; }\n._cell_1c4mo_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1c4mo_40::-webkit-scrollbar { display: none; }\n._code_1c4mo_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1c4mo_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1c4mo_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1c4mo_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1c4mo_40[data-scroll-side='before'] ._code_1c4mo_42 { min-width: max(100%, var(--before-w)); }\n._cell_1c4mo_40[data-scroll-side='after'] ._code_1c4mo_42 { min-width: max(100%, var(--after-w)); }\n._sign_1c4mo_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1c4mo_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1c4mo_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1c4mo_51 { background: var(--bg-soft); }\n._add_1c4mo_49 ._sign_1c4mo_48 { color: var(--green); }._del_1c4mo_50 ._sign_1c4mo_48 { color: var(--red); }\n._target_1c4mo_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1c4mo_54 ._cell_1c4mo_40, ._wrap_1c4mo_54 ._code_1c4mo_42 { height: auto; min-height: 22px; }\n._wrap_1c4mo_54 ._cell_1c4mo_40 ._code_1c4mo_42 { min-width: 0; }\n._wrap_1c4mo_54 ._code_1c4mo_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1c4mo_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1c4mo_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1c4mo_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1c4mo_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1c4mo_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1c4mo_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1c4mo_63:hover { color: var(--ink); }\n._gapHint_1c4mo_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1c4mo_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1c4mo_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1c4mo_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1c4mo_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1c4mo_70 { color: var(--faint); }\n._pasteError_1c4mo_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1c4mo_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1c4mo_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1c4mo_73 label { display: block; color: var(--ink); }\n._inlineComment_1c4mo_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1c4mo_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._inlineComment_1c4mo_73 ._shortcut_1c4mo_77 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._scrollbars_1c4mo_78 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1c4mo_78[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1c4mo_80 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1c4mo_78 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1c4mo_78[data-split='true'] ._railWrap_1c4mo_80 { margin-left: 48px; }\n._scrollbar_1c4mo_78::-webkit-scrollbar { display: none; }\n._scrollThumb_1c4mo_84 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1c4mo_84:hover { background: var(--faint); }\n._scrollThumb_1c4mo_84:active { cursor: grabbing; }\n._beforeTrack_1c4mo_87 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1c4mo_88 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1c4mo_58 em { display: none; } ._viewed_1c4mo_12 span { display: none; } ._path_1c4mo_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1c4mo_93 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1c4mo_93 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1c4mo_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1c4mo_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1c4mo_93 span { animation: none; } }\n\n/* 行内已有评论：点一下把右侧 Comments 定位到对应线程。 */\n._threadBubble_1c4mo_99 { display: flex; align-items: flex-start; gap: 8px; width: calc(100% - 24px); margin: 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); text-align: left; }\n._threadBubble_1c4mo_99:hover { border-color: var(--blue); background: var(--panel-2); }\n._threadBubbleResolved_1c4mo_101 { opacity: 0.72; }\n._threadAvatar_1c4mo_102, ._threadAvatarFallback_1c4mo_102 { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._threadAvatarFallback_1c4mo_102 { display: grid; place-items: center; background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._threadBubbleBody_1c4mo_104 { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }\n._threadBubbleHead_1c4mo_105 { display: flex; align-items: center; gap: 6px; min-width: 0; }\n._threadBubbleHead_1c4mo_105 b { color: var(--ink); font-size: 11px; font-weight: 600; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 time { color: var(--faint); font-size: 10px; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 em { padding: 0 5px; border-radius: 99px; font: 9px/1.5 var(--mono); font-style: normal; white-space: nowrap; }\n._threadPending_1c4mo_109 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._threadResolved_1c4mo_110 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._threadReplies_1c4mo_111 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._threadBubbleText_1c4mo_112 { display: -webkit-box; overflow: hidden; color: var(--dim); font-size: 11.5px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: pre-wrap; }\n._comment_1scln_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1scln_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1scln_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1scln_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1scln_4:hover { text-decoration: underline; }\n._head_1scln_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1scln_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1scln_7 > :first-child { margin-right: auto; }\n._actions_1scln_7 ._btn_1scln_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1scln_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._shortcut_1scln_11 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._error_1scln_12 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1scln_13 { background: var(--panel-2); }\n._edit_1scln_14 { padding: 8px 10px 4px; }\n._edit_1scln_14 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1scln_16 { border-radius: 5px; margin: 0; }\n._compact_1scln_16 ._actions_1scln_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1scln_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._range_1sauz_1 {\n  position: relative;\n  flex: none;\n}\n\n._trigger_1sauz_6 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  max-width: 230px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n._trigger_1sauz_6:hover:not(:disabled),\n._trigger_1sauz_6[aria-expanded=\"true\"] {\n  border-color: var(--line-strong);\n  background: var(--panel-2);\n}\n\n._trigger_1sauz_6:disabled {\n  cursor: progress;\n}\n\n._kicker_1sauz_31 {\n  flex: none;\n  color: var(--faint);\n  font-size: 11px;\n}\n\n._value_1sauz_37 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._trigger_1sauz_6 svg {\n  flex: none;\n  color: var(--faint);\n}\n\n._spinner_1sauz_50 {\n  width: 11px;\n  height: 11px;\n  border: 1.5px solid var(--line-strong);\n  border-top-color: var(--accent);\n  border-radius: 50%;\n  animation: _spin_1sauz_50 0.7s linear infinite;\n}\n\n@keyframes _spin_1sauz_50 {\n  to { transform: rotate(360deg); }\n}\n\n._menu_1sauz_63 {\n  position: absolute;\n  z-index: 50;\n  top: calc(100% + 6px);\n  left: 0;\n  width: min(380px, 76vw);\n  max-height: min(62vh, 520px);\n  overflow: auto;\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 10px;\n  background: var(--panel);\n  box-shadow: 0 16px 38px rgb(0 0 0 / 22%);\n}\n\n._option_1sauz_78 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 7px 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  cursor: pointer;\n}\n\n._optionActive_1sauz_92 {\n  background: var(--panel-2);\n}\n\n._option_1sauz_78[aria-selected=\"true\"] {\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._optionMain_1sauz_100 {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n  flex: 1;\n}\n\n._optionMain_1sauz_100 b {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._optionMain_1sauz_100 small {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._option_1sauz_78 code {\n  flex: none;\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._tag_1sauz_130 {\n  flex: none;\n  padding: 1px 5px;\n  border: 1px solid var(--line);\n  border-radius: 999px;\n  color: var(--dim);\n  font-size: 9px;\n}\n\n._error_1sauz_139 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 4px 2px;\n  padding: 7px 8px;\n  border: 1px solid color-mix(in srgb, var(--red) 35%, var(--line));\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--red) 8%, transparent);\n  color: var(--red);\n  font-size: 11px;\n}\n\n._error_1sauz_139 span {\n  flex: 1;\n  line-height: 1.4;\n}\n\n._retry_1sauz_157 {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  flex: none;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 4px;\n  background: var(--panel);\n  color: var(--ink);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  margin: 4px 4px 0;\n  padding-top: 6px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 kbd {\n  padding: 0 3px;\n  border: 1px solid var(--line);\n  border-radius: 3px;\n  font: 9px var(--mono);\n}\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1rsdw_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1rsdw_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1rsdw_2:focus { outline: none; }\n._input_1rsdw_2::placeholder { color: var(--faint); }\n._footer_1rsdw_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1rsdw_18 { color: var(--faint); font-size: 10.5px; }\n._error_1rsdw_19 { color: var(--red); font-size: 10.5px; }\n._actions_1rsdw_20 { display: flex; align-items: center; gap: 8px; }\n._shortcut_1rsdw_21 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._panel_105y6_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_105y6_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_105y6_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._title_105y6_3 svg { color: var(--faint); }\n._count_105y6_5 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_105y6_6 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_105y6_6:hover { background: var(--panel-2); color: var(--ink); }\n\n._toolbar_105y6_9 { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }\n._filters_105y6_10 { display: flex; min-width: 0; flex: 1; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._filters_105y6_10 button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 5px; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._filters_105y6_10 button:hover { color: var(--ink); }\n._filters_105y6_10 button span { color: var(--faint); font: 9.5px var(--mono); }\n._filters_105y6_10 ._filterOn_105y6_14 { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-soft); }\n._filters_105y6_10 ._filterOn_105y6_14 span { color: var(--blue); }\n._refresh_105y6_16 { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); }\n._refresh_105y6_16:hover { border-color: var(--blue); color: var(--blue); }\n\n._body_105y6_19 { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 14px; }\n._general_105y6_20 { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._general_105y6_20 summary { padding: 7px 9px; color: var(--dim); font-size: 11px; cursor: pointer; }\n._general_105y6_20 > div { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }\n\n._warning_105y6_24 { margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--amber-line); border-radius: 6px; background: var(--amber-soft); color: var(--amber); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--red-line); border-radius: 6px; background: var(--red-soft); color: var(--red); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 span { min-width: 0; flex: 1; overflow-wrap: anywhere; }\n._error_105y6_25 button { flex: none; height: 22px; padding: 0 7px; border: 1px solid var(--red-line); border-radius: 4px; background: var(--panel); color: var(--red); font-size: 10.5px; }\n\n._skeleton_105y6_29 { display: flex; flex-direction: column; gap: 8px; }\n._skeleton_105y6_29 > div { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 7px; }\n._skeleton_105y6_29 span { height: 8px; border-radius: 4px; background: var(--panel-3); animation: _pulse_105y6_1 1.3s ease-in-out infinite; }\n._skeleton_105y6_29 span:nth-child(1) { width: 62%; }\n._skeleton_105y6_29 span:nth-child(2) { width: 88%; }\n._skeleton_105y6_29 span:nth-child(3) { width: 74%; }\n@keyframes _pulse_105y6_1 { 50% { opacity: 0.45; } }\n\n._empty_105y6_37 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 42px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_105y6_38 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel-2); color: var(--faint); }\n._empty_105y6_37 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_105y6_37 span:last-child { color: var(--faint); font-size: 11.5px; }\n\n._threads_105y6_42 { display: flex; flex-direction: column; gap: 8px; }\n._thread_105y6_42 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._threadFocus_105y6_44 { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue-soft); }\n._threadResolved_105y6_45 { background: var(--panel-2); }\n._threadHead_105y6_46 { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 6px 4px 4px; border-bottom: 1px solid transparent; }\n._threadResolved_105y6_45 ._threadHead_105y6_46 { border-bottom-color: var(--line); }\n._threadToggle_105y6_48 { flex: none; display: grid; place-items: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--faint); }\n._threadToggle_105y6_48:hover { background: var(--panel-3); color: var(--ink); }\n._chevron_105y6_50 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_105y6_51 { transform: rotate(0deg); }\n._where_105y6_52 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; padding: 0; border: 0; background: transparent; text-align: left; }\n._where_105y6_52:hover { text-decoration: underline; }\n._where_105y6_52 span { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.5 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._where_105y6_52 em { flex: none; color: var(--faint); font: 10px/1.5 var(--mono); font-style: normal; }\n._where_105y6_52:disabled span { color: var(--dim); text-decoration: none; }\n._whereStatic_105y6_57 { flex: 1; color: var(--dim); font-size: 11px; }\n._badges_105y6_58 { flex: none; display: flex; align-items: center; gap: 4px; }\n._pendingBadge_105y6_59, ._resolvedBadge_105y6_59 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); white-space: nowrap; }\n._pendingBadge_105y6_59 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._resolvedBadge_105y6_59 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._outOfRange_105y6_62 { margin: 0; padding: 5px 9px; border-bottom: 1px solid var(--line); background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n\n._snippet_105y6_64 { max-height: 78px; margin: 0; padding: 6px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 10px/1.55 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }\n._commentList_105y6_65 { display: flex; flex-direction: column; }\n._comment_105y6_65 { padding: 7px 9px 8px; border-bottom: 1px solid var(--line); }\n._comment_105y6_65:last-child { border-bottom: 0; }\n._commentHead_105y6_68 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._avatar_105y6_69, ._avatarFallback_105y6_69 { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._avatarFallback_105y6_69 { background: var(--panel-3); color: var(--dim); font: 9px/1 var(--mono); }\n._commentHead_105y6_68 b { min-width: 0; overflow: hidden; color: var(--ink); font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._commentHead_105y6_68 time { flex: none; color: var(--faint); font-size: 10px; }\n\n._threadFoot_105y6_74 { display: flex; align-items: center; gap: 6px; padding: 6px 9px 8px; }\n._resolveBtn_105y6_75, ._replyBtn_105y6_75 { height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--dim); font-size: 10.5px; }\n._resolveBtn_105y6_75:hover, ._replyBtn_105y6_75:hover { border-color: var(--blue); color: var(--blue); }\n._replyBtn_105y6_75 { margin-left: auto; }\n._replyForm_105y6_78 { padding: 0 9px 9px; }\n._replyInput_105y6_79 { width: 100%; min-height: 52px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2); color: var(--ink); font: 11.5px/1.5 var(--sans); resize: vertical; }\n._replyInput_105y6_79:focus { outline: none; border-color: var(--blue); }\n._replyActions_105y6_81 { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }\n\n._more_105y6_83 { width: 100%; margin-top: 8px; height: 28px; border: 1px dashed var(--line-strong); border-radius: 6px; background: transparent; color: var(--dim); font-size: 11px; }\n._more_105y6_83:hover { border-color: var(--blue); color: var(--blue); }\n\n._foot_105y6_86 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_105y6_87 { color: var(--dim); font-size: 12px; }\n._foot_105y6_86 button { margin-left: auto; }\n\n@media (max-width: 1100px) {\n  ._filters_105y6_10 button { font-size: 10.5px; }\n}\n\n/* 已有 Review：在线程之前给一个紧凑摘要，避免把决策藏进 GitHub 原页面。 */\n._reviews_105y6_95 { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._reviewsHead_105y6_96 { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._reviewsHead_105y6_96 b { font-size: 11px; font-weight: 600; }\n._reviewsHead_105y6_96 span { min-width: 15px; padding: 1px 5px; border-radius: 99px; background: var(--panel-3); color: var(--dim); font: 9px/1.4 var(--mono); text-align: center; }\n._review_105y6_95 { padding: 8px 9px; border-bottom: 1px solid var(--line); }\n._review_105y6_95:last-child { border-bottom: 0; }\n._reviewHead_105y6_101 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._reviewHead_105y6_101 b { min-width: 0; overflow: hidden; font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._reviewHead_105y6_101 time { flex: none; margin-left: auto; color: var(--faint); font-size: 10px; }\n._reviewState_105y6_104 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); }\n._approved_105y6_105 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._changes_105y6_106 { border: 1px solid var(--red-line); background: var(--red-soft); color: var(--red); }\n._commented_105y6_107 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._toast_1ap7z_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 120;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: _toastIn_1ap7z_1 0.16s ease-out;\n}\n\n._dot_1ap7z_21 {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n._success_1ap7z_29 ._dot_1ap7z_21 {\n  background: var(--green);\n}\n\n._error_1ap7z_33 ._dot_1ap7z_21 {\n  background: var(--red);\n}\n\n@keyframes _toastIn_1ap7z_1 {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]), #root[data-theme=\"light\"] {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root, #root[data-theme=\"light\"] {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n"}
 #root, #root > div { height: 100%; min-height: 0; }`;
   let active = null;
   let tabEl = null;
@@ -37993,7 +39425,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     document.head.append(style);
   }
   function findTabList() {
-    const files = document.getElementById("prs-files-anchor-tab") || [...document.querySelectorAll("a[href]")].find((link) => /\/(?:files|changes)$/.test(new URL(link.href).pathname) && /Files changed/i.test(link.textContent || ""));
+    const files = document.getElementById("prs-files-anchor-tab") || [...document.querySelectorAll("a[href]")].find((link2) => /\/(?:files|changes)$/.test(new URL(link2.href).pathname) && /Files changed/i.test(link2.textContent || ""));
     if (!files || !files.parentElement) return null;
     const item2 = files.closest("li") || files;
     if (!item2.parentElement) return null;
@@ -38030,7 +39462,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
       }
       event.preventDefault();
       event.stopPropagation();
-      if (location.hash === HASH) {
+      if (isIntentflowHash()) {
         if (history.state?.intentflow) history.back();
         else {
           history.replaceState(history.state, "", `${location.pathname}${location.search}`);
@@ -38156,7 +39588,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.37.4",
+      version: "0.4.40",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
@@ -38194,7 +39626,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const host = active.host;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     window.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" });
-    if (location.hash === HASH) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
+    if (isIntentflowHash()) history.replaceState(history.state, "", `${location.pathname}${location.search}`);
     markTab(false);
     if (reduce) {
       destroy();
@@ -38247,7 +39679,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
       return;
     }
     const tab = ensureTab();
-    const open2 = location.hash === HASH;
+    const open2 = isIntentflowHash();
     const key = `${pr.owner}/${pr.repo}#${pr.number}`;
     if (open2) {
       if (!tab && !active) return;
