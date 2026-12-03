@@ -1,4 +1,4 @@
-.shell { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100vh; height: 100dvh; width: 100%; min-height: 0; background: var(--bg); }
+.shell { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }
 .shell[data-right='false'] { grid-template-columns: minmax(0, 1fr); }
 .workspace { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
 .main { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }
@@ -11,7 +11,7 @@
 .resizer:hover::after, .leftResizer:hover::after, .resizer:focus-visible::after, .leftResizer:focus-visible::after, .shell[data-resizing='true'] .resizer::after, .shell[data-resizing='true'] .leftResizer::after { background: var(--blue); }
 .resizer:focus-visible, .leftResizer:focus-visible { outline: none; }
 .shell[data-resizing='true'] { cursor: col-resize; user-select: none; }
-.splash { height: 100vh; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }
+.splash { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }
 .splash h1 { font-size: 20px; color: var(--ink); margin: 0; }
 .splash p { margin: 0; font-size: 13px; max-width: 700px; }
 .mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }

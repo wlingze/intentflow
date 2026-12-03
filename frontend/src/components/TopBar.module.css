@@ -1,4 +1,4 @@
-.top { height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }
+.top { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }
 .mark { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }
 .identity { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }
 .repo { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

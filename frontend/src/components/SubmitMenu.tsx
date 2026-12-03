@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { shutdownServer, submitReview } from '../lib/api';
 import type { ReviewEvent } from '../lib/api';
 import { appQuery } from '../lib/dom';
+import { githubReviewOpen, subscribeGitHubReview } from '../lib/githubReview';
 import { copyText, downloadText } from '../lib/files';
 import { buildReviewMarkdown } from '../lib/markdown';
 import { buildCancel, buildSubmission } from '../lib/submission';
@@ -38,19 +39,25 @@ export function SubmitMenu() {
   const [summary, setSummary] = useState('');
   const [phase, setPhase] = useState<Phase>('idle');
   const [error, setError] = useState('');
+  // GitHub 原生评审弹窗打开时，本面板让位：自动关闭，且不再打开。
+  const githubReview = useSyncExternalStore(subscribeGitHubReview, githubReviewOpen, githubReviewOpen);
 
   const submissionEnabled = Boolean(state.payload?.submission?.enabled);
   const busy = phase === 'sending';
   const settled = phase === 'done' || phase === 'cancelled';
   const unresolved = state.comments.filter((comment) => !comment.resolved).length;
 
-  const toast = (message: string, kind: 'success' | 'error' = 'success') => dispatch({ type: 'toast/show', message, kind });
+  const toast = (message: string, kind: 'info' | 'success' | 'error' = 'success') => dispatch({ type: 'toast/show', message, kind });
   const markdown = () => buildReviewMarkdown(state.payload!.review, reviewDocument(state));
   const copyMarkdown = async () => {
     if (!state.payload) return;
     const ok = await copyText(markdown());
     toast(ok ? 'Review Markdown 已复制' : '复制失败', ok ? 'success' : 'error');
   };
+
+  useEffect(() => {
+    if (githubReview) setOpen(false);
+  }, [githubReview]);
 
   useEffect(() => {
     if (!open) return;
@@ -189,7 +196,13 @@ export function SubmitMenu() {
       <button
         type="button"
         className={`btn btnPrimary ${styles.trigger}`}
-        onClick={() => setOpen((value) => !value)}
+        onClick={() => {
+          if (githubReview) {
+            toast('GitHub 的评审面板已打开，请在那里完成提交', 'info');
+            return;
+          }
+          setOpen((value) => !value);
+        }}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={!!state.revisionLoading}
