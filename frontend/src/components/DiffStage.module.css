@@ -58,6 +58,46 @@
   flex: none;
 }
 
+/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */
+.nav {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  overflow: hidden;
+  flex: none;
+}
+
+.navBtn {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  background: var(--panel);
+  color: var(--dim);
+  cursor: pointer;
+}
+
+.navBtn:hover:not(:disabled) {
+  background: var(--panel-2);
+  color: var(--ink);
+}
+
+.navBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.navCount {
+  padding: 0 6px;
+  border-inline: 1px solid var(--line);
+  color: var(--dim);
+  font: 10px/26px var(--mono);
+  white-space: nowrap;
+}
+
 .segmented {
   display: flex;
   border: 1px solid var(--line);

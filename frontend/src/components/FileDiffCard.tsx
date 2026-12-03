@@ -16,9 +16,10 @@ import { uid } from '../lib/id';
 import { useDiffWindow } from '../hooks/useDiffWindow';
 import { markOnce } from '../lib/marks';
 import { useAppDispatch } from '../state/AppProvider';
+import type { NavAnchor, NavTarget } from '../lib/diffNav';
 import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
-import { IconChevronDown, IconChevronRight, IconLocate } from './Icons';
+import { IconChevronDown, IconChevronRight, IconChevronUp, IconLocate } from './Icons';
 import { FileIcon } from './FileTypeIcon';
 import { onUserScroll } from '../lib/scrollGuard';
 import styles from './FileDiffCard.module.css';
@@ -37,6 +38,11 @@ interface Props {
   reviewedHunks: string[];
   targetLine?: number;
   targetSide?: Side;
+  /** 当前导航目标；落在本卡片的改动块时高亮块头。 */
+  navTarget?: NavTarget | null;
+  /** 折叠条上的箭头：跳到相邻改动。 */
+  onNav?: (direction: 1 | -1, anchor: NavAnchor) => void;
+  /** 收起本卡片：把卡头原偏移交给列表，用来钉住下一个文件。 */
   /** 正文还没到：画骨架，不要画成「没有改动」。 */
   pending?: boolean;
   /** 屏内卡片才挂横向滚动条组件；屏外保留同高的空轨道，避免高度变化。 */
@@ -45,7 +51,7 @@ interface Props {
   revealToken?: number;
   word: string;
 }
-type Item = { type: 'gap'; section: DiffSection } | { type: 'header'; text: string; key: number; hash: string } | { type: 'line'; pair?: SplitPair; row?: DiffRow };
+type Item = { type: 'gap'; section: DiffSection } | { type: 'header'; text: string; key: number; hash: string; start: number; end: number } | { type: 'line'; pair?: SplitPair; row?: DiffRow };
 const NO_MARKS = { before: new Map<number, never[]>(), after: new Map<number, never[]>() } as unknown as ReturnType<typeof inlineMarks>;
 const STATUS = { added: '新增', removed: '删除', modified: '修改', unchanged: '未变', renamed: '重命名' };
 const EMPTY: Record<number, Expansion> = {};
@@ -235,6 +241,8 @@ export const FileDiffCard = memo(function FileDiffCard({
   visible = false,
   defaultOpen = true,
   revealToken,
+  navTarget,
+  onNav,
   word,
 }: Props) {
   const dispatch = useAppDispatch();
@@ -303,7 +311,7 @@ export const FileDiffCard = memo(function FileDiffCard({
         if (row.type !== 'del') { after++; afterStart ||= row.b.n; }
       }
       const digest = hashText(slice.map((row) => row.type === 'add' ? `+${row.b.text}` : row.type === 'del' ? `-${row.a.text}` : ` ${row.a.text}\u0000${row.b.text}`).join('\n'));
-      out.push({ type: 'header', text: `@@ −${beforeStart},${before} +${afterStart},${after} @@`, key: section.key, hash: digest });
+      out.push({ type: 'header', text: `@@ −${beforeStart},${before} +${afterStart},${after} @@`, key: section.key, hash: digest, start: section.start, end: section.end });
       if (layout === 'split') for (const pair of splitPairs(slice)) out.push({ type: 'line', pair });
       else for (const row of slice) out.push({ type: 'line', row });
     }
@@ -602,24 +610,25 @@ export const FileDiffCard = memo(function FileDiffCard({
       {items.slice(view.start, view.end).map((item, offset) => {
         const index = view.start + offset;
         if (item.type === 'gap') {
-          // Chevron direction follows what appears on screen: up reveals lines
-          // above the gap row, down reveals lines below it. Leading/trailing
-          // gaps keep the one side that actually has hidden lines.
+          // 折叠条只做两件事：箭头走统一的改动导航，标签展开 5 行。
+          // 方向跟屏幕一致：leading 区块只有下方有隐藏行，其余向上展开。
           const open = item.section.leading ? 'bottom' : 'top';
-          const title = item.section.leading ? '向下露出 5 行' : '向上露出 5 行';
-          return <div key={index} data-virtual-row={index} className={styles.gap} title={title} onClick={(event) => { if (!(event.target as HTMLElement).closest('button')) expand(item.section, open); }}>
-            <div className={styles.expanders}>
-              {!item.section.leading && <button type="button" className={styles.expandUp} aria-label="向上展开 5 行" title="向上露出 5 行" onClick={() => expand(item.section, 'top')}><IconChevronDown width={12} height={12} /></button>}
-              {!item.section.trailing && <button type="button" className={styles.expandDown} aria-label="向下展开 5 行" title="向下露出 5 行" onClick={() => expand(item.section, 'bottom')}><IconChevronDown width={12} height={12} /></button>}
+          const hidden = item.section.end - item.section.start;
+          return <div key={index} data-virtual-row={index} className={styles.gap} onClick={(event) => { if (!(event.target as HTMLElement).closest('button')) expand(item.section, open); }}>
+            <div className={styles.gapNav} role="group" aria-label="改动导航">
+              <button type="button" className={styles.gapNavUp} aria-label="上一处改动" title="上一处改动 (Alt+↑)" onClick={() => onNav?.(-1, { path: file.path, row: item.section.start })}><IconChevronUp width={12} height={12} /></button>
+              <button type="button" className={styles.gapNavDown} aria-label="下一处改动" title="下一处改动 (Alt+↓)" onClick={() => onNav?.(1, { path: file.path, row: item.section.end })}><IconChevronDown width={12} height={12} /></button>
             </div>
-            <button type="button" className={styles.gapLabel} title={`${title}；双击展开整段`} onClick={() => expand(item.section, open)} onDoubleClick={(event) => { event.preventDefault(); revealWholeGap(item.section); }}>已折叠 {item.section.end - item.section.start} 行</button>
-            <em>每次 5 行</em>
+            <button type="button" className={styles.gapLabel} title={`展开 5 行（共折叠 ${hidden} 行）；双击展开整段`} onClick={() => expand(item.section, open)} onDoubleClick={(event) => { event.preventDefault(); revealWholeGap(item.section); }}>已折叠 {hidden} 行</button>
+            <span className={styles.gapHint}>点击展开 5 行</span>
           </div>;
         }
         if (item.type === 'header') {
           const fullKey = `${file.path}@${item.key}#${item.hash}`;
           const done = viewed || reviewedSet.has(fullKey);
-          return <div key={index} data-virtual-row={index} data-hunk-head className={cx(styles.hunkHead, done && styles.hunkDone)}>
+          // 展开折叠区后块头会并入上一段，按区间判断目标是否落在这一段里。
+          const current = !!navTarget && navTarget.path === file.path && navTarget.rowStart >= item.start && navTarget.rowStart < item.end;
+          return <div key={index} data-virtual-row={index} data-hunk-head data-hunk-row={item.start} data-hunk-end={item.end} data-hunk-current={current || undefined} className={cx(styles.hunkHead, done && styles.hunkDone, current && styles.hunkCurrent)}>
             <span>{item.text}</span>
           </div>;
         }
