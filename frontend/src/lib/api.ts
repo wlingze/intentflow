@@ -2,17 +2,28 @@ import type { Payload, ReviewSession, ReviewSubmission, RevisionList, UpdateStat
 
 export type ReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES';
 
+/** 订阅升级附带的加载状态：pending 是还没有正文的文件。 */
+export interface SourceUpdate {
+  pending?: string[];
+  /** 仍是页面快照（正文未到）。 */
+  preview?: boolean;
+}
+
 // 页面只认数据源，不根据 URL 猜测能否发布。静态导出的 GitHub PR 仍然只读。
 export interface WorkbenchSource {
   fetchPayload: (revision?: string) => Promise<Payload>;
   fetchRevisions: () => Promise<RevisionList>;
+  /** 点击瞬间可用的页面快照：文件名来自当前 HTML，不等网络。 */
+  preview?: () => Payload | null;
+  /** false 表示页面不是本地服务，不检查 api/update.json。 */
+  updateCheck?: boolean;
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
   /** 关闭工作台时取消未完成的请求。 */
   dispose?: () => void;
-  /** 首屏之后的可选升级（GitHub 评论、更完整的页面数据）。 */
-  subscribe?: (listener: (payload: Payload) => void) => () => void;
+  /** 首屏之后的可选升级（分批正文、GitHub 评论、更完整的页面数据）。 */
+  subscribe?: (listener: (payload: Payload, update?: SourceUpdate) => void) => () => void;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as

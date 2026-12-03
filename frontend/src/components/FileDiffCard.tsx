@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { fileDiff } from '../lib/fileDiff';
 import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
 import { inlineMarks } from '../lib/inlineDiff';
@@ -14,6 +14,7 @@ import { codeColumns } from '../lib/codeColumns';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
 import { useDiffWindow } from '../hooks/useDiffWindow';
+import { markOnce } from '../lib/marks';
 import { useAppDispatch } from '../state/AppProvider';
 import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
@@ -37,6 +38,8 @@ interface Props {
   targetSide?: Side;
   /** Rows are mounted only for cards near the viewport; the rest keep a spacer. */
   mounted: boolean;
+  /** 正文还没到：画骨架，不要画成「没有改动」。 */
+  pending?: boolean;
   /** 横向滚动条只在屏内卡片挂载，避免每张卡各自强制布局。 */
   visible?: boolean;
   defaultOpen?: boolean;
@@ -230,6 +233,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   targetLine,
   targetSide = 'after',
   mounted = false,
+  pending = false,
   visible = false,
   defaultOpen = true,
   revealToken,
@@ -266,10 +270,13 @@ export const FileDiffCard = memo(function FileDiffCard({
   // The diff is cheap (about 0.07ms per file over a 1374-file review) and the
   // body only paints the rows near the viewport, so every card keeps its real
   // height. Collapsing a body on scroll would move everything below it.
-  const showBody = open && mounted;
+  const showBody = open && mounted && !pending;
   const diff = useMemo(() => fileDiff(file), [file]);
   const rows = diff.rows;
   const hunks = diff.hunks;
+  useLayoutEffect(() => {
+    if (rows.length && !pending) markOnce('if:first-file');
+  }, [rows.length, pending]);
 
   const pathComments = useMemo(() => comments.filter((entry) => entry.quote?.file === file.path), [comments, file.path]);
   const pathReviewed = useMemo(() => reviewedHunks.filter((key) => key.startsWith(`${file.path}@`)), [reviewedHunks, file.path]);
@@ -571,8 +578,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       </span>
       <span className={cx(styles.badge, styles[`badge_${file.status}`])}>{STATUS[file.status]}</span>
       <button type="button" className={styles.locate} aria-label={`在文件列表定位 ${name}`} title="在文件列表定位" onClick={() => dispatch({ type: 'tree/focus', path: file.path })}><IconLocate width={16} height={16} /></button>
-      {hasGaps && <button type="button" className={styles.openAll} title="展开全部折叠行，显示整个文件" onClick={expandAllGaps}>展开全部</button>}
-      <span className={styles.stat}><b className={styles.plus}>+{stat.adds}</b><b className={styles.minus}>−{stat.dels}</b></span>
+      {hasGaps && !pending && <button type="button" className={styles.openAll} title="展开全部折叠行，显示整个文件" onClick={expandAllGaps}>展开全部</button>}
+      {!pending && <span className={styles.stat}><b className={styles.plus}>+{stat.adds}</b><b className={styles.minus}>−{stat.dels}</b></span>}
       <label className={styles.viewed} title="标记整个文件已查看；取消会清除该文件的段落标记">
         <input type="checkbox" checked={viewed || allHunksReviewed} onChange={() => {
           if (viewed || allHunksReviewed) { if (viewed) onViewed(); onHunkReplace([]); }
@@ -581,7 +588,10 @@ export const FileDiffCard = memo(function FileDiffCard({
         <span>已查看</span>
       </label>
     </header>
-    {open && !mounted && <div className={styles.body} style={{ height: totalHeight }} aria-hidden />}
+    {open && !mounted && !pending && <div className={styles.body} style={{ height: totalHeight }} aria-hidden />}
+    {pending && <div className={styles.pending} data-skeleton="file" aria-label={`正在读取 ${file.path}`}>
+      {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
+    </div>}
     {showBody && <div ref={content} className={styles.body} onPointerDown={beginSelection}>
       {!items.length && <div className={styles.clean}>没有可显示的文本改动。</div>}
       <div aria-hidden style={{ height: view.top }} />

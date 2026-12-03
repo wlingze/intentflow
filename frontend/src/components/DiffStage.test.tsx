@@ -12,15 +12,35 @@ const files: CodeFile[] = ['first', 'second'].map((name) => ({
 }));
 
 // Node 只渲染首帧：没有布局、滚动事件、观察器回调或额外点击。
-function renderStage(layout: DiffLayout, target?: string) {
+function renderStage(layout: DiffLayout, target?: string, overrides: Record<string, unknown> = {}) {
   useApp.mockReturnValue({
     payload: { code: { files, skipped: [] }, review: { comparison: {} } },
-    comments: [], reviewedHunks: [], viewed: [],
+    comments: [], reviewedHunks: [], viewed: [], preview: false, pending: [], ...overrides,
     code: { layout, wrap: false, word: '', visible: [], mounted: [],
       reveal: target ? { file: target, token: 1 } : null, revealToken: target ? 1 : 0 },
   });
   return renderToStaticMarkup(<DiffStage />);
 }
+
+describe('预览骨架', () => {
+  it('文件名单已知但正文未到时，每张卡画骨架而不是「没有改动」', () => {
+    const html = renderStage('unified', undefined, { preview: true, pending: files.map((file) => file.path) });
+    expect(html.includes('data-skeleton="file"')).toBe(true);
+    expect(html.includes('没有可显示的文本改动')).toBe(false);
+    expect(html.includes('data-file="first.txt"')).toBe(true);
+  });
+
+  it('文件名单也未到时，diff 区画占位卡', () => {
+    useApp.mockReturnValue({
+      payload: { code: { files: [], skipped: [] }, review: { comparison: {} } },
+      comments: [], reviewedHunks: [], viewed: [], preview: true, pending: [],
+      code: { layout: 'unified', wrap: false, word: '', visible: [], mounted: [], reveal: null, revealToken: 0 },
+    });
+    const html = renderToStaticMarkup(<DiffStage />);
+    expect(html.includes('data-skeleton="diff"')).toBe(true);
+    expect(html.includes('没有文件改动')).toBe(false);
+  });
+});
 
 describe.each(['split', 'unified'] as const)('diff 首帧 (%s)', (layout) => {
   it('不等可见性回调就显示首文件的行，仍按窗口渲染', () => {

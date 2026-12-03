@@ -165,3 +165,14 @@
   color: var(--amber);
   font-size: 12px;
 }
+
+/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */
+.skeletonCards { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }
+.skeletonCard { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }
+.skeletonHead { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }
+.skeletonHead span:first-child { width: 46%; height: 13px; border-radius: 3px; }
+.skeletonHead span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }
+.skeletonHead span, .skeletonLine { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: skeletonPulse 1.3s ease-in-out infinite; }
+.skeletonLine { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }
+@keyframes skeletonPulse { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeletonHead span, .skeletonLine { animation: none; } }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent } from 'react';
 import { useApp, useAppDispatch } from './state/AppProvider';
 import { TopBar } from './components/TopBar';
 import { DiffStage } from './components/DiffStage';
@@ -9,6 +9,7 @@ import { SymbolPanel } from './components/SymbolPanel';
 import { UpdateBanner } from './components/UpdateBanner';
 import { Toast } from './components/Toast';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
+import { markOnce } from './lib/marks';
 import styles from './App.module.css';
 
 function clampWidth(width: number) { return Math.max(280, Math.min(760, Math.floor(window.innerWidth * 0.48), width)); }
@@ -36,9 +37,11 @@ function initialLeftWidth(): number {
 }
 
 export function App() {
-  const { payload, loading, error, panels, drawer, revisionLoading, closed } = useApp();
+  const { payload, loading, preview, error, panels, drawer, revisionLoading, closed } = useApp();
   const dispatch = useAppDispatch();
   useAutoRefresh();
+  // 外壳（含骨架）进入 DOM 的时间；油猴用它与如果点击打点相减。
+  useLayoutEffect(() => { markOnce('if:skeleton'); }, []);
   const shell = useRef<HTMLDivElement>(null);
   const dragWidth = useRef(410);
   const [width, setWidth] = useState(() => { try { return Number(localStorage.getItem('intentflow.review-width')) || 410; } catch { return 410; } });
@@ -102,12 +105,16 @@ export function App() {
     <h1>服务已关闭</h1>
     <p>服务已关闭，可以关闭此页面。</p>
   </div>;
-  if (loading) return <div className={styles.splash}><span className={styles.mark}>if</span><p>正在读取 diff…</p></div>;
-  if (error || !payload) return <div className={styles.splash} role="alert"><span className={styles.mark}>if</span><h1>无法打开工作台</h1><p className={styles.error}>{error ?? 'payload 为空'}</p><p><button type="button" className="btn" onClick={() => dispatch({ type: 'payload/retry' })}>重试</button></p></div>;
-  return <div ref={shell} className={styles.shell} data-right={panels.right} data-resizing={dragging || leftDragging} style={{ '--review-width': `${width}px`, '--left-width': `${leftWidth}px` } as CSSProperties}>
+  if (loading && !payload) return <div className={styles.splash}><span className={styles.mark}>if</span><p>正在读取 diff…</p></div>;
+  if (!payload) return <div className={styles.splash} role="alert"><span className={styles.mark}>if</span><h1>无法打开工作台</h1><p className={styles.error}>{error ?? 'payload 为空'}</p><p><button type="button" className="btn" onClick={() => dispatch({ type: 'payload/retry' })}>重试</button></p></div>;
+  return <div ref={shell} className={styles.shell} data-right={panels.right} data-resizing={dragging || leftDragging} data-preview={preview} style={{ '--review-width': `${width}px`, '--left-width': `${leftWidth}px` } as CSSProperties}>
     <div className={styles.workspace}>
       <UpdateBanner />
       <TopBar onSearch={() => setSearchOpen(true)} />
+      {error && <div className={styles.errorBar} role="alert">
+        <span>{error}</span>
+        <button type="button" className="btn btnSmall" onClick={() => dispatch({ type: 'payload/retry' })}>重试</button>
+      </div>}
       <main className={styles.main} inert={!!revisionLoading}>
         {panels.files && <aside id="file-sidebar" className={styles.left} aria-label="文件导航">
           <FileTree /><SymbolPanel />

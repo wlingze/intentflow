@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useReducer, useRef, type Dispatch, type ReactNode } from 'react';
-import { httpSource, type WorkbenchSource } from '../lib/api';
+import { httpSource, type SourceUpdate, type WorkbenchSource } from '../lib/api';
 import { loadLocalReview, saveLocalReview } from '../lib/localReview';
 import { sameList } from '../lib/visibleFiles';
 import { loadPrefs, savePrefs } from '../lib/prefs';
@@ -22,6 +22,10 @@ export interface ToastState { id: number; message: string; kind: 'info' | 'succe
 export interface AppState {
   payload: Payload | null;
   loading: boolean;
+  /** 当前 payload 来自点击时的页面快照，正文还没到。 */
+  preview: boolean;
+  /** 还没有正文的文件；这些卡片画骨架，不能画成「无改动」。 */
+  pending: string[];
   error: string | null;
   loadAttempt: number;
   revisions: RevisionList | null;
@@ -46,9 +50,10 @@ export interface AppState {
   closed: boolean;
 }
 export type Action =
-  | { type: 'payload/loaded'; payload: Payload; id?: string }
+  | { type: 'payload/loaded'; payload: Payload; id?: string; pending?: string[] }
+  | { type: 'payload/preview'; payload: Payload; pending: string[] }
   | { type: 'payload/refresh'; payload: Payload; id: string }
-  | { type: 'payload/upgrade'; payload: Payload }
+  | { type: 'payload/upgrade'; payload: Payload; pending?: string[] }
   | { type: 'payload/error'; error: string }
   | { type: 'payload/retry' }
   | { type: 'revisions/loaded'; revisions: RevisionList }
@@ -79,16 +84,22 @@ export type Action =
   | { type: 'service/closed' }
   | { type: 'publish/capable'; label: string };
 
-function initialState(): AppState {
+function initialState(source: WorkbenchSource = httpSource): AppState {
   const prefs = loadPrefs();
-  return {
-    payload: null, loading: true, error: null, loadAttempt: 0, revisions: null, revisionId: '', revisionLoading: null,
+  const state: AppState = {
+    payload: null, loading: true, preview: false, pending: [], error: null, loadAttempt: 0, revisions: null, revisionId: '', revisionLoading: null,
     panels: { files: prefs.files, right: prefs.right }, drawer: null,
     comments: [], viewed: [], reviewedHunks: [], editVersion: 0, savedVersion: 0,
     saveStatus: 'saved', saveError: '',
     code: { reveal: null, revealToken: 0, layout: 'split', wrap: prefs.wrap, word: '', visible: [], mounted: [] }, treeFocus: null, toast: null, toastSeq: 0,
     publishLabel: '', closed: false,
   };
+  // 点击瞬间先画外壳：数据源能从当前页面读出文件名时直接进首帧，不等网络。
+  try {
+    const snapshot = source.preview?.();
+    if (!snapshot) return state;
+    return { ...state, payload: snapshot, preview: true, pending: snapshot.code.files.map((file) => file.path) };
+  } catch { return state; }
 }
 
 export function reviewDocument(state: AppState): ReviewSession {
@@ -128,12 +139,15 @@ function reducer(state: AppState, action: Action): AppState {
   switch (action.type) {
     case 'payload/loaded': {
       const doc = action.payload.session;
-      return { ...state, payload: action.payload, loading: false, error: null, revisionId: action.id ?? doc.context.revision,
+      return { ...state, payload: action.payload, loading: false, preview: false, pending: action.pending ?? [], error: null, revisionId: action.id ?? doc.context.revision,
         revisionLoading: null, comments: doc.comments,
         viewed: doc.viewed.filter((entry) => entry.includes('#')),
         reviewedHunks: (doc.reviewed_hunks ?? []).filter((entry) => entry.includes('#')),
         editVersion: 0, savedVersion: 0, saveStatus: 'saved', saveError: '', code: { ...state.code, reveal: null, line: undefined, visible: [], mounted: [] },
       };
+    }
+    case 'payload/preview': {
+      return { ...state, payload: action.payload, loading: true, preview: true, pending: action.pending, error: null };
     }
     case 'payload/upgrade': {
       // 首屏之后的重读取：只换代码和新出现的 GitHub 评论，本地编辑全部保留。
@@ -144,7 +158,9 @@ function reducer(state: AppState, action: Action): AppState {
         ...state,
         payload: { ...action.payload, session: { ...incoming, comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
         comments,
+        pending: action.pending ?? [],
         loading: false,
+        preview: false,
         error: null,
       };
     }
@@ -221,44 +237,49 @@ const SourceContext = createContext<WorkbenchSource>(httpSource);
 export function useWorkbenchSource() { return useContext(SourceContext); }
 
 export function AppProvider({ children, source = httpSource }: { children: ReactNode; source?: WorkbenchSource }) {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
-  // 升级早于首屏 then 时以升级为准，否则首屏会把它覆盖回去。
-  const upgraded = useRef(false);
-  useEffect(() => {
-    upgraded.current = false;
-    if (source.publishLabel) dispatch({ type: 'publish/capable', label: source.publishLabel });
-    let cancelled = false;
-    // 订阅先挂上：升级可能早于 fetchPayload 的 then 到达。
-    const unsubscribe = source.subscribe?.((payload) => {
-      if (cancelled) return;
-      upgraded.current = true;
-      dispatch({ type: 'payload/upgrade', payload });
-    });
-    source.fetchPayload().then((payload) => {
-      if (cancelled || upgraded.current) return;
-      // 浏览器里存着同一比较范围的记录时以它为准，服务端只给空文档。
-      const local = loadLocalReview(payload.session.context);
-      dispatch({ type: 'payload/loaded', payload: local ? { ...payload, session: local } : payload });
-    })
-      .catch((error: unknown) => { if (!cancelled) dispatch({ type: 'payload/error', error: error instanceof Error ? error.message : String(error) }); });
-    source.fetchRevisions().then((revisions) => { if (!cancelled) dispatch({ type: 'revisions/loaded', revisions }); }).catch(() => undefined);
-    return () => { cancelled = true; unsubscribe?.(); };
-  }, [source, state.loadAttempt]);
-
+  const [state, dispatch] = useReducer(reducer, source, initialState);
   // 离开工作台时也保留最后一次编辑，不用等 400ms 自动保存。
   const latest = useRef(state);
   useLayoutEffect(() => { latest.current = state; }, [state]);
   useEffect(() => {
+    if (source.publishLabel) dispatch({ type: 'publish/capable', label: source.publishLabel });
+    let cancelled = false;
+    let applied: Payload | null = null;
+    // 同一比较范围（同一 PR 的 base/head）只换数据，保留本地编辑和评论。
+    const apply = (payload: Payload, update?: SourceUpdate) => {
+      if (cancelled) return;
+      // 订阅先收到首屏，fetchPayload 随后用同一个对象再回调一次：跳过重复。
+      if (applied === payload && !update) return;
+      applied = payload;
+      const current = latest.current;
+      const same = !!current.payload && !current.preview
+        && current.payload.session.context.comparison_id === payload.session.context.comparison_id;
+      if (same) {
+        dispatch({ type: 'payload/upgrade', payload, pending: update?.pending });
+        return;
+      }
+      // 浏览器里存着同一比较范围的记录时以它为准，服务端只给空文档。
+      const local = loadLocalReview(payload.session.context);
+      dispatch({ type: 'payload/loaded', payload: local ? { ...payload, session: local } : payload, pending: update?.pending });
+    };
+    // 订阅先挂上：分批正文可能早于 fetchPayload 的 then 到达。
+    const unsubscribe = source.subscribe?.(apply);
+    source.fetchPayload().then((payload) => apply(payload))
+      .catch((error: unknown) => { if (!cancelled) dispatch({ type: 'payload/error', error: error instanceof Error ? error.message : String(error) }); });
+    source.fetchRevisions().then((revisions) => { if (!cancelled) dispatch({ type: 'revisions/loaded', revisions }); }).catch(() => undefined);
+    return () => { cancelled = true; unsubscribe?.(); };
+  }, [source, state.loadAttempt]);
+  useEffect(() => {
     const flush = () => {
       const current = latest.current;
-      if (current.payload && current.editVersion > current.savedVersion) saveLocalReview(reviewDocument(current));
+      if (current.payload && !current.preview && current.editVersion > current.savedVersion) saveLocalReview(reviewDocument(current));
     };
     window.addEventListener('pagehide', flush);
     return () => { window.removeEventListener('pagehide', flush); flush(); };
   }, []);
 
   useEffect(() => {
-    if (!state.payload || state.editVersion <= state.savedVersion || state.revisionLoading || state.saveStatus === 'error' || state.saveStatus === 'saving') return;
+    if (!state.payload || state.preview || state.editVersion <= state.savedVersion || state.revisionLoading || state.saveStatus === 'error' || state.saveStatus === 'saving') return;
     const timer = window.setTimeout(() => { void saveCurrentReview(state, dispatch).catch(() => undefined); }, 400);
     return () => window.clearTimeout(timer);
   }, [state.payload?.session.context.comparison_id, state.editVersion, state.savedVersion, state.revisionLoading, state.saveStatus]);

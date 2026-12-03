@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
 import { estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow } from '../lib/fileWindow';
+import { markOnce } from '../lib/marks';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };
@@ -12,9 +13,10 @@ const EMPTY_HEIGHTS = new Map<string, number>();
 const COLLAPSED_HEIGHT = 42;
 
 export function DiffStage() {
-  const { code, viewed, payload, comments, reviewedHunks } = useApp();
+  const { code, viewed, payload, comments, reviewedHunks, preview, pending } = useApp();
   const dispatch = useAppDispatch();
   const { files, stats, truncated, skipped, digests } = useReviewData();
+  const pendingSet = useMemo(() => new Set(pending), [pending]);
   const viewedEntry = (path: string) => `${path}#${digests.get(path) ?? ''}`;
   const base = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? '';
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
@@ -211,6 +213,10 @@ export function DiffStage() {
   }, [code.reveal, code.revealToken, measured, renderStart, renderEnd]);
 
   useEffect(() => { if (files.length) { try { performance.mark('if:render-done'); } catch { /* 无 Performance API */ } } }, [files.length]);
+  // 全部文件正文已到（评论仍在后台单独加载）。
+  useLayoutEffect(() => {
+    if (files.length && !preview && !pending.length) markOnce('if:diff-done');
+  }, [files.length, preview, pending.length]);
 
   return (
     <section className={styles.stage} aria-label="代码改动">
@@ -244,7 +250,7 @@ export function DiffStage() {
         </div>
       </header>
 
-      {truncated && (
+      {truncated && !preview && (
         <div className={styles.truncated} role="status">
           {skipped} 个文件超出服务端体积上限，只显示文件头，没有正文。
         </div>
@@ -252,7 +258,13 @@ export function DiffStage() {
 
       <div className={styles.scroll} data-review-scroll ref={scroller}>
         <div className={styles.list}>
-          {!files.length && (
+          {preview && !files.length && <div className={styles.skeletonCards} data-skeleton="diff" aria-label="正在读取 diff">
+            {[0, 1, 2].map((card) => <div key={card} className={styles.skeletonCard}>
+              <div className={styles.skeletonHead}><span /><span /></div>
+              {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} className={styles.skeletonLine} style={{ width: `${width}%` }} />)}
+            </div>)}
+          </div>}
+          {!files.length && !preview && (
             <div className={styles.empty}>
               <p>没有文件改动。</p>
               <span>确认基线正确，或先修改代码。</span>
@@ -271,6 +283,7 @@ export function DiffStage() {
               comments={comments}
               reviewedHunks={reviewedHunks}
               mounted={file.path === eagerPath || code.mounted.includes(file.path)}
+              pending={pendingSet.has(file.path)}
               visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
@@ -279,7 +292,7 @@ export function DiffStage() {
             />
           ))}
           {renderEnd < files.length && <div aria-hidden style={{ height: Math.max(0, totalHeight - offsets[renderEnd]) }} />}
-          {files.length > 0 && (
+          {files.length > 0 && !preview && (
             <footer className={styles.tail}>
               已显示 {files.length} 个文件。每段折叠区可上下各展开 5 行。
             </footer>

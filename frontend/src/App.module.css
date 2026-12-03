@@ -22,3 +22,7 @@
 .drawerRight { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }
 @media(max-width: 1000px) { .shell { grid-template-columns: minmax(0, 1fr); }.left, .right { display: none; } }
 @media(prefers-reduced-motion: reduce) { .shell *, .shell *::before, .shell *::after { scroll-behavior: auto !important; transition: none !important; } }
+
+/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */
+.errorBar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }
+.errorBar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
