@@ -68,6 +68,23 @@
   font: 600 10px/1 var(--mono);
 }
 
+.ui-select {
+  height: 32px;
+  padding: 0 28px 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--panel-2) linear-gradient(45deg, transparent 50%, var(--dim) 50%) calc(100% - 13px) 13px / 5px 5px no-repeat, linear-gradient(135deg, var(--dim) 50%, transparent 50%) calc(100% - 8px) 13px / 5px 5px no-repeat;
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  appearance: none;
+}
+
+.ui-select:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .ui-empty {
   display: flex;
   flex-direction: column;
