@@ -91,18 +91,36 @@ async function stopServer(server) {
     try {
       const port = await server.port;
       const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+      await page.route('https://api.github.com/repos/wlingze/intentflow/releases/tags/*', (route) => route.fulfill({
+        json: { body: '- 评论框支持 Ctrl/Cmd + Enter\n- 更新提示改成标题旁的小标记\n- 第三行\n- 第四行\n- 第五行不显示' },
+      }));
       await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
-      const banner = page.locator('[role="status"]');
-      await banner.waitFor({ state: 'visible', timeout: timeoutMs });
-      const text = await banner.textContent();
-      assert.match(text ?? '', /v9\.9\.9/, `banner text = ${text}`);
-      const link = banner.locator('a');
-      assert.equal(await link.getAttribute('href'), 'https://example.test/releases/v9.9.9');
-      await banner.getByRole('button', { name: '关闭更新提示' }).click();
-      await banner.waitFor({ state: 'detached', timeout: 5000 });
+      const badge = page.locator('button[aria-label^="有新版本"]');
+      await badge.waitFor({ state: 'visible', timeout: timeoutMs });
+      assert.match(await badge.textContent() ?? '', /v9\.9\.9/, 'badge text');
+      // 小标记不能把顶栏撑高（--top-h 是 64px）。
+      const topHeight = await page.locator('header').first().evaluate((el) => Math.round(el.getBoundingClientRect().height));
+      assert.equal(topHeight, 64, `顶栏高度变了：${topHeight}px`);
+      await badge.click();
+      const panel = page.locator('[role="dialog"][aria-label="版本更新"]');
+      await panel.waitFor({ state: 'visible', timeout: 5000 });
+      const panelText = await panel.textContent();
+      assert.match(panelText ?? '', /v9\.9\.9/, `panel text = ${panelText}`);
+      assert.match(panelText ?? '', /评论框支持/, '面板缺少更新说明摘要');
+      assert.equal(await panel.locator('li').count(), 4, '摘要只保留 4 行');
+      assert.equal(
+        await panel.getByRole('link', { name: '查看完整更新说明' }).getAttribute('href'),
+        'https://example.test/releases/v9.9.9',
+      );
+      assert.equal(
+        await panel.getByRole('link', { name: '立即更新' }).getAttribute('href'),
+        'https://example.test/releases/v9.9.9',
+      );
+      await panel.getByRole('button', { name: '不再提示这个版本' }).click();
+      await badge.waitFor({ state: 'detached', timeout: 5000 });
       await page.reload({ waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(800);
-      assert.equal(await page.locator('[role="status"]').count(), 0, 'dismissed banner returned after reload');
+      assert.equal(await page.locator('button[aria-label^="有新版本"]').count(), 0, 'dismissed badge returned after reload');
       await page.close();
     } finally {
       await stopServer(server);
@@ -117,12 +135,12 @@ async function stopServer(server) {
       await page.goto(`http://127.0.0.1:${port}`, { waitUntil: 'domcontentloaded', timeout: timeoutMs });
       await page.locator('[data-file]').first().waitFor({ state: 'attached', timeout: timeoutMs });
       await page.waitForTimeout(800);
-      assert.equal(await page.locator('[role="status"]').count(), 0, 'banner shown without a newer release');
+      assert.equal(await page.locator('button[aria-label^="有新版本"]').count(), 0, 'badge shown without a newer release');
       await page.close();
     } finally {
       await stopServer(server);
     }
-    console.log('update banner: ok');
+    console.log('update badge: ok');
   } finally {
     await browser.close();
     rmSync(cacheHome, { recursive: true, force: true });

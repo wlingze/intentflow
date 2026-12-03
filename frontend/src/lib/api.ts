@@ -27,6 +27,8 @@ export interface WorkbenchSource {
   version?: string;
   /** 拉取脚本最新版本。失败时 reject 或返回 null，界面按失败静默。 */
   checkUpdate?: () => Promise<UserscriptUpdateInfo | null>;
+  /** 拉取某个版本的更新说明正文；失败时界面不显示摘要。 */
+  releaseNotes?: (tag: string) => Promise<string | null>;
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
@@ -68,6 +70,17 @@ export async function fetchUpdateStatus(): Promise<UpdateStatus> {
   return jsonResponse<UpdateStatus>(await fetch(apiPath('update.json'), { cache: 'no-store' }));
 }
 
+/** GitHub release 正文。匿名接口够用；调用方只在用户点开更新面板时请求。 */
+export async function fetchReleaseNotes(tag: string): Promise<string> {
+  const response = await fetch(`https://api.github.com/repos/wlingze/intentflow/releases/tags/${encodeURIComponent(tag)}`, {
+    headers: { Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`GitHub ${response.status}`);
+  const body = await response.json() as { body?: string | null };
+  return body.body ?? '';
+}
+
 // 服务端先写完 200 再关闭监听；网络在响应后断开属于成功路径。
 export async function shutdownServer(): Promise<void> {
   await jsonResponse<{ status: string }>(await fetch(apiPath('shutdown'), {
@@ -78,7 +91,7 @@ export async function shutdownServer(): Promise<void> {
   }));
 }
 
-export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions };
+export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions, releaseNotes: fetchReleaseNotes };
 
 export async function submitReview(request: ReviewSubmission): Promise<{ status: string }> {
   return jsonResponse<{ status: string }>(await fetch(apiPath('submission'), {

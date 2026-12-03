@@ -3,7 +3,7 @@ import { parsePrUrl } from './github.js';
 import { clearStageMarks } from '../../frontend/src/lib/marks';
 import { setGitHubReviewOpen } from '../../frontend/src/lib/githubReview';
 import { createPrSource } from './prSource.js';
-import { UPDATE_URL, fetchLatestVersion } from './update.js';
+import { UPDATE_URL, fetchLatestVersion, fetchReleaseNotes } from './update.js';
 
 const HASH = '#intentflow';
 const TAB = 'data-intentflow-tab';
@@ -195,6 +195,7 @@ function mount(pr) {
       const latest = await fetchLatestVersion();
       return latest ? { latest, url: UPDATE_URL } : null;
     },
+    releaseNotes: (version) => fetchReleaseNotes(version),
   });
   try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
   // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。

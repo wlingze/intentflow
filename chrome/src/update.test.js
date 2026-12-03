@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { UPDATE_URL, fetchLatestVersion, parseVersion } from './update.js';
+import { DOMParser } from 'linkedom';
+import { UPDATE_URL, fetchLatestVersion, fetchReleaseNotes, parseReleaseNotes, parseVersion } from './update.js';
 
 const HEADER = `// ==UserScript==
 // @name         intentflow PR review
@@ -57,4 +58,28 @@ test('fetchLatestVersion resolves null when the header has no version', async ()
     },
   });
   assert.equal(version, null);
+});
+
+test('fetchReleaseNotes reads the release page through GM', async () => {
+  const html = '<div class="markdown-body"><p>第一行</p><ul><li>第二行</li><li>第三行</li></ul></div>';
+  const body = await fetchReleaseNotes('0.4.36', {
+    gm: (options) => {
+      assert.equal(options.url, 'https://github.com/wlingze/intentflow/releases/tag/v0.4.36');
+      assert.equal(options.headers.Accept, 'text/html');
+      options.onload({ status: 200, responseText: html });
+      return { abort() {} };
+    },
+    parse: (text) => parseReleaseNotes(text, (value) => new DOMParser().parseFromString(value, 'text/html')),
+  });
+  assert.equal(body, '第一行\n第二行\n第三行');
+});
+
+test('fetchReleaseNotes rejects on HTTP errors and keeps the leading v', async () => {
+  await assert.rejects(fetchReleaseNotes('v0.4.36', {
+    gm: (options) => {
+      assert.match(options.url, /\/tag\/v0\.4\.36$/);
+      options.onload({ status: 404, responseText: '' });
+      return { abort() {} };
+    },
+  }), /HTTP 404/);
 });
