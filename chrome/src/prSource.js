@@ -142,7 +142,7 @@ async function loadPr(reader, pr, live, emit) {
   }
 }
 
-export function createPrSource(pr, { live = document } = {}) {
+export function createPrSource(pr, { live = document, onExit } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
   const listeners = new Set();
@@ -238,6 +238,7 @@ export function createPrSource(pr, { live = document } = {}) {
       publishing = publish(document, event).finally(() => { publishing = undefined; });
       return publishing;
     },
+    exit: onExit,
     dispose: () => controller.abort(),
   };
 }

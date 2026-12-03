@@ -96,7 +96,9 @@ function removeStrayTabs() {
 
 // 宿主高度只取决于视口与 PR tab 栏，不读取 diff 内容高度。
 function sizeHost(host) {
-  const nav = tabEl?.closest('nav') || tabEl?.closest('[role="tablist"]') || tabEl?.parentElement;
+  // Turbo 可能替换 tab 节点；优先使用仍在文档里的元素，避免读到 0 矩形。
+  const tab = tabEl?.isConnected ? tabEl : document.querySelector(`[${TAB}]`);
+  const nav = tab?.closest('nav') || tab?.closest('[role="tablist"]') || tab?.parentElement;
   const viewport = window.innerHeight;
   const top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
   const height = `${viewport - top}px`;
@@ -143,7 +145,7 @@ function mount(pr) {
   shadow.append(container);
   document.body.append(host);
   try { performance.mark('if:mount-host'); } catch { /* 无 Performance API */ }
-  const source = createPrSource(pr);
+  const source = createPrSource(pr, { onExit: leaveWorkbench });
   try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
   // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。
   try { performance.mark('if:fetch-start'); } catch { /* 无 Performance API */ }
@@ -154,6 +156,21 @@ function mount(pr) {
   active = { host, root, source, key: `${pr.owner}/${pr.repo}#${pr.number}` };
   document.addEventListener('scroll', position, { passive: true, capture: true });
   window.addEventListener('resize', position);
+}
+
+// 发布成功后不再留在工作台：回到 PR 顶部，tab 仍在，可再次打开。
+function leaveWorkbench() {
+  if (!active) return;
+  const host = active.host;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  if (location.hash === HASH) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  markTab(false);
+  if (reduce) { destroy(); return; }
+  // 宿主淡出后再卸载，避免直接闪回 GitHub 造成跳帧。
+  host.style.transition = 'opacity 160ms ease';
+  host.style.opacity = '0';
+  window.setTimeout(() => { if (active?.host === host) destroy(); }, 170);
 }
 
 function destroy() {

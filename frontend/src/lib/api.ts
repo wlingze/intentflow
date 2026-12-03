@@ -20,6 +20,8 @@ export interface WorkbenchSource {
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
+  /** 发布成功后结束工作台；失败时保留现场。 */
+  exit?: () => void;
   /** 关闭工作台时取消未完成的请求。 */
   dispose?: () => void;
   /** 首屏之后的可选升级（分批正文、GitHub 评论、更完整的页面数据）。 */
