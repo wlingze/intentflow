@@ -64,67 +64,76 @@ async function openPage(header) {
   await page.locator('[data-intentflow-tab]').click({ timeout: 30000 });
   await page.waitForFunction(() => {
     const shadow = document.getElementById('intentflow-userscript-root')?.shadowRoot;
-    return !!shadow?.querySelector('[aria-label^="油猴脚本版本"]');
+    return !!shadow?.querySelector('[data-review-scroll]');
   }, { timeout: 60000 });
   return { context, page, errors };
 }
 
 try {
-  // 1. 有新版本：显示版本号 + 绿点，菜单给出当前 / 最新与「立即更新」。
+  // 1. 有新版本：标题旁的小标记；点开是版本对比、说明与「立即更新」。
   const newer = await openPage('// ==UserScript==\n// @version      9.9.9\n// ==/UserScript==\n');
-  await newer.page.click('[aria-label^="油猴脚本版本"]');
-  const available = await newer.page.evaluate(() => {
+  await newer.page.waitForFunction(() => {
+    const shadow = document.getElementById('intentflow-userscript-root')?.shadowRoot;
+    return !!shadow?.querySelector('button[aria-label^="有新版本"]');
+  }, { timeout: 30000 });
+  const marker = await newer.page.evaluate(() => {
     const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
-    const chip = shadow.querySelector('[aria-label^="油猴脚本版本"]');
-    const menu = shadow.querySelector('[role="menu"][aria-label="脚本更新"]');
-    const link = menu?.querySelector('a');
+    const badge = shadow.querySelector('button[aria-label^="有新版本"]');
     return {
-      chip: chip?.textContent?.trim(),
-      update: chip?.getAttribute('data-update'),
-      rows: [...(menu?.querySelectorAll('div > span') ?? [])].map((span) => span.textContent),
-      values: [...(menu?.querySelectorAll('b') ?? [])].map((item) => item.textContent),
-      link: link ? { text: link.textContent, href: link.getAttribute('href') } : null,
+      badge: badge.textContent.trim(),
+      height: Math.round(badge.getBoundingClientRect().height),
+      topHeight: Math.round(shadow.querySelector('header').getBoundingClientRect().height),
     };
   });
-  assert.equal(available.chip, `v${currentVersion}`, `当前版本显示错误：${available.chip}`);
-  assert.equal(available.update, 'true', '有新版本时应标记更新态');
-  assert.ok(available.values.includes('9.9.9'), `菜单应显示最新版本：${available.values.join(',')}`);
-  assert.deepEqual(available.link, { text: '立即更新', href: UPDATE_URL }, '「立即更新」应指向稳定下载地址');
+  await newer.page.click('button[aria-label^="有新版本"]');
+  const available = await newer.page.evaluate(() => {
+    const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
+    const panel = shadow.querySelector('[role="dialog"][aria-label="版本更新"]');
+    return {
+      text: panel?.textContent ?? '',
+      links: [...(panel?.querySelectorAll('a') ?? [])].map((link) => ({ text: link.textContent, href: link.getAttribute('href') })),
+    };
+  });
+  assert.equal(marker.badge, '9.9.9', `标记应显示新版本：${marker.badge}`);
+  assert.ok(marker.height <= 20, `标记高度应贴合标题行：${marker.height}px`);
+  assert.equal(marker.topHeight, 64, `顶栏高度不应变化：${marker.topHeight}px`);
+  assert.match(available.text, /9\.9\.9/, `面板应显示最新版本：${available.text}`);
+  assert.deepEqual(available.links.find((link) => link.text === '立即更新'), { text: '立即更新', href: UPDATE_URL }, '「立即更新」应指向稳定下载地址');
+  assert.deepEqual(available.links.find((link) => link.text === '查看完整更新说明'), { text: '查看完整更新说明', href: 'https://github.com/wlingze/intentflow/releases/tag/v9.9.9' });
   await newer.page.screenshot({ path: join(shots, 'update-available.png') });
-  results.available = available;
+  results.available = { ...marker, ...available };
   assert.deepEqual(newer.errors, [], `页面报错：${newer.errors.join('\n')}`);
   await newer.context.close();
 
-  // 2. 已是最新：没有更新动作，给出明确文案。
+  // 2. 已是最新：不显示任何更新标记。
   const current = await openPage(`// ==UserScript==\n// @version      ${currentVersion}\n// ==/UserScript==\n`);
-  await current.page.click('[aria-label^="油猴脚本版本"]');
+  await current.page.waitForTimeout(1200);
   const latest = await current.page.evaluate(() => {
     const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
-    const menu = shadow.querySelector('[role="menu"][aria-label="脚本更新"]');
     return {
-      update: shadow.querySelector('[aria-label^="油猴脚本版本"]')?.getAttribute('data-update'),
-      text: menu?.textContent ?? '',
-      link: !!menu?.querySelector('a'),
+      badges: shadow.querySelectorAll('button[aria-label^="有新版本"]').length,
+      topHeight: Math.round(shadow.querySelector('header').getBoundingClientRect().height),
     };
   });
-  assert.equal(latest.update, null, '相同版本不应标记更新态');
-  assert.match(latest.text, /已是最新版本/, `缺少最新版本提示：${latest.text}`);
-  assert.equal(latest.link, false, '已是最新时不应有「立即更新」');
+  assert.equal(latest.badges, 0, '同版本不应显示更新标记');
+  assert.equal(latest.topHeight, 64, `顶栏高度不应变化：${latest.topHeight}px`);
   await current.page.screenshot({ path: join(shots, 'update-current.png') });
   results.current = latest;
   assert.deepEqual(current.errors, [], `页面报错：${current.errors.join('\n')}`);
   await current.context.close();
 
-  // 3. 离线：自动检查失败保持静默，不出现错误提示。
+  // 3. 离线：自动检查失败保持静默。
   const offline = await openPage('offline');
-  await offline.page.click('[aria-label^="油猴脚本版本"]');
+  await offline.page.waitForTimeout(1200);
   const silent = await offline.page.evaluate(() => {
     const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
-    const menu = shadow.querySelector('[role="menu"][aria-label="脚本更新"]');
-    return { text: menu?.textContent ?? '', error: !!menu?.querySelector('[data-error]') };
+    return {
+      badges: shadow.querySelectorAll('button[aria-label^="有新版本"]').length,
+      errors: shadow.querySelectorAll('[data-error]').length,
+    };
   });
-  assert.equal(silent.error, false, '自动检查失败不应显示错误');
-  assert.match(silent.text, /离线时不会打扰你/, '离线时应保持静默说明');
+  assert.equal(silent.badges, 0, '检查失败不应出现更新标记');
+  assert.equal(silent.errors, 0, '检查失败不应显示错误');
   results.offline = silent;
   assert.deepEqual(offline.errors, [], `页面报错：${offline.errors.join('\n')}`);
   await offline.context.close();

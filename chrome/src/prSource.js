@@ -142,7 +142,7 @@ async function loadPr(reader, pr, live, emit) {
   }
 }
 
-export function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate } = {}) {
+export function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate, releaseNotes } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
   const listeners = new Set();
@@ -231,6 +231,7 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
     updateCheck: false,
     version,
     checkUpdate,
+    releaseNotes,
     preview,
     fetchFile: (path) => reader.fetchFile(path),
     fetchPayload: async () => (await load().ready).payload,
