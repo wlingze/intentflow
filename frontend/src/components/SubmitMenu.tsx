@@ -4,15 +4,14 @@ import { shutdownServer, submitReview } from '../lib/api';
 import type { ReviewEvent } from '../lib/api';
 import { githubReviewOpen, subscribeGitHubReview } from '../lib/githubReview';
 import { copyText, downloadText } from '../lib/files';
-import { buildReviewMarkdown } from '../lib/markdown';
+import { buildReviewMarkdown } from '@intentflow/ui/markdown';
 import { isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import { saveLocalReview } from '../lib/localReview';
 import { buildCancel, buildSubmission } from '../lib/submission';
-import { relativeTime } from '../lib/format';
+import { CommentBody, relativeTime } from '@intentflow/ui';
 import { commentAnchor } from '../lib/threads';
 import { reviewDocument, saveCurrentReview, useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import type { Comment, ReviewSubmissionVerdict } from '../types';
-import { CommentBody } from './CommentBody';
 import { IconChevronDown, IconTrash } from './Icons';
 import styles from './SubmitMenu.module.css';
 

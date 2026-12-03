@@ -1,4 +1,4 @@
-import type { SearchHit } from './searchDiff';
+import type { SearchHit } from '@intentflow/ui/diff';
 
 // Snippet window shared by the global search popup and the symbol panel.
 export function snippet(hit: SearchHit) {

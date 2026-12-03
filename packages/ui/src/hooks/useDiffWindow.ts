@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { RowVirtualizer, type VirtualWindow } from '../lib/virtual';
+import { RowVirtualizer, type VirtualWindow } from '../virtual/virtual';
 
 /** Virtual rows in the shared document scroller, not a nested scrolling pane. */
 /**

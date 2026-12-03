@@ -4,13 +4,22 @@ import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { RangePicker } from './RangePicker';
 import { IconBranch, IconChevronDown, IconChevronUp } from './Icons';
-import { sortedPaths } from '../lib/visibleFiles';
-import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
-import { navModel, targetAfter, targetBefore, viewportTarget, type NavAnchor } from '../lib/diffNav';
+import {
+  estimateFileHeight,
+  fileOffsets,
+  fileWindow,
+  navModel,
+  revealWindow,
+  targetAfter,
+  targetBefore,
+  viewportTarget,
+  FILE_CHROME,
+  LIST_PAD_TOP,
+  type NavAnchor,
+} from '@intentflow/ui/diff';
+import { anchorScrollTop, collapseAnchor, onUserScroll, sortedPaths } from '@intentflow/ui/virtual';
 import { appActiveElement, appQuery } from '../lib/dom';
-import { anchorScrollTop, collapseAnchor } from '../lib/scrollAnchor';
 import { markOnce } from '../lib/marks';
-import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };

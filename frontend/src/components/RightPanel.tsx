@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button } from '@intentflow/ui';
-import { relativeTime } from '../lib/format';
+import { Button, CommentBody, relativeTime } from '@intentflow/ui';
 import { threadAnchor } from '../lib/threads';
 import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import type { Comment, Thread, ThreadComment } from '../types';
-import { CommentBody } from './CommentBody';
 import { CommentComposer } from './CommentComposer';
 import { IconChevronDown, IconComment, IconRefresh } from './Icons';
 import styles from './RightPanel.module.css';

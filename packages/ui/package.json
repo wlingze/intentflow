@@ -1,19 +1,64 @@
 {
   "name": "@intentflow/ui",
-  "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
+  "description": "Shared design tokens, primitives, hooks and diff/render utilities used by intentflow surfaces.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/wlingze/intentflow",
+    "directory": "packages/ui"
+  },
   "type": "module",
   "sideEffects": [
     "*.css"
   ],
+  "files": [
+    "dist"
+  ],
   "exports": {
-    ".": "./src/index.tsx",
-    "./styles.css": "./src/styles.css"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./diff": {
+      "types": "./dist/diff/index.d.ts",
+      "import": "./dist/diff.js"
+    },
+    "./tree": {
+      "types": "./dist/tree/index.d.ts",
+      "import": "./dist/tree.js"
+    },
+    "./virtual": {
+      "types": "./dist/virtual/index.d.ts",
+      "import": "./dist/virtual.js"
+    },
+    "./highlight": {
+      "types": "./dist/highlight.d.ts",
+      "import": "./dist/highlight.js"
+    },
+    "./markdown": {
+      "types": "./dist/markdown.d.ts",
+      "import": "./dist/markdown.js"
+    },
+    "./file-icon": {
+      "types": "./dist/components/FileTypeIcon.d.ts",
+      "import": "./dist/file-icon.js"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./package.json": "./package.json"
   },
-  "types": "./src/index.tsx",
+  "types": "./dist/index.d.ts",
+  "module": "./dist/index.js",
   "scripts": {
-    "build": "tsc --noEmit",
-    "typecheck": "tsc --noEmit"
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "prepare": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs"
+  },
+  "dependencies": {
+    "highlight.js": "^11.12.0",
+    "material-file-icons": "2.4.0"
   },
   "peerDependencies": {
     "react": ">=19.0.0",
@@ -22,8 +67,11 @@
   "devDependencies": {
     "@types/react": "^19.1.10",
     "@types/react-dom": "^19.1.7",
+    "esbuild": "0.28.2",
+    "jsdom": "^31.0.1",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "vitest": "^3.2.4"
   }
 }

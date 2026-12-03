@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { ensureAllLanguages, highlight, linePainter } from './highlight';
-import { diffLines } from './diff';
+import { diffLines } from './diff/diff';
 
 // 语法包按需加载；单元测试一次注册全部，保持同步断言的写法。
 beforeAll(async () => { await ensureAllLanguages(); });

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
-import { fileDiff } from '../lib/fileDiff';
+import { fileDiff } from '@intentflow/ui/diff';
 import { fileDigest } from '../lib/hash';
-import { buildTree, flattenTree } from '../lib/tree';
+import { buildTree, flattenTree } from '@intentflow/ui/tree';
 import { useApp } from './AppProvider';
 import type { CodeFile } from '../types';
 

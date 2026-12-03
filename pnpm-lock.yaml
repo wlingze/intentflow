@@ -77,6 +77,13 @@ importers:
         version: 3.2.7(jsdom@31.0.1)
 
   packages/ui:
+    dependencies:
+      highlight.js:
+        specifier: ^11.12.0
+        version: 11.12.0
+      material-file-icons:
+        specifier: 2.4.0
+        version: 2.4.0
     devDependencies:
       '@types/react':
         specifier: ^19.1.10
@@ -84,6 +91,12 @@ importers:
       '@types/react-dom':
         specifier: ^19.1.7
         version: 19.3.0(@types/react@19.3.0)
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      jsdom:
+        specifier: ^31.0.1
+        version: 31.0.1
       react:
         specifier: ^19.1.1
         version: 19.3.1
@@ -93,6 +106,9 @@ importers:
       typescript:
         specifier: ^5.9.2
         version: 5.9.3
+      vitest:
+        specifier: ^3.2.4
+        version: 3.2.7(jsdom@31.0.1)
 
 packages:
 

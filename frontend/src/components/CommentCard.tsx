@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
-import { Button } from '@intentflow/ui';
+import { Button, cx, timeLabel, useImagePaste } from '@intentflow/ui';
 import { useAppDispatch } from '../state/AppProvider';
-import { useImagePaste } from '../hooks/useImagePaste';
-import { cx, timeLabel } from '../lib/format';
 import { isCancelShortcut, isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import type { Comment } from '../types';
-import { CommentBody } from './CommentBody';
+import { CommentBody } from '@intentflow/ui';
 import { IconPencil, IconTrash } from './Icons';
 import styles from './CommentCard.module.css';
 
