@@ -8,6 +8,7 @@ import {
   type HTMLAttributes,
   type InputHTMLAttributes,
   type ReactNode,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 
@@ -31,12 +32,13 @@ const BUTTON_VARIANTS: Record<ButtonVariant, string> = {
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'default', size = 'default', className, ...rest },
+  { variant = 'default', size = 'default', className, type, ...rest },
   ref,
 ) {
   return (
     <button
       ref={ref}
+      type={type ?? 'button'}
       className={cx('btn', BUTTON_VARIANTS[variant], size === 'small' && 'btnSmall', className)}
       {...rest}
     />
@@ -164,6 +166,13 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
   ref,
 ) {
   return <textarea ref={ref} className={cx('input', className)} {...rest} />;
+});
+
+export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSelectElement>>(function Select(
+  { className, ...rest },
+  ref,
+) {
+  return <select ref={ref} className={cx('ui-select', className)} {...rest} />;
 });
 
 export interface ModalProps {
