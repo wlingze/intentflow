@@ -1,4 +1,4 @@
-// GitHub 原生「Finish your review」弹窗与工作台的层级：让位、重叠、窄屏。
+// GitHub 原生「Finish your review」弹窗与独立页面的层级：弹窗期间让开、关闭恢复。
 // 用法：SCREENSHOT_DIR=<目录> NODE_PATH=<playwright 全局包> \
 //   node scripts/e2e/layering.mjs [after-bundle] [before-bundle]
 // 页面、PR 数据与弹窗都是本地夹具；两种 bundle 用同一份页面做修前/修后对比。
@@ -83,7 +83,7 @@ async function geometry(page) {
     const host = document.getElementById('intentflow-userscript-root');
     const popover = document.getElementById('review-popover');
     const hostRect = host.getBoundingClientRect();
-    const popoverRect = popover.getBoundingClientRect();
+    const popoverRect = popover ? popover.getBoundingClientRect() : { top: 0, bottom: 0 };
     return {
       hostTop: Math.round(hostRect.top),
       hostHeight: Math.round(hostRect.height),
@@ -91,6 +91,7 @@ async function geometry(page) {
       popoverBottom: Math.round(popoverRect.bottom),
       overlap: Math.round(Math.min(hostRect.bottom, popoverRect.bottom) - Math.max(hostRect.top, popoverRect.top)),
       zIndex: getComputedStyle(host).zIndex,
+      hostDisplay: getComputedStyle(host).display,
       viewport: innerHeight,
     };
   });
@@ -105,27 +106,23 @@ try {
   await before.page.screenshot({ path: join(shots, 'layering-before-1440.png') });
   await before.context.close();
 
-  // 2. 修后：工作台整体让到弹窗下缘，工具条完整可见。
+  // 2. 修后：独立页面。GitHub 原生弹窗打开时先藏起工作台，关闭后恢复全屏。
   for (const width of [1440, 1100]) {
     const after = await openPage(afterBundle, width);
     const layout = await geometry(after.page);
     results[`after-${width}`] = layout;
-    assert.ok(layout.hostTop >= layout.popoverBottom, `${width}px 下工作台仍与弹窗重叠：${JSON.stringify(layout)}`);
-    assert.ok(layout.hostHeight >= 260, `${width}px 下工作台高度不足：${layout.hostHeight}`);
-    // 弹窗打开时点「提交 Review」只给提示，不再出现第二个提交框。
-    await after.page.locator('button[aria-haspopup="dialog"]').click({ timeout: 10000 });
-    await after.page.waitForTimeout(200);
-    const state = await after.page.evaluate(() => {
-      const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
-      return {
-        menu: !!shadow.querySelector('[role="dialog"][aria-label="提交评审"]'),
-        toast: shadow.querySelector('[role="status"]')?.textContent ?? '',
-      };
-    });
-    assert.equal(state.menu, false, `${width}px 下弹窗打开时仍能打开提交菜单`);
-    assert.match(state.toast, /GitHub 的评审面板已打开/, `${width}px 下缺少让位提示：${state.toast}`);
-    results[`after-${width}`].toast = state.toast;
+    // 夹具的弹窗默认打开：工作台隐藏，弹窗完整可见（不重叠）。
+    assert.equal(layout.hostDisplay, 'none', `${width}px 下弹窗打开时工作台没有让开`);
+    assert.ok(layout.popoverBottom <= layout.viewport, `${width}px 下弹窗超出视口`);
     await after.page.screenshot({ path: join(shots, `layering-after-${width}.png`) });
+    // 关闭弹窗：工作台恢复全屏。
+    await after.page.evaluate(() => document.getElementById('review-popover').remove());
+    await after.page.waitForTimeout(700);
+    const restored = await geometry(after.page);
+    assert.equal(restored.hostDisplay, 'flex', `${width}px 下弹窗关闭后工作台没有恢复`);
+    assert.equal(restored.hostTop, 0, `${width}px 下恢复后没有铺满视口`);
+    assert.ok(restored.hostHeight >= restored.viewport - 2, `${width}px 下恢复后高度不足`);
+    results[`after-${width}`].restored = { display: restored.hostDisplay, top: restored.hostTop, height: restored.hostHeight };
     await after.context.close();
   }
 
@@ -133,7 +130,7 @@ try {
     ...results,
     screenshots: ['layering-before-1440.png', 'layering-after-1440.png', 'layering-after-1100.png'],
   }, null, 2));
-  console.log('ok: 弹窗打开时工作台让位，1440px / 1100px 不重叠');
+  console.log('ok: 原生弹窗打开时工作台让开，关闭后恢复全屏（1440px / 1100px）');
 } finally {
   await browser.close();
 }

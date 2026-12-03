@@ -9,6 +9,7 @@ import { launchBrowser, root, shotDir } from './lib.mjs';
 
 const bundlePath = process.argv[2] ? join(root, process.argv[2]) : join(root, 'chrome/dist/intentflow.user.js');
 const bundle = readFileSync(bundlePath, 'utf8');
+const currentVersion = bundle.match(/@version\s+(\S+)/)?.[1] ?? '';
 const shots = shotDir('update');
 const UPDATE_URL = 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js';
 const url = 'https://github.com/offline/fixture/pull/7';
@@ -70,7 +71,7 @@ async function openPage(header) {
 
 try {
   // 1. 有新版本：显示版本号 + 绿点，菜单给出当前 / 最新与「立即更新」。
-  const newer = await openPage('// ==UserScript==\n// @version      0.4.99\n// ==/UserScript==\n');
+  const newer = await openPage('// ==UserScript==\n// @version      9.9.9\n// ==/UserScript==\n');
   await newer.page.click('[aria-label^="油猴脚本版本"]');
   const available = await newer.page.evaluate(() => {
     const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;
@@ -85,9 +86,9 @@ try {
       link: link ? { text: link.textContent, href: link.getAttribute('href') } : null,
     };
   });
-  assert.equal(available.chip, 'v0.4.36', `当前版本显示错误：${available.chip}`);
+  assert.equal(available.chip, `v${currentVersion}`, `当前版本显示错误：${available.chip}`);
   assert.equal(available.update, 'true', '有新版本时应标记更新态');
-  assert.ok(available.values.includes('0.4.99'), `菜单应显示最新版本：${available.values.join(',')}`);
+  assert.ok(available.values.includes('9.9.9'), `菜单应显示最新版本：${available.values.join(',')}`);
   assert.deepEqual(available.link, { text: '立即更新', href: UPDATE_URL }, '「立即更新」应指向稳定下载地址');
   await newer.page.screenshot({ path: join(shots, 'update-available.png') });
   results.available = available;
@@ -95,7 +96,7 @@ try {
   await newer.context.close();
 
   // 2. 已是最新：没有更新动作，给出明确文案。
-  const current = await openPage('// ==UserScript==\n// @version      0.4.36\n// ==/UserScript==\n');
+  const current = await openPage(`// ==UserScript==\n// @version      ${currentVersion}\n// ==/UserScript==\n`);
   await current.page.click('[aria-label^="油猴脚本版本"]');
   const latest = await current.page.evaluate(() => {
     const shadow = document.getElementById('intentflow-userscript-root').shadowRoot;

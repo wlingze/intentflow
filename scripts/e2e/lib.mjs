@@ -46,10 +46,11 @@ export function shotDir(name) {
  * 启动 intentflow 并等它打印随机端口。
  * Go 的 flag 在第一个位置参数后停止解析，所以补丁路径必须由 positional 传。
  */
-export function startWorkbench(binary, args, { positional = [], timeout = 90000 } = {}) {
+export function startWorkbench(binary, args, { positional = [], timeout = 90000, cwd } = {}) {
   if (!existsSync(binary)) throw new Error(`${binary} 不存在，先运行 make build`);
   const child = spawn(binary, [...args, '--host', '127.0.0.1', '--port', '0', '--no-open', ...positional], {
     stdio: ['ignore', 'pipe', 'pipe'],
+    cwd,
   });
   let output = '';
   let settled = false;
@@ -64,7 +65,7 @@ export function startWorkbench(binary, args, { positional = [], timeout = 90000 
     const timer = setTimeout(() => finish(new Error(`工作台启动超时:\n${output}`)), timeout);
     const read = (chunk) => {
       output += chunk;
-      const match = output.match(/端口:\s*(\d+)/);
+      const match = output.match(/端口:\s*(\d+)/) || output.match(/http:\/\/127\.0\.0\.1:(\d+)/);
       if (match) finish(null, Number(match[1]));
     };
     child.stdout.on('data', read);
