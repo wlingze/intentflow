@@ -1,14 +1,35 @@
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { RevisionPicker } from './RevisionPicker';
 import { useReviewData } from '../state/selectors';
+import { useWorkbenchSource } from '../state/AppProvider';
+import { useEffect, useState } from 'react';
 import { SubmitMenu } from './SubmitMenu';
 import { ThemeMenu } from './ThemeMenu';
 import { UserscriptUpdate } from './UserscriptUpdate';
-import { IconBranch, IconFiles, IconPanel, IconSearch } from './Icons';
+import { IconBranch, IconChevronUp, IconFiles, IconPanel, IconSearch } from './Icons';
 import { baseSummary } from '../lib/baseStatus';
+import { appQuery } from '../lib/dom';
 import styles from './TopBar.module.css';
 
 export function TopBar({ onSearch }: { onSearch: () => void }) {
+  const source = useWorkbenchSource();
+  const [canTop, setCanTop] = useState(false);
+  useEffect(() => {
+    const update = () => {
+      const el = appQuery<HTMLElement>('[data-review-scroll]');
+      setCanTop(!!el && el.scrollTop > el.clientHeight);
+    };
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    const timer = window.setInterval(update, 800);
+    update();
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+      window.clearInterval(timer);
+    };
+  }, []);
+  const toTop = () => appQuery<HTMLElement>('[data-review-scroll]')?.scrollTo({ top: 0, behavior: 'smooth' });
   const { payload, drawer, panels, viewed, publishLabel } = useApp();
   const dispatch = useAppDispatch();
   const { files, stats } = useReviewData();
@@ -30,12 +51,13 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
     {baseHint && <div className={styles.base} data-warn={review?.needsRebase || undefined} title={baseHint}>{baseHint}</div>}
     <div className={styles.stats}><span>{viewed.length}/{files.length} 已查看</span><b className={styles.plus}>+{adds}</b><b className={styles.minus}>−{dels}</b></div>
     <div className={styles.actions}>
+      {source.back && <button type="button" className={styles.back} title="返回 GitHub 原页面" onClick={source.back}>返回 GitHub</button>}
       <UserscriptUpdate />
+      <button type="button" className={styles.toTop} aria-label="回到顶部" title="回到顶部 (Home)" disabled={!canTop} onClick={toTop}><IconChevronUp width={15} height={15} /></button>
       <div className={styles.searchWrap}>
         <button type="button" aria-label="搜索全部 diff" title="搜索全部 diff (Ctrl+F)" onClick={onSearch}><IconSearch width={16} height={16} /></button>
       </div>
       <div className={styles.wideOnly} role="group" aria-label="面板开关">
-        <button type="button" aria-label="文件导航" aria-pressed={panels.files} title="文件导航" onClick={() => dispatch({ type: 'panel/toggle', panel: 'files' })}><IconFiles width={16} height={16} /></button>
         <button type="button" aria-label="评审信息" aria-pressed={panels.right} title="评审信息" onClick={() => dispatch({ type: 'panel/toggle', panel: 'right' })}><IconPanel width={16} height={16} /></button>
       </div>
       <div className={styles.narrowOnly} role="group" aria-label="窄屏面板">

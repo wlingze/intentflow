@@ -4,7 +4,7 @@ import type { CodeFile, DiffLayout } from '../types';
 import { DiffStage } from './DiffStage';
 
 const { useApp } = vi.hoisted(() => ({ useApp: vi.fn() }));
-vi.mock('../state/AppProvider', () => ({ useApp, useAppDispatch: () => () => {} }));
+vi.mock('../state/AppProvider', () => ({ useApp, useAppDispatch: () => () => {}, useWorkbenchSource: () => ({}) }));
 
 const files: CodeFile[] = ['first', 'second'].map((name) => ({
   path: `${name}.txt`, status: 'added', language: 'text', before: '',

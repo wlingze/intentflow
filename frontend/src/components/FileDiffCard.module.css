@@ -20,8 +20,14 @@
 .badge_removed { color: var(--red); background: var(--red-soft); }
 .badge_modified { color: var(--amber); background: var(--amber-soft); }
 .badge_renamed { color: var(--blue); background: var(--blue-soft); }
-.openAll { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); }
-.openAll:hover { border-color: var(--line-strong); color: var(--ink); }
+.openAll { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }
+.openAll:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
+.openAll[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }
+.openAll:disabled { opacity: 0.6; cursor: progress; }
+.copyPath { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }
+.copyPath:hover { border-color: var(--line-strong); color: var(--ink); }
+.fullError { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }
+.fullError button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }
 .stat { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }
 .plus { color: var(--green); }.minus { color: var(--red); }
 .body { font: 12px/22px var(--mono); position: relative; }

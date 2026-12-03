@@ -309,7 +309,23 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     return comments;
   }, fresh);
 
+  // 完整文件：head 优先，删除的文件回退 base。raw 由 GM 请求跟随重定向。
+  const rawFile = async (path, ref) => retryRead(() => rawTransport(
+    new URL(`/${pr.owner}/${pr.repo}/raw/${ref}/${path}`, 'https://github.com').href,
+    { signal },
+  ), { signal, onRetry });
+  const fetchFile = async (path) => {
+    const pull = pullFromPage(live);
+    const refs = [pull.head?.sha || pull.head?.ref, pull.base?.sha || pull.base?.ref].filter(Boolean);
+    let last;
+    for (const ref of refs) {
+      try { return await rawFile(path, ref); } catch (error) { last = error; }
+    }
+    throw last ?? new Error('页面没有 head/base 引用');
+  };
+
   return {
+    fetchFile,
     fetchDiff: async (fresh = false) => (await loadChanges(fresh)).diff,
     fetchDotDiff: (fresh = false) => loadDotDiff(fresh),
     streamDiff,

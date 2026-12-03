@@ -16,6 +16,7 @@ export function CommentCard({ comment, compact = false }: { comment: Comment; co
 
   return <article className={cx(styles.comment, compact && styles.compact, comment.resolved && styles.resolved)}>
     {!compact && <div className={styles.head}>
+      <span className={styles.avatar} aria-hidden>{comment.source === 'ai' ? 'AI' : comment.source === 'signal' ? 'S' : 'if'}</span>
       {comment.quote && <button type="button" className={styles.where} title={comment.quote.file} onClick={() => dispatch({ type: 'code/reveal', file: comment.quote!.file, line: comment.quote!.start, side: comment.quote!.side })}>
         {comment.quote.file}:{comment.quote.start}{comment.quote.end > comment.quote.start ? `–${comment.quote.end}` : ''}
       </button>}

@@ -57,7 +57,7 @@ export function CommentComposer({
     />
     <div className={styles.footer}>
       <span className={paste.error ? styles.error : styles.hint}>{paste.error || (paste.uploading ? '图片上传中…' : '可粘贴图片')}</span>
-      <button type="button" className={styles.submit} disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
+      <button type="button" className="btn btnSmall btnPrimary" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
     </div>
   </div>;
 }

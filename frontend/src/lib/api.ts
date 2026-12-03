@@ -32,10 +32,14 @@ export interface WorkbenchSource {
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
   /** 发布成功后结束工作台；失败时保留现场。 */
   exit?: () => void;
+  /** 独立页面模式：返回 GitHub 原页面。 */
+  back?: () => void;
   /** 关闭工作台时取消未完成的请求。 */
   dispose?: () => void;
   /** 首屏之后的可选升级（分批正文、GitHub 评论、更完整的页面数据）。 */
   subscribe?: (listener: (payload: Payload, update?: SourceUpdate) => void) => () => void;
+  /** 读取文件完整内容：GitHub 走 head/base 的 raw，独立页用本地 payload。 */
+  fetchFile?: (path: string) => Promise<string>;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as

@@ -71,13 +71,22 @@ export function DiffStage() {
   }, [jumpTo]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.isComposing || !event.altKey || event.ctrlKey || event.metaKey) return;
-      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (event.isComposing) return;
       const active = appActiveElement();
-      // 输入框里的 Alt+方向键是文字导航，不能抢。
+      // 输入框里的按键是文字输入，不能抢。
       if (active instanceof HTMLElement && (active.isContentEditable || active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) return;
-      // 搜索 / 导出面板打开时，方向键归面板。
+      // 搜索 / 导出面板打开时，按键归面板。
       if (appQuery('[role="dialog"]')) return;
+      // Home / Ctrl+Home：回到 diff 顶部（滚动超过一屏时才有意义）。
+      if (event.key === 'Home' && !event.shiftKey) {
+        if (!event.ctrlKey && !event.metaKey && !event.altKey) {
+          event.preventDefault();
+          scroller.current?.scrollTo({ top: 0, behavior: 'smooth' });
+          return;
+        }
+      }
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
       step(event.key === 'ArrowDown' ? 1 : -1);
     };

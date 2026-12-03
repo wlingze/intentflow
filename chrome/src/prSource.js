@@ -142,7 +142,7 @@ async function loadPr(reader, pr, live, emit) {
   }
 }
 
-export function createPrSource(pr, { live = document, onExit, version, checkUpdate } = {}) {
+export function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
   const listeners = new Set();
@@ -226,11 +226,13 @@ export function createPrSource(pr, { live = document, onExit, version, checkUpda
   let publishing;
   return {
     publishLabel: 'GitHub',
+    back: onBack,
     // 页面在 github.com 上，没有本地服务的 api/update.json。
     updateCheck: false,
     version,
     checkUpdate,
     preview,
+    fetchFile: (path) => reader.fetchFile(path),
     fetchPayload: async () => (await load().ready).payload,
     fetchRevisions: async () => (await load().ready).revisions,
     // 首屏之后还有分批正文、评论和页面 JSON 升级，工作台按订阅合并。
