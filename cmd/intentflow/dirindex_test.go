@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/serve"
@@ -231,6 +232,7 @@ func TestDirServerServesBranchWorkbench(t *testing.T) {
 	handler, err := serve.NewDirHandler(serve.DirConfig{
 		DistFS: fstest.MapFS{
 			"index.html":    {Data: []byte("frontend")},
+			"dirindex.html": {Data: []byte("dirindex")},
 			"assets/app.js": {Data: []byte("js")},
 		},
 		Source: source,
@@ -245,8 +247,12 @@ func TestDirServerServesBranchWorkbench(t *testing.T) {
 	}
 
 	index := request("/")
-	if index.Code != 200 || !strings.Contains(index.Body.String(), "feature/x") {
+	if index.Code != 200 || !strings.Contains(index.Body.String(), "dirindex") {
 		t.Fatalf("index = %d %s", index.Code, index.Body)
+	}
+	repos := request("/api/repos.json")
+	if repos.Code != 200 || !strings.Contains(repos.Body.String(), "feature/x") {
+		t.Fatalf("repos = %d %s", repos.Code, repos.Body)
 	}
 	page := request("/wt/" + feature.ID + "/")
 	if page.Code != 200 || page.Body.String() != "frontend" {
@@ -262,5 +268,174 @@ func TestDirServerServesBranchWorkbench(t *testing.T) {
 	}
 	if payload.Session.Context.Branch != "feature/x" || len(payload.Code.Files) != 1 {
 		t.Fatalf("payload = branch %q files %+v", payload.Session.Context.Branch, payload.Code.Files)
+	}
+}
+
+func TestDirScanCacheUpdatesDirtyAndCommit(t *testing.T) {
+	f := newFixture(t)
+	f.write("a.txt", "a\n")
+	f.commit("c1")
+	source, err := newDirIndexSource(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	first, err := source.List(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	firstRow := findDirBranch(t, first, "main")
+	if firstRow.Dirty != 0 || firstRow.Commit == "" {
+		t.Fatalf("first = %+v", firstRow)
+	}
+
+	if err := os.WriteFile(filepath.Join(f.root, "a.txt"), []byte("dirty\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	dirty, err := source.List(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirtyRow := findDirBranch(t, dirty, "main")
+	if dirtyRow.Dirty != 1 || dirtyRow.Commit != firstRow.Commit {
+		t.Fatalf("dirty = %+v, want same commit and dirty=1", dirtyRow)
+	}
+
+	gitIn(t, f.root, "add", "-A")
+	gitIn(t, f.root, "commit", "-qm", "c2")
+	cleaned, err := source.List(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleanRow := findDirBranch(t, cleaned, "main")
+	if cleanRow.Dirty != 0 || cleanRow.Commit == firstRow.Commit || cleanRow.Subject != "c2" {
+		t.Fatalf("clean = %+v, want new commit and clean tree", cleanRow)
+	}
+}
+
+func TestDirScanBroadcastsOnlyChangedRows(t *testing.T) {
+	f := newFixture(t)
+	f.write("a.txt", "a\n")
+	f.commit("c1")
+	source, err := newDirIndexSource(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.List(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	events, unsubscribe := source.Subscribe(ctx)
+	defer unsubscribe()
+
+	if err := os.WriteFile(filepath.Join(f.root, "a.txt"), []byte("dirty\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.List(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case delta := <-events:
+		if len(delta.Updated) != 1 {
+			t.Fatalf("updated = %+v, want exactly one row", delta.Updated)
+		}
+		if delta.Updated[0].Branch != "main" || delta.Updated[0].Dirty != 1 {
+			t.Fatalf("delta row = %+v", delta.Updated[0])
+		}
+		if len(delta.Removed) != 0 {
+			t.Fatalf("removed = %+v", delta.Removed)
+		}
+	case <-time.After(3 * time.Second):
+		t.Fatal("no delta event")
+	}
+}
+
+func TestDirScanTimeoutIsIsolated(t *testing.T) {
+	root := t.TempDir()
+	dirs := []string{filepath.Join(root, "ok"), filepath.Join(root, "slow")}
+	for _, dir := range dirs {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, dir, "init", "-q", "-b", "main")
+		gitIn(t, dir, "config", "user.name", "fixture")
+		gitIn(t, dir, "config", "user.email", "fixture@example.invalid")
+		if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		gitIn(t, dir, "add", "-A")
+		gitIn(t, dir, "commit", "-qm", "c1")
+	}
+	source, err := newDirIndexSource(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.List(context.Background(), true); err != nil {
+		t.Fatal(err)
+	}
+
+	orig := source.git
+	source.git = func(ctx context.Context, dir string, args ...string) (string, error) {
+		if dir == filepath.Join(root, "slow") {
+			return "", context.DeadlineExceeded
+		}
+		return orig(ctx, dir, args...)
+	}
+	items, err := source.List(context.Background(), true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var slow, ok serve.DirBranch
+	for _, item := range items {
+		switch item.Path {
+		case filepath.Join(root, "slow"):
+			slow = item
+		case filepath.Join(root, "ok"):
+			ok = item
+		}
+	}
+	if slow.Error == "" {
+		t.Fatalf("slow row = %+v, want explicit error", slow)
+	}
+	if ok.Error != "" || ok.Branch != "main" {
+		t.Fatalf("ok row = %+v, want healthy row", ok)
+	}
+}
+
+func TestCIStatus(t *testing.T) {
+	type check = struct {
+		Conclusion string `json:"conclusion"`
+		State      string `json:"state"`
+		Status     string `json:"status"`
+	}
+	cases := []struct {
+		name   string
+		checks []check
+		want   string
+	}{
+		{"none", nil, ""},
+		{"success", []check{{Conclusion: "SUCCESS"}}, "success"},
+		{"failure wins", []check{{Conclusion: "SUCCESS"}, {Conclusion: "FAILURE"}}, "failure"},
+		{"pending", []check{{Status: "IN_PROGRESS"}}, "pending"},
+		{"neutral", []check{{Conclusion: "NEUTRAL"}}, "success"},
+	}
+	for _, tc := range cases {
+		if got := ciStatus(tc.checks); got != tc.want {
+			t.Fatalf("%s: ciStatus = %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}
+
+func TestDiffBranchesKeepsEmptyUpdatedArray(t *testing.T) {
+	delta := diffBranches(nil, nil)
+	if delta.Updated == nil {
+		t.Fatal("updated must be an empty slice, not null")
+	}
+	raw, err := json.Marshal(delta)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(raw), `"updated":[]`) {
+		t.Fatalf("delta JSON = %s, want updated:[]", raw)
 	}
 }

@@ -1,6 +1,7 @@
 package serve
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -19,9 +20,11 @@ import (
 type fakeDirSource struct {
 	root      string
 	branches  []DirBranch
+	state     DirState
 	opens     int
 	lists     int
 	refreshed int
+	events    chan DirDelta
 }
 
 func (s *fakeDirSource) Root() string { return s.root }
@@ -32,6 +35,15 @@ func (s *fakeDirSource) List(_ context.Context, refresh bool) ([]DirBranch, erro
 		s.refreshed++
 	}
 	return append([]DirBranch(nil), s.branches...), nil
+}
+
+func (s *fakeDirSource) State() DirState { return s.state }
+
+func (s *fakeDirSource) Subscribe(ctx context.Context) (<-chan DirDelta, func()) {
+	if s.events == nil {
+		s.events = make(chan DirDelta, 4)
+	}
+	return s.events, func() {}
 }
 
 func (s *fakeDirSource) Open(id string) (DirWorkbench, error) {
@@ -78,7 +90,9 @@ func (w *fakeDirWorkbench) Fingerprint() (string, error) {
 func dirTestDist() fs.FS {
 	return fstest.MapFS{
 		"index.html":    {Data: []byte(`<script type="module" src="./assets/app.js"></script>`)},
+		"dirindex.html": {Data: []byte(`<div id="dirindex-entry"></div>`)},
 		"assets/app.js": {Data: []byte("console.log(1)")},
+		"assets/dir.js": {Data: []byte("console.log(2)")},
 	}
 }
 
@@ -116,18 +130,8 @@ func TestDirIndexAndWorkbenchRouting(t *testing.T) {
 
 	index := dirRequest(t, handler, "/")
 	body := index.Body.String()
-	if index.Code != 200 {
+	if index.Code != 200 || !strings.Contains(body, "dirindex-entry") {
 		t.Fatalf("index = %d %s", index.Code, body)
-	}
-	for _, want := range []string{
-		"intentflow", "feat/dir", "feat: directory index", "abc12345",
-		`>↑</span>2 <span class="down">↓</span>1`,
-		`title="相对基线改动的文件数">3</span>`,
-		"未提交 4", "abcd1234",
-	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("index missing %q:\n%s", want, body)
-		}
 	}
 
 	repos := dirRequest(t, handler, "/api/repos.json")
@@ -203,9 +207,9 @@ func TestDirIndexRefreshBypassesSourceCache(t *testing.T) {
 	source := &fakeDirSource{root: "/src"}
 	handler := newDirTestHandler(t, source)
 	_ = dirRequest(t, handler, "/")
-	_ = dirRequest(t, handler, "/?refresh=1")
 	_ = dirRequest(t, handler, "/api/repos.json?refresh=1")
-	if source.lists != 3 || source.refreshed != 2 {
+	_ = dirRequest(t, handler, "/api/repos.json")
+	if source.lists != 2 || source.refreshed != 1 {
 		t.Fatalf("lists = %d refreshed = %d", source.lists, source.refreshed)
 	}
 }
@@ -213,7 +217,7 @@ func TestDirIndexRefreshBypassesSourceCache(t *testing.T) {
 func TestDirIndexEmptyState(t *testing.T) {
 	handler := newDirTestHandler(t, &fakeDirSource{root: "/empty"})
 	index := dirRequest(t, handler, "/")
-	if index.Code != 200 || !strings.Contains(index.Body.String(), "没有 Git 仓库") {
+	if index.Code != 200 || !strings.Contains(index.Body.String(), "dirindex-entry") {
 		t.Fatalf("empty index = %d %s", index.Code, index.Body)
 	}
 	repos := dirRequest(t, handler, "/api/repos.json")
@@ -256,5 +260,67 @@ func TestDirWorktreeRevisionLoad(t *testing.T) {
 	}
 	if payload.Session.Context.Revision != "worktree" {
 		t.Fatalf("revision = %q", payload.Session.Context.Revision)
+	}
+}
+
+func TestDirEventsSendsSnapshotThenDelta(t *testing.T) {
+	source := &fakeDirSource{root: "/src", branches: []DirBranch{testDirBranch("abcd1234", "intentflow", "feat/dir")}}
+	handler := newDirTestHandler(t, source)
+	server := httptest.NewServer(handler)
+	defer server.Close()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	if got := resp.Header.Get("Content-Type"); !strings.HasPrefix(got, "text/event-stream") {
+		t.Fatalf("content type = %q", got)
+	}
+	reader := bufio.NewReader(resp.Body)
+	event, data := readSSE(t, reader)
+	if event != "snapshot" || !strings.Contains(data, "feat/dir") {
+		t.Fatalf("snapshot event = %q data=%s", event, data)
+	}
+
+	changed := testDirBranch("abcd1234", "intentflow", "feat/dir")
+	changed.Dirty = 0
+	source.events <- DirDelta{Updated: []DirBranch{changed}, DirState: DirState{Scanning: false}}
+	event, data = readSSE(t, reader)
+	if event != "delta" || !strings.Contains(data, "abcd1234") {
+		t.Fatalf("delta event = %q data=%s", event, data)
+	}
+	if strings.Contains(data, "feat/other") {
+		t.Fatalf("unexpected row in delta: %s", data)
+	}
+}
+
+func readSSE(t *testing.T, reader *bufio.Reader) (string, string) {
+	t.Helper()
+	event, data := "", ""
+	for {
+		line, err := reader.ReadString('\n')
+		if err != nil {
+			t.Fatal(err)
+		}
+		line = strings.TrimRight(line, "\n")
+		if line == "" {
+			if event == "" && data == "" {
+				continue
+			}
+			return event, data
+		}
+		if strings.HasPrefix(line, "event: ") {
+			event = strings.TrimPrefix(line, "event: ")
+		}
+		if strings.HasPrefix(line, "data: ") {
+			data = strings.TrimPrefix(line, "data: ")
+		}
 	}
 }
