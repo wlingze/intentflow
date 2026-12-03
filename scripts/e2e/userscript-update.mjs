@@ -11,7 +11,7 @@ const bundlePath = process.argv[2] ? join(root, process.argv[2]) : join(root, 'c
 const bundle = readFileSync(bundlePath, 'utf8');
 const currentVersion = bundle.match(/@version\s+(\S+)/)?.[1] ?? '';
 const shots = shotDir('update');
-const UPDATE_URL = 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js';
+const UPDATE_URL = 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js';
 const url = 'https://github.com/offline/fixture/pull/7';
 const patch = `diff --git a/a.go b/a.go
 index 0000000..1111111 100644
@@ -44,7 +44,7 @@ async function openPage(header) {
   });
   await context.addInitScript(({ header: versionHeader }) => {
     window.GM_xmlhttpRequest = (opts) => {
-      if (opts.url === 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js') {
+      if (opts.url === 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js') {
         if (versionHeader === 'offline') { opts.onerror?.(); return { abort() {} }; }
         setTimeout(() => opts.onload({ status: 200, finalUrl: opts.url, responseText: versionHeader }), 30);
         return { abort() {} };

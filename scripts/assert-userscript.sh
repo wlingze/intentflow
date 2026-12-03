@@ -15,7 +15,7 @@ version=$(sed -n 's|^// @version[[:space:]]*||p' "$file" | head -n 1)
   exit 1
 }
 for key in updateURL downloadURL; do
-  grep -Eq "^// @${key}[[:space:]]+https://github[.]com/wlingze/intentflow/releases/latest/download/intentflow[.]user[.]js$" "$file" || {
+  grep -Eq "^// @${key}[[:space:]]+https://github[.]com/wlingze/intentflow/releases/download/userscript/intentflow[.]user[.]js$" "$file" || {
     echo "userscript @$key is missing or wrong" >&2
     exit 1
   }

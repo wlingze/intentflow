@@ -5,7 +5,7 @@ function run(state: UpdateState, ...events: Parameters<typeof updateReducer>[1][
   return events.reduce((current, event) => updateReducer(current, event), state);
 }
 
-const URL = 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js';
+const URL = 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js';
 
 describe('update state machine', () => {
   it('starts idle at the current version', () => {

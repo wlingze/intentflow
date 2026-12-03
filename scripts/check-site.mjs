@@ -77,8 +77,11 @@ if (exists('intentflow.user.js')) {
   const pkg = JSON.parse(readFileSync(join(resolve(here, '..'), 'chrome', 'package.json'), 'utf8'));
   if (!head.startsWith('// ==UserScript==')) fail('website/intentflow.user.js: missing UserScript header');
   const version = /^\/\/ @version\s+(\S+)$/m.exec(head)?.[1];
-  if (version !== pkg.version) fail(`website/intentflow.user.js: @version ${version} != chrome/package.json ${pkg.version}`);
-  if (!/^\/\/ @updateURL\s+https:\/\/github\.com\/wlingze\/intentflow\/releases\/latest\/download\/intentflow\.user\.js$/m.test(head)) {
+  // CI 在主干版本后追加构建号（0.4.37.123），已发布的副本必须落在同一主线上。
+  if (!version || !new RegExp(`^${pkg.version.replaceAll('.', '\\.')}(?:\\.\\d+)?$`).test(version)) {
+    fail(`website/intentflow.user.js: @version ${version} is not ${pkg.version} plus an optional build number`);
+  }
+  if (!/^\/\/ @updateURL\s+https:\/\/github\.com\/wlingze\/intentflow\/releases\/download\/userscript\/intentflow\.user\.js$/m.test(head)) {
     fail('website/intentflow.user.js: @updateURL is missing or wrong');
   }
 }

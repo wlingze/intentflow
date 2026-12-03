@@ -21,7 +21,7 @@ test('parseVersion returns an empty string without a version', () => {
 });
 
 test('the update URL is the stable release asset', () => {
-  assert.equal(UPDATE_URL, 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js');
+  assert.equal(UPDATE_URL, 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js');
 });
 
 test('fetchLatestVersion returns the parsed version', async () => {
