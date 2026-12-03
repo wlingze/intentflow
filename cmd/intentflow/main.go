@@ -38,6 +38,9 @@ func main() {
 	if err := run(os.Args[1:]); err != nil {
 		var status *exitStatus
 		if errors.As(err, &status) {
+			if !status.silent {
+				fmt.Fprintln(os.Stderr, "intentflow:", err)
+			}
 			os.Exit(status.code)
 		}
 		fmt.Fprintln(os.Stderr, "intentflow:", err)
@@ -75,6 +78,14 @@ func run(args []string) error {
 		return runReview(args)
 	case "update":
 		return runUpdate(args)
+	case "watch":
+		err := runWatch(args)
+		var failure *watchFailure
+		if errors.As(err, &failure) {
+			fmt.Fprintln(os.Stderr, "intentflow watch:", failure.message)
+			return &exitStatus{code: failure.code, silent: true}
+		}
+		return err
 	default:
 		return fmt.Errorf("未知命令 %q", command)
 	}
@@ -94,6 +105,7 @@ func usageTo(w io.Writer) {
   intentflow export --diff <patch> --out <dir> [--repo owner/repo] [--branch ref]
   intentflow serve --pr-dir <dir> [--no-github]
   intentflow dirindex --dir <dir> [--host 0.0.0.0] [--port 18123]
+  intentflow watch list|add|remove|pin|note|notes|status|report
   intentflow serve --dir <dir> [--host 0.0.0.0] [--port 8080]  # 已废弃
   intentflow github [open] --repo owner/name --pr N
   intentflow review --wait --json --base main
@@ -102,6 +114,7 @@ func usageTo(w io.Writer) {
 
   review         阻塞式审阅：页面提交后 stdout 输出一份 JSON
   dirindex       目录索引：一个端口浏览目录里的多个分支
+  watch          读取/标注目录索引里的项目；生成带链接的日报
   --mode diff    默认且唯一模式；不运行 SSA、扫描或 AI
   --no-open      不自动打开浏览器
   --base         基线；默认对 main/master/origin/main/origin/master 取最近 merge-base
