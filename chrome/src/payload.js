@@ -75,22 +75,33 @@ async function sha256(value) {
   return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function reviewContext(repository, branch, base, head, code) {
-  const diffDigest = await sha256(code.files);
-  const sessionId = (await sha256([repository, branch, ''])).slice(0, 24);
-  const ctx = {
-    base,
-    branch,
-    comparison_id: '',
-    diff_digest: diffDigest,
-    head,
-    repository,
-    revision: 'range',
-    session_id: sessionId,
-    subdir: '',
+// 24 位同步摘要：预览要在点击瞬间完成，等不了 WebCrypto。
+function shortId(value) {
+  let a = 0x811c9dc5;
+  let b = 0x9e3779b9;
+  const text = String(value);
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    a = Math.imul(a ^ code, 0x01000193);
+    b = Math.imul(b ^ code, 0x85ebca6b);
+  }
+  const hex = (n) => (n >>> 0).toString(16).padStart(8, '0');
+  return hex(b) + hex(a) + hex(a ^ b);
+}
+
+function contextOf(repository, branch, base, head, meta, digest) {
+  const context = {
+    base, branch, comparison_id: '', diff_digest: digest, head, repository,
+    revision: 'range', session_id: shortId([repository, branch, ''].join('\n')), subdir: '',
   };
-  ctx.comparison_id = (await sha256(ctx)).slice(0, 24);
-  return ctx;
+  // 油猴按 PR 的 base/head 固定比较范围：分批读取时不能换 id，否则每批都会
+  // 重置已查看、评论和本地编辑。没有 comparisonKey 时仍按内容生成。
+  context.comparison_id = meta.comparisonKey ? shortId(meta.comparisonKey) : shortId(JSON.stringify(context));
+  return context;
+}
+
+async function reviewContext(repository, branch, base, head, code, meta) {
+  return contextOf(repository, branch, base, head, meta, await sha256(code.files));
 }
 
 function emptyReview(before, after, comparison) {
@@ -121,15 +132,14 @@ function emptyReview(before, after, comparison) {
   };
 }
 
-export async function buildPayload(files, meta) {
+// payload / review / revisions 的形状只写一份；预览与正式读取必须完全一致。
+function assemble(files, meta) {
   const before = meta.before || '补丁前';
   const after = meta.after || '补丁后';
   const repository = meta.repository || 'patch';
   const branch = meta.branch || 'patch';
   const title = meta.title || `${files.length} 个文件`;
-  const label = `${before} → ${after}`;
-  const code = codeBundle(files, label);
-  const context = await reviewContext(repository, branch, before, after, code);
+  const code = codeBundle(files, `${before} → ${after}`);
   const note = meta.note || 'GitHub PR：diff 由浏览器脚本在本地解析；展开的未改区间是空占位行。';
   const comparison = {
     afterLabel: after,
@@ -151,13 +161,34 @@ export async function buildPayload(files, meta) {
     head: after,
     revisions: [{ author: '', date: '', files: files.length, id: 'range', kind: 'range', label: '补丁', sha: '', short: '', subject: title }],
   };
+  return { before, after, code, note, repository, branch, review, revisions };
+}
+
+export async function buildPayload(files, meta) {
+  const shape = assemble(files, meta);
+  const context = await reviewContext(shape.repository, shape.branch, shape.before, shape.after, shape.code, meta);
   return {
     payload: {
-      code,
-      review,
+      code: shape.code,
+      review: shape.review,
       session: { comments: [], context, reviewed_hunks: [], updated_at: '', version: 1, viewed: [] },
     },
-    revisions,
+    revisions: shape.revisions,
+  };
+}
+
+// 点击瞬间的页面快照：只有文件名（可能还有已渲染的正文），没有等待。
+export function buildPreviewPayload(files, meta) {
+  const shape = assemble(files, meta);
+  const digest = shortId(shape.code.files.map((file) => `${file.path}\n${file.before.length}\n${file.after.length}`).join('\n'));
+  const context = contextOf(shape.repository, shape.branch, shape.before, shape.after, meta, digest);
+  return {
+    payload: {
+      code: shape.code,
+      review: shape.review,
+      session: { comments: [], context, reviewed_hunks: [], updated_at: '', version: 1, viewed: [] },
+    },
+    revisions: shape.revisions,
   };
 }
 

@@ -1,47 +1,86 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
+import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
+import { markOnce } from '../lib/marks';
+import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };
+const EMPTY_HEIGHTS = new Map<string, number>();
 
 export function DiffStage() {
-  const { code, viewed, payload, comments, reviewedHunks } = useApp();
+  const { code, viewed, payload, comments, reviewedHunks, preview, pending } = useApp();
   const dispatch = useAppDispatch();
   const { files, stats, truncated, skipped, digests } = useReviewData();
+  const pendingSet = useMemo(() => new Set(pending), [pending]);
   const viewedEntry = (path: string) => `${path}#${digests.get(path) ?? ''}`;
   const base = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? '';
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
   const scroller = useRef<HTMLDivElement>(null);
   const visible = useRef<string[]>([]);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewport, setViewport] = useState(800);
+  // 真实高度：卡片挂载后由 ResizeObserver 写回。未测量的文件才用估算值。
+  // 折叠、二进制、无正文、换行都会让估算偏差很大，只用估算当占位会滚进空白。
+  const [measured, setMeasured] = useState<Map<string, number>>(EMPTY_HEIGHTS);
+  const heights = useRef(measured);
+  heights.current = measured;
 
-  // 一个观察器管全部卡片：屏内文件给文件树用（灰色），近处文件挂载正文。
-  // 每张卡片各自建观察器时，上千文件会让回调迟到十几秒。
+  const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
+  // 文件级窗口：只挂视口附近 ±1 屏的卡片，其余用等高占位。
+  // 占位高度只算本次布局会渲染的改动行，不是整份文件的行数；
+  // 分栏、换行、已查看折叠都参与，卡片挂载后高度不再骤变。
+  const estimated = useMemo(
+    () => files.map((file) => (viewed.includes(viewedEntry(file.path)) ? FILE_CHROME : estimateFileHeight(file, { layout: code.layout, wrap: code.wrap }))),
+    [files, viewed, digests, code.layout, code.wrap],
+  );
+  // 占位高度与卡片真实高度必须来自同一份数据，否则滚动条和内容会互相错位。
+  const offsets = useMemo(() => fileOffsets(files, measured, (_file, index) => estimated[index]), [files, estimated, measured]);
+  const offsetsRef = useRef(offsets);
+  offsetsRef.current = offsets;
+  const { start, end, totalHeight } = fileWindow(offsets, scrollTop, viewport);
+  // 文件树跳转的目标必须出现在本窗口，即使估算高度把 scrollTop 放到了它前面。
+  const targetIndex = code.reveal ? files.findIndex((file) => file.path === code.reveal?.file) : -1;
+  const { start: renderStart, end: renderEnd } = revealWindow({ start, end, totalHeight }, targetIndex, files.length);
+  const windowFiles = files.slice(renderStart, renderEnd);
+
+
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    let frame = 0;
+    const update = () => { frame = 0; setScrollTop(root.scrollTop); setViewport(root.clientHeight || 800); };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
+    update();
+    root.addEventListener('scroll', onScroll, { passive: true });
+    const resize = new ResizeObserver(update);
+    resize.observe(root);
+    return () => { if (frame) cancelAnimationFrame(frame); root.removeEventListener('scroll', onScroll); resize.disconnect(); };
+  }, []);
+
+  // 屏内文件只服务文件树的灰色高亮；正文由文件窗口决定。
+  // 第二层「近处才挂正文」在滚动时改变卡片高度，是回跳来源，已删除。
   useEffect(() => {
     const root = scroller.current;
     if (!root || typeof IntersectionObserver === 'undefined') return;
     const onScreen = new Set<string>();
-    const near = new Set<string>();
     let frame = 0;
     let lastVisible = '';
-    let lastMounted = '';
     const flush = () => {
       frame = 0;
       const visibleList = sortedPaths(onScreen);
-      const mountedList = sortedPaths(near);
       const visibleKey = visibleList.join('\n');
-      const mountedKey = mountedList.join('\n');
-      if (visibleKey === lastVisible && mountedKey === lastMounted) return;
+      if (visibleKey === lastVisible) return;
       lastVisible = visibleKey;
-      lastMounted = mountedKey;
       visible.current = visibleList;
-      dispatch({ type: 'code/visible', files: visibleList, mounted: mountedList });
+      dispatch({ type: 'code/visible', files: visibleList, mounted: [] });
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
-    const onScreenObserver = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const path = (entry.target as HTMLElement).dataset.file;
         if (!path) continue;
@@ -50,36 +89,125 @@ export function DiffStage() {
       }
       schedule();
     }, { root, threshold: 0 });
-    const nearObserver = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const path = (entry.target as HTMLElement).dataset.file;
-        if (!path) continue;
-        if (entry.isIntersecting) near.add(path);
-        else near.delete(path);
-      }
-      schedule();
-    }, { root, rootMargin: '2000px 0px' });
-    for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) {
-      onScreenObserver.observe(element);
-      nearObserver.observe(element);
-    }
+    for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) observer.observe(element);
     return () => {
-      onScreenObserver.disconnect();
-      nearObserver.disconnect();
+      observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       visible.current = [];
     };
-  }, [files, dispatch]);
+  }, [files, renderStart, renderEnd, dispatch]);
 
-  // 跳转第一步：不管有没有行号，都先把目标卡片滚进视口。行级定位由卡片
-  // 在挂载后自己完成；卡片不在视口附近时正文不挂载，所以必须由这里先滚。
+  // 换布局/换行后旧高度全部作废：占位立刻按新布局重算，挂载中的卡片由观察器报回。
+  const layoutKey = `${code.layout}:${code.wrap ? 'wrap' : 'plain'}`;
+  const lastLayout = useRef(layoutKey);
+  useLayoutEffect(() => {
+    if (lastLayout.current === layoutKey) return;
+    lastLayout.current = layoutKey;
+    setMeasured(new Map());
+  }, [layoutKey]);
+
+  // 折叠状态变了，没挂载卡片的旧高度就作废；挂载中的卡片由观察器自己报新高度。
   useEffect(() => {
-    if (!code.reveal) return;
-    const target = scroller.current?.querySelector<HTMLElement>(`[data-file="${cssEscape(code.reveal.file)}"]`);
-    target?.scrollIntoView({ block: 'start', behavior: 'instant' });
-  }, [code.reveal, code.revealToken]);
+    const mounted = new Set(Array.from(scroller.current?.querySelectorAll<HTMLElement>('[data-file]') ?? [], (element) => element.dataset.file ?? ''));
+    setMeasured((previous) => {
+      const next = new Map([...previous].filter(([path]) => mounted.has(path)));
+      return next.size === previous.size ? previous : next;
+    });
+  }, [viewed]);
 
-  const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
+  // 跳转只消费一次 token：先按占位定位，再等目标卡片挂载后校几帧。
+  // 用户一滚就停；测量变化不会重新拉起循环，否则滚轮会被一直拉回目标。
+  useEffect(() => {
+    const root = scroller.current;
+    if (!code.reveal || !root) return;
+    const index = files.findIndex((file) => file.path === code.reveal?.file);
+    if (index < 0) return;
+    const selector = `[data-file="${cssEscape(code.reveal.file)}"]`;
+    const top = offsetsRef.current[index] ?? 0;
+    if (Math.abs(root.scrollTop - top) > 4) {
+      root.scrollTop = top;
+      setScrollTop(top);
+    }
+    // 行级跳转交给卡片自己定位，避免两个对齐循环互相拉扯。
+    if (code.line !== undefined) return;
+    let frame = 0;
+    let tries = 0;
+    let stable = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    const release = onUserScroll(root, stop);
+    const align = () => {
+      frame = 0;
+      if (cancelled) return;
+      const target = root.querySelector<HTMLElement>(selector);
+      if (target) {
+        const delta = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+        if (Math.abs(delta) <= 2) stable += 1;
+        else if (tries < 8) {
+          stable = 0;
+          // 占位已接近真实高度；这里只处理卡头、评论等少量误差。
+          root.scrollTop = Math.max(0, root.scrollTop + delta);
+          setScrollTop(root.scrollTop);
+        }
+        if (stable >= 2 || tries >= 30) { stop(); release(); return; }
+      } else if (tries >= 30) {
+        stop();
+        release();
+        return;
+      }
+      tries += 1;
+      frame = requestAnimationFrame(align);
+    };
+    frame = requestAnimationFrame(align);
+    return () => { release(); stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次跳转 token 只跑一次
+  }, [code.revealToken]);
+
+  // 单一测量入口：只记录卡片真实高度。高度变化上方内容时，滚动位置
+  // 交给浏览器原生 scroll anchoring；脚本不再写 scrollTop，
+  // 否则会和原生锚定各自补偿一次，形成回跳。
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root || typeof ResizeObserver === 'undefined') return;
+    let frame = 0;
+    const pending = new Map<string, number>();
+    const flush = () => {
+      frame = 0;
+      if (!pending.size) return;
+      const next = new Map(heights.current);
+      let changed = false;
+      for (const [path, height] of pending) {
+        const index = files.findIndex((file) => file.path === path);
+        if (index < 0) continue;
+        const before = next.get(path) ?? estimated[index];
+        if (Math.abs(before - height) < 0.5) continue;
+        next.set(path, height);
+        changed = true;
+      }
+      pending.clear();
+      if (changed) setMeasured(next);
+    };
+    const observer = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        const path = (entry.target as HTMLElement).dataset.file;
+        if (!path) continue;
+        pending.set(path, entry.borderBoxSize?.[0]?.blockSize ?? entry.contentRect.height);
+      }
+      if (!frame && pending.size) frame = requestAnimationFrame(flush);
+    });
+    for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) observer.observe(element);
+    return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
+  }, [files, renderStart, renderEnd, estimated]);
+
+  useEffect(() => { if (files.length) { try { performance.mark('if:render-done'); } catch { /* 无 Performance API */ } } }, [files.length]);
+  // 全部文件正文已到（评论仍在后台单独加载）。
+  useLayoutEffect(() => {
+    if (files.length && !preview && !pending.length) markOnce('if:diff-done');
+  }, [files.length, preview, pending.length]);
 
   return (
     <section className={styles.stage} aria-label="代码改动">
@@ -113,7 +241,7 @@ export function DiffStage() {
         </div>
       </header>
 
-      {truncated && (
+      {truncated && !preview && (
         <div className={styles.truncated} role="status">
           {skipped} 个文件超出服务端体积上限，只显示文件头，没有正文。
         </div>
@@ -121,13 +249,20 @@ export function DiffStage() {
 
       <div className={styles.scroll} data-review-scroll ref={scroller}>
         <div className={styles.list}>
-          {!files.length && (
+          {preview && !files.length && <div className={styles.skeletonCards} data-skeleton="diff" aria-label="正在读取 diff">
+            {[0, 1, 2].map((card) => <div key={card} className={styles.skeletonCard}>
+              <div className={styles.skeletonHead}><span /><span /></div>
+              {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} className={styles.skeletonLine} style={{ width: `${width}%` }} />)}
+            </div>)}
+          </div>}
+          {!files.length && !preview && (
             <div className={styles.empty}>
               <p>没有文件改动。</p>
               <span>确认基线正确，或先修改代码。</span>
             </div>
           )}
-          {files.map((file) => (
+          {renderStart > 0 && <div aria-hidden style={{ height: Math.max(0, offsets[renderStart] - LIST_PAD_TOP) }} />}
+          {windowFiles.map((file) => (
             <FileDiffCard
               key={file.path}
               file={file}
@@ -138,14 +273,16 @@ export function DiffStage() {
               stat={stats.get(file.path) ?? EMPTY_STAT}
               comments={comments}
               reviewedHunks={reviewedHunks}
-              mounted={code.mounted.includes(file.path)}
+              pending={pendingSet.has(file.path)}
+              visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
               targetSide={code.reveal?.file === file.path ? code.side : undefined}
               word={code.word}
             />
           ))}
-          {files.length > 0 && (
+          {renderEnd < files.length && <div aria-hidden style={{ height: Math.max(0, totalHeight - offsets[renderEnd]) }} />}
+          {files.length > 0 && !preview && (
             <footer className={styles.tail}>
               已显示 {files.length} 个文件。每段折叠区可上下各展开 5 行。
             </footer>

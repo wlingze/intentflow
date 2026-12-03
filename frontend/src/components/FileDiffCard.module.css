@@ -1,4 +1,4 @@
-.card { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; }
+.card { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }
 .isViewed { border-color: var(--line); }
 .isViewed .head { opacity: 0.72; }
 .head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }
@@ -60,10 +60,7 @@
 .hunkHead { min-height: 26px; padding: 3px 10px; background: var(--blue-soft); color: var(--dim); font: 11px/20px var(--mono); }
 .clean { padding: 12px; color: var(--dim); font: 12px var(--sans); }
 .hunkHead { display: flex; align-items: center; gap: 10px; }
-.hunkCheck { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; color: var(--faint); font: 10px/1 var(--sans); }
-.hunkCheck input { width: 12px; height: 12px; margin: 0; }
 .hunkDone { color: var(--faint); }
-.hunkDone .hunkCheck { color: var(--green); }
 .pasteError { margin: 4px 0 0; color: var(--red); font-size: 11px; }
 .inlineThread { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }
 .inlineComment { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }
@@ -83,3 +80,9 @@
 .afterTrack { width: max(100%, var(--after-w)); height: 1px; }
 @media(max-width: 650px) { .gap em { display: none; } .viewed span { display: none; } .path { font-size: 11px; } }
 
+
+/* 正文未到：保留卡片头，正文画骨架行。 */
+.pending { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }
+.pending span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: pendingPulse 1.3s ease-in-out infinite; }
+@keyframes pendingPulse { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .pending span { animation: none; } }

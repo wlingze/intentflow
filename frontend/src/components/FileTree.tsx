@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { allDirs, buildTree, countChanged, countFiles, countViewed, dirAncestors, fileRowTone, type TreeNode } from '../lib/tree';
 import { initialExpanded, saveTreeOpen, toggleDir } from '../lib/treeExpand';
 import { useApp, useAppDispatch } from '../state/AppProvider';
@@ -6,6 +6,7 @@ import { useReviewData } from '../state/selectors';
 import type { DiffStats } from '../lib/diff';
 import { IconChevronRight, IconChevrons, IconComment, IconFolder } from './Icons';
 import { FileIcon } from './FileTypeIcon';
+import { markOnce } from '../lib/marks';
 import styles from './FileTree.module.css';
 
 const STATUS_CLASS: Record<string, string> = {
@@ -146,8 +147,13 @@ function collectStats(nodes: TreeNode[], stats: Map<string, DiffStats>): { adds:
 }
 
 export function FileTree() {
-  const { viewed, comments, code, treeFocus, payload } = useApp();
+  const { viewed, comments, code, treeFocus, payload, preview } = useApp();
   const { files, stats, digests } = useReviewData();
+  // 文件名单次到齐：预览快照或第一批正文。页面有文件名时首帧就能画。
+  useLayoutEffect(() => {
+    if (!files.length) return;
+    markOnce(preview ? 'if:preview-list' : 'if:file-list');
+  }, [files.length, preview]);
   const commentCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const comment of comments) {
@@ -256,7 +262,11 @@ export function FileTree() {
       />
 
       <div ref={scroller} className={styles.scroll}>
-        {tree.length ? (
+        {preview && !files.length ? (
+          <div className={styles.skeleton} aria-label="正在读取文件列表" data-skeleton="files">
+            {Array.from({ length: 12 }, (_, index) => <span key={index} style={{ width: `${42 + ((index * 37) % 48)}%` }} />)}
+          </div>
+        ) : tree.length ? (
           <div className={styles.tree}>
             <FileRows nodes={tree} stats={stats} digests={digests} viewed={viewed} commentCounts={commentCounts} expanded={open} onToggle={onToggle} flash={flash} onScreen={code.visible} active={code.reveal?.file ?? ''} />
           </div>

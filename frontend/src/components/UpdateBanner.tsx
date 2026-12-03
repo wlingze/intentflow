@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { fetchUpdateStatus } from '../lib/api';
+import { useWorkbenchSource } from '../state/AppProvider';
 import type { UpdateStatus } from '../types';
 import styles from './UpdateBanner.module.css';
 
@@ -18,10 +19,13 @@ function dismissed(latest: string): boolean {
  * 没有更新、接口不存在或检查失败都不渲染任何东西。
  */
 export function UpdateBanner() {
+  const source = useWorkbenchSource();
   const [status, setStatus] = useState<UpdateStatus | null>(null);
   const [hidden, setHidden] = useState(false);
 
   useEffect(() => {
+    // 油猴跑在 github.com 上，api/update.json 不存在；请求会 404 且拖 5 秒。
+    if (source?.updateCheck === false) return;
     let cancelled = false;
     let timer: number | undefined;
     let tries = 0;
@@ -43,7 +47,7 @@ export function UpdateBanner() {
       cancelled = true;
       if (timer !== undefined) window.clearTimeout(timer);
     };
-  }, []);
+  }, [source]);
 
   if (!status?.available || !status.latest || hidden || dismissed(status.latest)) return null;
   return (

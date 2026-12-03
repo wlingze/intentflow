@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { fileDiff } from '../lib/fileDiff';
 import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
 import { inlineMarks } from '../lib/inlineDiff';
@@ -14,11 +14,13 @@ import { codeColumns } from '../lib/codeColumns';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
 import { useDiffWindow } from '../hooks/useDiffWindow';
+import { markOnce } from '../lib/marks';
 import { useAppDispatch } from '../state/AppProvider';
 import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
 import { IconChevronDown, IconChevronRight, IconLocate } from './Icons';
 import { FileIcon } from './FileTypeIcon';
+import { onUserScroll } from '../lib/scrollGuard';
 import styles from './FileDiffCard.module.css';
 
 type Layout = 'split' | 'unified';
@@ -35,8 +37,10 @@ interface Props {
   reviewedHunks: string[];
   targetLine?: number;
   targetSide?: Side;
-  /** Rows are mounted only for cards near the viewport; the rest keep a spacer. */
-  mounted: boolean;
+  /** 正文还没到：画骨架，不要画成「没有改动」。 */
+  pending?: boolean;
+  /** 屏内卡片才挂横向滚动条组件；屏外保留同高的空轨道，避免高度变化。 */
+  visible?: boolean;
   defaultOpen?: boolean;
   revealToken?: number;
   word: string;
@@ -227,7 +231,8 @@ export const FileDiffCard = memo(function FileDiffCard({
   reviewedHunks,
   targetLine,
   targetSide = 'after',
-  mounted = false,
+  pending = false,
+  visible = false,
   defaultOpen = true,
   revealToken,
   word,
@@ -260,28 +265,33 @@ export const FileDiffCard = memo(function FileDiffCard({
   useEffect(() => () => selectionCleanup.current(), []);
   pickedRef.current = picked;
   const lastReveal = useRef('');
+  const settleStop = useRef<(() => void) | null>(null);
   // The diff is cheap (about 0.07ms per file over a 1374-file review) and the
   // body only paints the rows near the viewport, so every card keeps its real
   // height. Collapsing a body on scroll would move everything below it.
-  const showBody = open && mounted;
-  const diff = fileDiff(file);
+  const showBody = open && !pending;
+  const diff = useMemo(() => fileDiff(file), [file]);
   const rows = diff.rows;
   const hunks = diff.hunks;
+  useLayoutEffect(() => {
+    if (rows.length && !pending) markOnce('if:first-file');
+  }, [rows.length, pending]);
 
   const pathComments = useMemo(() => comments.filter((entry) => entry.quote?.file === file.path), [comments, file.path]);
   const pathReviewed = useMemo(() => reviewedHunks.filter((key) => key.startsWith(`${file.path}@`)), [reviewedHunks, file.path]);
   const onViewed = () => dispatch({ type: 'viewed/toggle', entry: `${file.path}#${digest}` });
-  const onHunkToggle = (key: string) => dispatch({ type: 'hunk/toggle', key });
   const onHunkReplace = (keys: string[]) => dispatch({ type: 'hunk/replace', file: file.path, keys });
   const onWord = (next: string) => dispatch({ type: 'code/word', word: next === word ? '' : next });
-  const sections = useMemo(() => diffSections(rows, hunks, expanded), [rows, hunks, expanded]);
+  const sections = useMemo(() => (showBody ? diffSections(rows, hunks, expanded) : []), [rows, hunks, expanded, showBody]);
   // 行内改动：同一对增删行里真实变化的词，与 GitHub 一致。只在卡片真正
   // 挂载时计算，首屏不为一千多个文件付这笔钱。
-  const marks = useMemo(() => (showBody ? inlineMarks(splitPairs(rows)) : NO_MARKS), [rows, showBody]);
+  // 大文件先不跑全量词级 diff 和整份文件着色；这两步会在挂载瞬间产生长任务。
+  const heavy = rows.length > 400;
+  const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(rows)) : NO_MARKS), [rows, showBody, heavy]);
   // 整份文件解析一次，diff 行和展开后的全文都按同一份 token 状态着色。
-  const painters = useMemo(() => showBody
+  const painters = useMemo(() => showBody && !heavy
     ? { before: linePainter(file.before ?? '', file.language), after: linePainter(file.after ?? '', file.language) }
-    : null, [showBody, file]);
+    : null, [showBody, heavy, file]);
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const section of sections) {
@@ -305,12 +315,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   // Every hunk in the file is reviewed -> the whole file counts as viewed.
   useEffect(() => { if (allHunksReviewed && !viewed) onViewed(); }, [allHunksReviewed, viewed, onViewed]);
   const identity = useMemo(() => ({ items, wrap }), [items, wrap]);
-  // Exact height of the whole body: non-wrapped rows have fixed heights, so
-  // the spacer matches the real body pixel for pixel.
-  const totalHeight = useMemo(() => items.reduce((sum, item) => {
-    const lines = itemLines(item);
-    return sum + estimateItem(item, wrap, 900, lines.after?.text ?? lines.before?.text ?? '');
-  }, 0), [items, wrap]);
   const estimateAt = useMemo(() => (index: number) => {
     const item = items[index];
     const lines = itemLines(item);
@@ -334,7 +338,7 @@ export const FileDiffCard = memo(function FileDiffCard({
     if (revealToken === undefined || !open) return;
     const key = `${file.path}:${revealToken}:${targetSide}:${targetLine}`;
     if (lastReveal.current === key) return;
-    if (!targetLine) { setPendingScroll(key); return; }
+    if (!targetLine) { lastReveal.current = key; return; }
     const index = rows.findIndex((row) => targetSide === 'before' ? row.type !== 'add' && row.a.n === targetLine : row.type !== 'del' && row.b.n === targetLine);
     if (index < 0) return;
     const next = hunks.find((hunk) => hunk.start > index);
@@ -371,20 +375,38 @@ export const FileDiffCard = memo(function FileDiffCard({
     const anchor = targetLine || panel ? offset : (head?.offsetHeight ?? 0) + 10;
     const top = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + (index >= 0 ? virtual.offsetOf(index) - anchor : 0);
     scroller.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
-    // Row heights are estimated until the card is laid out, and the card may be
-    // content-visibility:auto, so correct once the real row exists.
+    // 行高在卡片布局前是估算值，目标行出现后再校几帧。
+    // 用户一滚就停；上一次跳转的循环先清掉，避免叠加抢滚动。
+    let frame = 0;
     let tries = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    settleStop.current?.();
+    settleStop.current = stop;
+    const release = onUserScroll(scroller, stop);
     const settle = () => {
-      if (tries++ > 8 || !root.current) return;
+      frame = 0;
+      if (cancelled || !root.current) { release(); return; }
       const line = targetLine
         ? root.current.querySelector<HTMLElement>(`[data-line="${targetLine}"][data-side="${targetSide}"]`)
         : root.current.querySelector<HTMLElement>('[data-hunk-head]');
-      if (!line) { requestAnimationFrame(settle); return; }
+      if (!line) {
+        if (tries++ < 8) frame = requestAnimationFrame(settle);
+        else release();
+        return;
+      }
       const delta = line.getBoundingClientRect().top - (scroller.getBoundingClientRect().top + anchor);
-      if (Math.abs(delta) > 4 && Math.abs(delta) < scroller.clientHeight) scroller.scrollTop += delta;
-      else if (Math.abs(delta) >= scroller.clientHeight) { scroller.scrollTop += delta; requestAnimationFrame(settle); }
+      if (Math.abs(delta) > 4) scroller.scrollTop += delta;
+      if (Math.abs(delta) <= 4 || tries++ >= 8) { settleStop.current = null; release(); return; }
+      frame = requestAnimationFrame(settle);
     };
-    requestAnimationFrame(settle);
+    frame = requestAnimationFrame(settle);
+    // 不在这里返回取消函数：setPendingScroll('') 会立刻重跑本 effect，
+    // 循环由下一次跳转或用户滚动结束。
   }, [pendingScroll, showBody, items, virtual, targetLine, targetSide]);
 
   const expand = (section: DiffSection, end: 'top' | 'bottom') => setExpanded((current) => {
@@ -561,8 +583,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       </span>
       <span className={cx(styles.badge, styles[`badge_${file.status}`])}>{STATUS[file.status]}</span>
       <button type="button" className={styles.locate} aria-label={`在文件列表定位 ${name}`} title="在文件列表定位" onClick={() => dispatch({ type: 'tree/focus', path: file.path })}><IconLocate width={16} height={16} /></button>
-      {hasGaps && <button type="button" className={styles.openAll} title="展开全部折叠行，显示整个文件" onClick={expandAllGaps}>展开全部</button>}
-      <span className={styles.stat}><b className={styles.plus}>+{stat.adds}</b><b className={styles.minus}>−{stat.dels}</b></span>
+      {hasGaps && !pending && <button type="button" className={styles.openAll} title="展开全部折叠行，显示整个文件" onClick={expandAllGaps}>展开全部</button>}
+      {!pending && <span className={styles.stat}><b className={styles.plus}>+{stat.adds}</b><b className={styles.minus}>−{stat.dels}</b></span>}
       <label className={styles.viewed} title="标记整个文件已查看；取消会清除该文件的段落标记">
         <input type="checkbox" checked={viewed || allHunksReviewed} onChange={() => {
           if (viewed || allHunksReviewed) { if (viewed) onViewed(); onHunkReplace([]); }
@@ -571,7 +593,9 @@ export const FileDiffCard = memo(function FileDiffCard({
         <span>已查看</span>
       </label>
     </header>
-    {open && !mounted && <div className={styles.body} style={{ height: totalHeight }} aria-hidden />}
+    {pending && <div className={styles.pending} data-skeleton="file" aria-label={`正在读取 ${file.path}`}>
+      {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
+    </div>}
     {showBody && <div ref={content} className={styles.body} onPointerDown={beginSelection}>
       {!items.length && <div className={styles.clean}>没有可显示的文本改动。</div>}
       <div aria-hidden style={{ height: view.top }} />
@@ -597,17 +621,6 @@ export const FileDiffCard = memo(function FileDiffCard({
           const done = viewed || reviewedSet.has(fullKey);
           return <div key={index} data-virtual-row={index} data-hunk-head className={cx(styles.hunkHead, done && styles.hunkDone)}>
             <span>{item.text}</span>
-            <label className={styles.hunkCheck} title="标记这段改动已查看；全部标记后文件自动折叠">
-              <input type="checkbox" checked={done} aria-label={`已查看 ${item.text}`} onChange={() => {
-                if (viewed) {
-                  onViewed();
-                  onHunkReplace(hunkKeys.filter((entry) => entry !== fullKey));
-                } else {
-                  onHunkToggle(fullKey);
-                }
-              }} />
-              <span>已查看</span>
-            </label>
           </div>;
         }
         const lines = itemLines(item);
@@ -636,6 +649,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       })}
       <div aria-hidden style={{ height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) }} />
     </div>}
-    {open && !wrap && items.length > 0 && <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />}
+    {open && !wrap && items.length > 0 && (visible
+      ? <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />
+      : <div className={styles.scrollbars} data-split={layout === 'split'} aria-hidden><div className={styles.railWrap} /></div>)}
   </section>;
 });

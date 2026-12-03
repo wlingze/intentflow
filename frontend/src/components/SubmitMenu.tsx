@@ -18,6 +18,13 @@ const VERDICTS: Array<{ value: ReviewSubmissionVerdict; label: string; title: st
 
 type Phase = 'idle' | 'sending' | 'done' | 'cancelled';
 
+// GitHub 的三种审阅结论。和本地「提交并关闭」的 verdict 分开，避免语义混用。
+const PUBLISH_EVENTS: Array<{ value: ReviewEvent; label: string; title: string }> = [
+  { value: 'APPROVE', label: '通过', title: '同意合并' },
+  { value: 'REQUEST_CHANGES', label: '拒绝', title: '请求修改' },
+  { value: 'COMMENT', label: '评论', title: '只评论，不表态' },
+];
+
 export function SubmitMenu() {
   const state = useApp();
   const dispatch = useAppDispatch();
@@ -124,6 +131,8 @@ export function SubmitMenu() {
       const message = await source.publishReview(reviewDocument(state), event);
       toast(message, 'success');
       close();
+      // 发布成功即结束本次工作台：让提示停留一瞬，再回到 PR 顶部。
+      if (source.exit) window.setTimeout(() => source.exit?.(), 650);
     } catch (error) {
       toast(error instanceof Error ? error.message : String(error), 'error');
     } finally {
@@ -230,25 +239,23 @@ export function SubmitMenu() {
             <button type="button" className={styles.action} aria-label="保存 JSON 文件" onClick={() => save(json(), 'json', 'JSON', 'application/json;charset=utf-8')}>保存文件</button>
           </div>
           {state.publishLabel && source.publishReview && (
-            <div className={styles.row}>
+            <div className={`${styles.row} ${styles.publishRow}`}>
               <div className={styles.label}>
                 <b>{state.publishLabel}</b>
                 <em>用当前登录会话提交到 PR</em>
               </div>
-              <select
-                className={styles.select}
-                value={event}
-                onChange={(change) => setEvent(change.target.value as ReviewEvent)}
-                aria-label="提交方式"
-                disabled={publishing}
-              >
-                <option value="COMMENT">评论</option>
-                <option value="APPROVE">通过</option>
-                <option value="REQUEST_CHANGES">请求修改</option>
-              </select>
-              <button type="button" className={styles.action} aria-label="发布到 GitHub" onClick={() => void publish()} disabled={publishing}>
-                {publishing ? '提交中…' : '发布'}
-              </button>
+              <div className={styles.publishControls}>
+                <div className={styles.decision} role="group" aria-label="提交方式">
+                  {PUBLISH_EVENTS.map((item) => (
+                    <button key={item.value} type="button" title={item.title} disabled={publishing}
+                      aria-pressed={event === item.value} onClick={() => setEvent(item.value)}>{item.label}</button>
+                  ))}
+                </div>
+                <button type="button" className={`btn btnSmall btnPrimary ${styles.publish}`}
+                  aria-label="发布到 GitHub" aria-busy={publishing} onClick={() => void publish()} disabled={publishing}>
+                  {publishing ? <><span className={styles.spinner} aria-hidden="true" />发布中</> : '发布'}
+                </button>
+              </div>
             </div>
           )}
           {state.payload.capabilities?.shutdown && (

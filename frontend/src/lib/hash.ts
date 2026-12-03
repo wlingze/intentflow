@@ -16,3 +16,14 @@ export function hashText(input: string): string {
 export function fileDigest(path: string, before: string, after: string): string {
   return hashText(`${path}\u0000${before}\u0000${after}`);
 }
+
+// 原生 Web Crypto 在浏览器线程池计算，长文件不会占住主线程。
+export async function fileDigestAsync(path: string, before: string, after: string): Promise<string> {
+  const input = `${path}\u0000${before}\u0000${after}`;
+  if (globalThis.crypto?.subtle) {
+    const bytes = new TextEncoder().encode(input);
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+  return fileDigest(path, before, after);
+}

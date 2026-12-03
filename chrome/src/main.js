@@ -1,69 +1,220 @@
 import { mountWorkbench } from '../../frontend/src/workbench';
 import { parsePrUrl } from './github.js';
+import { clearStageMarks } from '../../frontend/src/lib/marks';
 import { createPrSource } from './prSource.js';
 
-const FRAGMENT = '#intentflow';
-const LAUNCHER = 'intentflow-launch';
-let active = null;
+const HASH = '#intentflow';
+const TAB = 'data-intentflow-tab';
+const workbenchCss = `${__INTENTFLOW_CSS__}\n#root, #root > div { height: 100%; min-height: 0; }`;
+let active = null; // { host, root, source, key }
+let tabEl = null;
+let tabItem = null;
+let stylesAdded = false;
+let sheet;
 
-function closeWorkbench() {
-  if (!active) return;
-  active.root.unmount();
-  active.dialog.close();
-  active.host.remove();
-  active = null;
+function addStyles() {
+  if (stylesAdded) return;
+  stylesAdded = true;
+  const style = document.createElement('style');
+  style.textContent = `
+a[${TAB}] { cursor: pointer; }
+a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328); font-weight: 600; box-shadow: inset 0 -2px var(--borderColor-accent-emphasis, #fd8c73); }
+`;
+  document.head.append(style);
 }
 
-function showWorkbench(pr, key) {
+function findTabList() {
+  const files = document.getElementById('prs-files-anchor-tab')
+    || [...document.querySelectorAll('a[href]')].find((link) => /\/(?:files|changes)$/.test(new URL(link.href).pathname) && /Files changed/i.test(link.textContent || ''));
+  if (!files || !files.parentElement) return null;
+  // 新版 UI 的 tab 在 <li> 里；必须插到 <li> 的兄弟位置，否则被 overflow 裁掉。
+  const item = files.closest('li') || files;
+  if (!item.parentElement) return null;
+  return { files, item, list: item.parentElement };
+}
+
+function ensureTab() {
+  const found = findTabList();
+  if (!found) return null;
+  const currentList = tabItem?.parentElement || (tabEl?.closest('li')?.parentElement ?? tabEl?.parentElement);
+  if (tabEl?.isConnected && currentList === found.list) {
+    removeStrayTabs();
+    return tabEl;
+  }
+  tabItem?.remove();
+  tabEl = null;
+  addStyles();
+  const tab = document.createElement('a');
+  tab.className = found.files.className.replace(/\b(?:selected|selected__\w+)\b/g, '').replace(/\s+/g, ' ').trim();
+  tab.href = HASH;
+  tab.textContent = 'intentflow';
+  tab.setAttribute(TAB, '');
+  tab.setAttribute('data-turbo', 'false');
+  tab.setAttribute('role', 'tab');
+  tab.setAttribute('aria-label', 'intentflow 工作台');
+  tab.removeAttribute('id');
+  tab.removeAttribute('aria-current');
+  tab.removeAttribute('data-telemetry-action');
+  tab.removeAttribute('data-discover');
+  tab.addEventListener('click', (event) => {
+    // 只保留本次点击的时刻；同名旧标记会让阶段差值取错。
+    try { performance.clearMarks('if:tab-click'); performance.mark('if:tab-click'); } catch { /* 无 Performance API */ }
+    event.preventDefault();
+    event.stopPropagation();
+    if (location.hash === HASH) {
+      if (history.state?.intentflow) history.back();
+      else {
+        history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+        sync();
+      }
+      return;
+    }
+    history.pushState({ intentflow: true }, '', `${location.pathname}${location.search}${HASH}`);
+    sync();
+  });
+  if (found.item !== found.files) {
+    const item = document.createElement('li');
+    item.className = found.item.className.replace(/\b(?:selected|selected__\w+)\b/g, '').replace(/\s+/g, ' ').trim();
+    item.setAttribute('data-intentflow-tab-item', '');
+    item.append(tab);
+    found.list.append(item);
+    tabItem = item;
+  } else {
+    found.list.append(tab);
+  }
+  tabEl = tab;
+  removeStrayTabs();
+  return tab;
+}
+
+function removeStrayTabs() {
+  for (const node of document.querySelectorAll('[data-intentflow-tab]')) {
+    if (node === tabEl) continue;
+    (node.closest('[data-intentflow-tab-item]') || node).remove();
+  }
+}
+
+// 宿主高度只取决于视口与 PR tab 栏，不读取 diff 内容高度。
+function sizeHost(host) {
+  // Turbo 可能替换 tab 节点；优先使用仍在文档里的元素，避免读到 0 矩形。
+  const tab = tabEl?.isConnected ? tabEl : document.querySelector(`[${TAB}]`);
+  const nav = tab?.closest('nav') || tab?.closest('[role="tablist"]') || tab?.parentElement;
+  const viewport = window.innerHeight;
+  const top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
+  const height = `${viewport - top}px`;
+  if (host.style.top !== `${top}px`) host.style.top = `${top}px`;
+  if (host.style.height !== height) host.style.height = height;
+}
+
+let positionFrame = 0;
+function position() {
+  if (!active || positionFrame) return;
+  positionFrame = requestAnimationFrame(() => {
+    positionFrame = 0;
+    if (active) sizeHost(active.host);
+  });
+}
+
+function mount(pr) {
+  clearStageMarks();
+  try { performance.mark('if:mount-start'); } catch { /* 无 Performance API */ }
   const host = document.createElement('div');
   host.id = 'intentflow-userscript-root';
+  // GitHub 可替换 head 中的样式。直接设置本次挂载的宿主，首帧就给 Shadow DOM 确定高度。
+  Object.assign(host.style, {
+    position: 'fixed', left: '0', right: '0', zIndex: '300', display: 'flex', flexDirection: 'column',
+    boxSizing: 'border-box', minHeight: '0', overflow: 'hidden',
+    background: 'var(--bg, #fff)', boxShadow: '0 -1px 0 var(--line, #d0d7de)',
+  });
+  sizeHost(host);
   const shadow = host.attachShadow({ mode: 'open' });
-  const style = document.createElement('style');
-  style.textContent = __INTENTFLOW_CSS__;
-  const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-label', 'intentflow 工作台');
-  dialog.style.cssText = 'position:fixed;inset:0;margin:0;border:0;padding:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;background:var(--bg);';
-  // Esc 仍由搜索框、菜单、抽屉等工作台组件处理；浏览器后退负责退出。
-  dialog.addEventListener('cancel', (event) => event.preventDefault());
+  // 47 KB 样式每次重开都解析会拖慢首屏；支持时只解析一次并复用。
+  if (typeof CSSStyleSheet === 'function' && typeof ShadowRoot === 'function' && 'adoptedStyleSheets' in ShadowRoot.prototype) {
+    if (!sheet) {
+      sheet = new CSSStyleSheet();
+      sheet.replaceSync(workbenchCss);
+    }
+    shadow.adoptedStyleSheets = [sheet];
+  } else {
+    const style = document.createElement('style');
+    style.textContent = workbenchCss;
+    shadow.append(style);
+  }
   const container = document.createElement('div');
   container.id = 'root';
-  dialog.append(container);
-  shadow.append(style, dialog);
+  shadow.append(container);
   document.body.append(host);
-  dialog.showModal();
-  active = { key, host, dialog, root: mountWorkbench(container, createPrSource(pr)) };
+  try { performance.mark('if:mount-host'); } catch { /* 无 Performance API */ }
+  const source = createPrSource(pr, { onExit: leaveWorkbench });
+  try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
+  // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。
+  try { performance.mark('if:fetch-start'); } catch { /* 无 Performance API */ }
+  source.fetchPayload().catch(() => { /* AppProvider 会显示错误 */ });
+  try { performance.mark('if:fetch-called'); } catch { /* 无 Performance API */ }
+  const root = mountWorkbench(container, source);
+  try { performance.mark('if:root-render'); } catch { /* 无 Performance API */ }
+  active = { host, root, source, key: `${pr.owner}/${pr.repo}#${pr.number}` };
+  document.addEventListener('scroll', position, { passive: true, capture: true });
+  window.addEventListener('resize', position);
 }
 
-function addLauncher() {
-  if (document.getElementById(LAUNCHER)) return;
-  const link = document.createElement('a');
-  link.id = LAUNCHER;
-  link.href = FRAGMENT;
-  link.textContent = 'intentflow';
-  link.title = '打开 intentflow 工作台（浏览器后退返回 GitHub）';
-  link.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147482000;padding:8px 13px;border:1px solid ButtonBorder;border-radius:18px;background:ButtonFace;color:ButtonText;font:600 12px/18px system-ui;text-decoration:none;';
-  document.body.append(link);
+// 发布成功后不再留在工作台：回到 PR 顶部，tab 仍在，可再次打开。
+function leaveWorkbench() {
+  if (!active) return;
+  const host = active.host;
+  const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  if (location.hash === HASH) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  markTab(false);
+  if (reduce) { destroy(); return; }
+  // 宿主淡出后再卸载，避免直接闪回 GitHub 造成跳帧。
+  host.style.transition = 'opacity 160ms ease';
+  host.style.opacity = '0';
+  window.setTimeout(() => { if (active?.host === host) destroy(); }, 170);
 }
 
-function syncPage() {
+function destroy() {
+  if (!active) return;
+  document.removeEventListener('scroll', position, { capture: true });
+  window.removeEventListener('resize', position);
+  try { active.source.dispose?.(); } catch { /* 已关闭 */ }
+  try { active.root.unmount(); } catch { /* 页面已被 Turbo 替换 */ }
+  active.host.remove();
+  active = null;
+  cancelAnimationFrame(positionFrame);
+  positionFrame = 0;
+}
+
+function markTab(open) {
+  if (!tabEl) return;
+  tabEl.dataset.intentflowActive = open ? 'true' : 'false';
+  if (open) tabEl.setAttribute('aria-current', 'page');
+  else tabEl.removeAttribute('aria-current');
+}
+
+function removeTab() {
+  tabItem?.remove();
+  tabEl?.remove();
+  tabEl = null;
+  tabItem = null;
+}
+
+function sync() {
   const pr = parsePrUrl();
-  const key = pr && `${pr.owner}/${pr.repo}#${pr.number}`;
-  const open = !!pr && location.hash === FRAGMENT;
-  if (active && (!open || active.key !== key || !active.host.isConnected)) closeWorkbench();
-  if (pr) addLauncher();
-  else document.getElementById(LAUNCHER)?.remove();
-  if (open && !active) showWorkbench(pr, key);
-}
-
-if (typeof GM_registerMenuCommand === 'function') {
-  GM_registerMenuCommand('打开 / 关闭 intentflow', () => {
-    if (!parsePrUrl()) return;
-    if (location.hash === FRAGMENT) {
-      // 直接打开带片段的链接时也能退出，不依赖上一页存在。
-      history.replaceState(history.state, '', location.pathname + location.search);
-      syncPage();
-    } else location.hash = FRAGMENT;
-  });
+  if (!pr) { destroy(); removeTab(); return; }
+  const tab = ensureTab();
+  const open = location.hash === HASH;
+  const key = `${pr.owner}/${pr.repo}#${pr.number}`;
+  if (open) {
+    // 等 GitHub 把 tab 栏渲染出来再接管，避免遮住 PR 头部。
+    if (!tab && !active) return;
+    if (!active || active.key !== key) { destroy(); mount(pr); }
+    markTab(true);
+    position();
+  } else {
+    if (active) destroy();
+    markTab(false);
+  }
 }
 
 // 清理旧版扩展存储，不读取值。
@@ -71,9 +222,11 @@ if (typeof GM_deleteValue === 'function') {
   try { GM_deleteValue('intentflow.github.token'); } catch { /* 存储不可用 */ }
 }
 
-window.addEventListener('hashchange', syncPage);
-window.addEventListener('popstate', syncPage);
-window.addEventListener('turbo:load', syncPage);
-document.addEventListener('turbo:before-cache', closeWorkbench);
-setInterval(syncPage, 2000); // GitHub 客户端导航不保证触发 turbo:load。
-syncPage();
+window.addEventListener('hashchange', sync);
+window.addEventListener('popstate', sync);
+window.addEventListener('turbo:load', sync);
+document.addEventListener('turbo:before-render', destroy);
+document.addEventListener('turbo:before-cache', destroy);
+// GitHub 客户端导航不一定触发 turbo:load；只在 PR 页面轻量轮询。
+setInterval(sync, 800);
+sync();
