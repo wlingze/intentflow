@@ -1,13 +1,55 @@
-import type { Comment, Finding, Review, ReviewSession } from '../types';
+import type { Side } from './types';
 
-export function commentScope(comment: Comment): string {
+export interface MarkdownQuote {
+  file: string;
+  side: Side;
+  start: number;
+  end: number;
+  snippet?: string;
+}
+
+export interface MarkdownComment {
+  text: string;
+  title?: string;
+  resolved?: boolean;
+  quote?: MarkdownQuote;
+}
+
+export interface MarkdownContext {
+  repository: string;
+  branch: string;
+  base: string;
+  head: string;
+  revision: string;
+}
+
+export interface MarkdownSession {
+  context: MarkdownContext;
+  comments: MarkdownComment[];
+}
+
+export interface MarkdownReview {
+  before: string;
+  after: string;
+  notes?: string[];
+}
+
+export interface MarkdownFinding {
+  category_title: string;
+  title: string;
+  file: string;
+  line: number;
+  snippet?: string;
+}
+
+export function commentScope(comment: MarkdownComment): string {
   if (!comment.quote) return '整体意见';
   const { file, start, end, side } = comment.quote;
   const range = end > start ? `${start}-${end}` : `${start}`;
   return `${file}:${range} · ${side === 'before' ? '改动前' : '改动后'}`;
 }
 
-function quoteBlock(comment: Comment): string {
+function quoteBlock(comment: MarkdownComment): string {
   if (!comment.quote?.snippet) return '';
   const snippet = comment.quote.snippet
     .split('\n')
@@ -17,9 +59,9 @@ function quoteBlock(comment: Comment): string {
 }
 
 export function buildReviewMarkdown(
-  review: Review,
-  doc: ReviewSession,
-  findings: Finding[] = [],
+  review: MarkdownReview,
+  doc: MarkdownSession,
+  findings: MarkdownFinding[] = [],
 ): string {
   const lines: string[] = [];
   lines.push(`# Review: ${review.before} → ${review.after}`);

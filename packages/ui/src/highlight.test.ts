@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { highlight, linePainter } from './highlight';
-import { diffLines } from './diff';
+import { diffLines } from './diff/diff';
 
 describe('highlight', () => {
   it('escapes unknown languages', () => {

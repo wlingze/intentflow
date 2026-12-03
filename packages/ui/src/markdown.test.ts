@@ -1,31 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { buildReviewMarkdown } from './markdown';
-import type { Comment, Finding, Review, ReviewSession } from '../types';
+import {
+  buildReviewMarkdown,
+  type MarkdownComment,
+  type MarkdownFinding,
+  type MarkdownReview,
+  type MarkdownSession,
+} from './markdown';
 
-// buildReviewMarkdown 只读 review.before / review.after / review.notes，
-// 其余字段与导出无关，这里用一个只含这三项的对象代替完整 Review。
-const review = (notes: string[] = []): Review => ({ before: 'main', after: 'HEAD', notes } as unknown as Review);
+const review = (notes: string[] = []): MarkdownReview => ({ before: 'main', after: 'HEAD', notes });
 
 const context = {
-  session_id: 'session-a', comparison_id: 'range-a', repository: '/repo/intentflow', branch: 'feature/export',
-  base: '111111111111aaaa', head: '222222222222bbbb', revision: 'range', subdir: '', diff_digest: 'd',
+  repository: '/repo/intentflow',
+  branch: 'feature/export',
+  base: '111111111111aaaa',
+  head: '222222222222bbbb',
+  revision: 'range',
 };
 
-const lineComment: Comment = {
-  id: 'c-1', text: '用户输入直接拼进了 SQL。改成参数化查询。', title: 'SQL 注入',
-  source: 'manual', signalId: '', createdAt: 1, resolved: false,
-  quote: { file: 'internal/store/store.go', side: 'after', start: 15, end: 17, snippet: 'query := "SELECT * FROM users WHERE name = \'%s\'"\nrows, err := db.Query(query)' },
+const lineComment: MarkdownComment = {
+  text: '用户输入直接拼进了 SQL。改成参数化查询。',
+  title: 'SQL 注入',
+  resolved: false,
+  quote: {
+    file: 'internal/store/store.go',
+    side: 'after',
+    start: 15,
+    end: 17,
+    snippet: 'query := "SELECT * FROM users WHERE name = \'%s\'"\nrows, err := db.Query(query)',
+  },
 };
 
-const doc = (comments: Comment[], reviewedHunks: string[] = []): ReviewSession => ({
-  version: 1, context, comments, viewed: [], reviewed_hunks: reviewedHunks, updated_at: '',
-});
+const doc = (comments: MarkdownComment[]): MarkdownSession => ({ context, comments });
 
 describe('review markdown export', () => {
   it('numbers comments, quotes the snippet and names the scope', () => {
     const md = buildReviewMarkdown(review(), doc([
       lineComment,
-      { id: 'c-2', text: '这次改动建议整体退回。', title: '', source: 'manual', signalId: '', createdAt: 2, resolved: true },
+      { text: '这次改动建议整体退回。', title: '', resolved: true },
     ]));
 
     expect(md.split('\n')[0]).toBe('# Review: main → HEAD');
@@ -44,10 +55,12 @@ describe('review markdown export', () => {
   });
 
   it('writes the empty marker, findings and notes sections', () => {
-    const findings: Finding[] = [{
-      category: 'security', category_title: '安全', engine: 'rules', file: 'internal/store/store.go',
-      id: 'f-1', line: 15, rule: 'sql.concat', severity: 'high',
-      snippet: 'db.Query(query)', title: 'SQL 拼接',
+    const findings: MarkdownFinding[] = [{
+      category_title: '安全',
+      file: 'internal/store/store.go',
+      line: 15,
+      snippet: 'db.Query(query)',
+      title: 'SQL 拼接',
     }];
 
     const md = buildReviewMarkdown(review(['服务未启动时，导出仍在浏览器内完成。']), doc([]), findings);

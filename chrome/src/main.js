@@ -1,3 +1,4 @@
+import '@intentflow/ui/styles.css';
 import { mountWorkbench } from 'intentflow-frontend/workbench';
 import { parsePrUrl } from './github.js';
 import { clearStageMarks } from 'intentflow-frontend/lib/marks';

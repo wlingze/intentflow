@@ -1,9 +1,8 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { searchDiff, type SearchHit } from '../lib/searchDiff';
+import { codeSelection, searchDiff, type SearchHit } from '@intentflow/ui/diff';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
-import { cx } from '../lib/format';
-import { codeSelection } from '../lib/codeSelection';
+import { cx } from '@intentflow/ui';
 import { loadMatch, saveMatch } from '../lib/exactPref';
 import { appActiveElement, appQuery } from '../lib/dom';
 import { SearchHitList } from './SearchHitList';

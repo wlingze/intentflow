@@ -14,6 +14,8 @@ if [ ! -d frontend/node_modules ]; then
 fi
 
 echo "· 构建前端"
+# packages/ui 必须先产出 dist：工作台与项目主页都从包入口解析。
+pnpm --filter @intentflow/ui build
 (cd frontend && pnpm build)
 touch frontend/dist/.gitkeep
 

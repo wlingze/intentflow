@@ -1,30 +1,38 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Button } from '@intentflow/ui';
-import { fileDiff } from '../lib/fileDiff';
-import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
-import { inlineMarks } from '../lib/inlineDiff';
-import { estimateItem } from '../lib/cardHeights';
-import type { DiffRow, DiffStats } from '../lib/diff';
-import { cx } from '../lib/format';
+import { Button, cx, useDiffWindow, useImagePaste } from '@intentflow/ui';
+import {
+  clearCodeSelection,
+  codeColumns,
+  diffSections,
+  estimateItem,
+  fileDiff,
+  fillFullRows,
+  growExpansion,
+  inlineMarks,
+  setCodeSelection,
+  splitPairs,
+  type DiffLine,
+  type DiffRow,
+  type DiffSection,
+  type DiffStats,
+  type Expansion,
+  type NavAnchor,
+  type NavTarget,
+  type SplitPair,
+} from '@intentflow/ui/diff';
 import { appQuery } from '../lib/dom';
 import { hashText } from '../lib/hash';
-import { useImagePaste } from '../hooks/useImagePaste';
-import { highlight, linePainter } from '../lib/highlight';
-import { clearCodeSelection, setCodeSelection } from '../lib/codeSelection';
-import { codeColumns } from '../lib/codeColumns';
-import { fillFullRows } from '../lib/fullFile';
+import { highlight, linePainter } from '@intentflow/ui/highlight';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
-import { useDiffWindow } from '../hooks/useDiffWindow';
 import { markOnce } from '../lib/marks';
 import { useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import { copyText } from '../lib/files';
-import type { NavAnchor, NavTarget } from '../lib/diffNav';
 import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
 import { IconChevronDown, IconChevronRight, IconChevronUp, IconLocate } from './Icons';
-import { FileIcon } from './FileTypeIcon';
-import { onUserScroll } from '../lib/scrollGuard';
+import { FileIcon } from '@intentflow/ui/file-icon';
+import { onUserScroll } from '@intentflow/ui/virtual';
 import styles from './FileDiffCard.module.css';
 
 type Layout = 'split' | 'unified';

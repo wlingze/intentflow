@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Button } from '@intentflow/ui';
-import { useImagePaste } from '../hooks/useImagePaste';
+import { useImagePaste } from '@intentflow/ui';
 import styles from './CommentComposer.module.css';
 
 interface Props {

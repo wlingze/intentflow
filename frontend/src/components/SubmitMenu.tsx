@@ -4,7 +4,7 @@ import type { ReviewEvent } from '../lib/api';
 import { appQuery } from '../lib/dom';
 import { githubReviewOpen, subscribeGitHubReview } from '../lib/githubReview';
 import { copyText, downloadText } from '../lib/files';
-import { buildReviewMarkdown } from '../lib/markdown';
+import { buildReviewMarkdown } from '@intentflow/ui/markdown';
 import { buildCancel, buildSubmission } from '../lib/submission';
 import { reviewDocument, saveCurrentReview, useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import type { ReviewSubmissionVerdict } from '../types';

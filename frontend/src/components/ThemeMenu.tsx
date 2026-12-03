@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconButton } from '@intentflow/ui';
-import { applyTheme, loadThemeMode, saveThemeMode, themeLabel, watchSystemTheme, type ThemeMode } from '../lib/theme';
+import { applyTheme, loadThemeMode, saveThemeMode, themeLabel, watchSystemTheme, type ThemeMode } from '@intentflow/ui';
 import { IconCheck, IconMonitor, IconMoon, IconSun } from './Icons';
 import styles from './ThemeMenu.module.css';
 
