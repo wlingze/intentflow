@@ -1,10 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useApp, useAppDispatch } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
-import { IconBranch } from './Icons';
+import { IconBranch, IconChevronDown, IconChevronUp } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
 import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
+import { navModel, targetAfter, targetBefore, viewportTarget, type NavAnchor } from '../lib/diffNav';
+import { appActiveElement, appQuery } from '../lib/dom';
 import { markOnce } from '../lib/marks';
 import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
@@ -17,6 +19,71 @@ export function DiffStage() {
   const dispatch = useAppDispatch();
   const { files, stats, truncated, skipped, digests } = useReviewData();
   const pendingSet = useMemo(() => new Set(pending), [pending]);
+  // 导航只认识改动块（hunk）；折叠区、搜索命中不参与，模型按文件列表缓存。
+  const nav = useMemo(() => navModel(files), [files]);
+  const [navIndex, setNavIndex] = useState(-1);
+  const navRef = useRef({ index: -1, model: nav });
+  navRef.current.model = nav;
+  useEffect(() => {
+    if (navRef.current.index < nav.targets.length) return;
+    // 刷新后改动变少：旧下标失效，下一次按键重新从视口找起点。
+    navRef.current.index = -1;
+    setNavIndex(-1);
+  }, [nav]);
+  const toast = useCallback((message: string) => dispatch({ type: 'toast/show', message, kind: 'info' }), [dispatch]);
+  const jumpTo = useCallback((next: number) => {
+    const list = navRef.current.model.targets;
+    if (!list.length) { toast('没有可跳转的改动'); return; }
+    if (next < 0) { toast('已经是第一处改动'); return; }
+    if (next >= list.length) { toast('已经是最后一处改动'); return; }
+    const target = list[next];
+    navRef.current.index = next;
+    setNavIndex(next);
+    dispatch({ type: 'code/reveal', file: target.path, line: target.line, side: target.side });
+  }, [dispatch, toast]);
+  // 折叠条从自己的位置找相邻改动；键盘没有起点时从视口顶部找。
+  const step = useCallback((direction: 1 | -1, anchor?: NavAnchor) => {
+    const model = navRef.current.model;
+    if (anchor) {
+      jumpTo(direction > 0 ? targetAfter(model, anchor) : targetBefore(model, anchor));
+      return;
+    }
+    if (navRef.current.index >= 0) {
+      jumpTo(navRef.current.index + direction);
+      return;
+    }
+    const scroller = appQuery<HTMLElement>('[data-review-scroll]');
+    if (!scroller) {
+      jumpTo(direction > 0 ? 0 : model.targets.length - 1);
+      return;
+    }
+    const limit = scroller.getBoundingClientRect().top + 8;
+    // 只读已挂载的块头：长文件折叠区之外的行不在 DOM 里。
+    const heads = [...scroller.querySelectorAll<HTMLElement>('[data-hunk-row]')].flatMap((head) => {
+      const path = head.closest<HTMLElement>('[data-file]')?.dataset.file;
+      const row = Number(head.dataset.hunkRow);
+      const end = Number(head.dataset.hunkEnd);
+      if (!path || !Number.isFinite(row) || !Number.isFinite(end)) return [];
+      return [{ path, row, end, top: head.getBoundingClientRect().top }];
+    });
+    jumpTo(viewportTarget(model, heads, limit, direction));
+  }, [jumpTo]);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.isComposing || !event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      const active = appActiveElement();
+      // 输入框里的 Alt+方向键是文字导航，不能抢。
+      if (active instanceof HTMLElement && (active.isContentEditable || active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement)) return;
+      // 搜索 / 导出面板打开时，方向键归面板。
+      if (appQuery('[role="dialog"]')) return;
+      event.preventDefault();
+      step(event.key === 'ArrowDown' ? 1 : -1);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [step]);
+  const navTarget = navIndex >= 0 ? nav.targets[navIndex] ?? null : null;
   const viewedEntry = (path: string) => `${path}#${digests.get(path) ?? ''}`;
   const base = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? '';
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
@@ -218,6 +285,11 @@ export function DiffStage() {
           <span className={styles.count}>{files.length} 个文件</span>
         </div>
         <div className={styles.controls}>
+          <div className={styles.nav} role="group" aria-label="改动导航">
+            <button type="button" className={styles.navBtn} aria-label="上一处改动" title="上一处改动 (Alt+↑)" disabled={!nav.targets.length || navIndex === 0} onClick={() => step(-1)}><IconChevronUp width={13} height={13} /></button>
+            <span className={styles.navCount} aria-live="polite" title="当前改动 / 全部改动">{navIndex < 0 ? '—' : navIndex + 1} / {nav.targets.length}</span>
+            <button type="button" className={styles.navBtn} aria-label="下一处改动" title="下一处改动 (Alt+↓)" disabled={!nav.targets.length || navIndex === nav.targets.length - 1} onClick={() => step(1)}><IconChevronDown width={13} height={13} /></button>
+          </div>
           <div className={styles.segmented} role="group" aria-label="Diff 视图">
             <button type="button" aria-pressed={code.layout === 'split'} onClick={() => dispatch({ type: 'code/layout', layout: 'split' })}>分栏</button>
             <button type="button" aria-pressed={code.layout === 'unified'} onClick={() => dispatch({ type: 'code/layout', layout: 'unified' })}>统一</button>
@@ -278,6 +350,8 @@ export function DiffStage() {
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
               targetSide={code.reveal?.file === file.path ? code.side : undefined}
+              navTarget={navTarget}
+              onNav={step}
               word={code.word}
             />
           ))}

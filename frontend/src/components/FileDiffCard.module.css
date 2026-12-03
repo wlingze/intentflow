@@ -1,7 +1,7 @@
 .card { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }
 .isViewed { border-color: var(--line); }
 .isViewed .head { opacity: 0.72; }
-.head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }
+.head { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }
 .toggle { border: 0; background: transparent; color: var(--dim); cursor: pointer; }
 .path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }
 .dir { color: var(--faint); }
@@ -48,16 +48,17 @@
 .wrap .cell, .wrap .code { height: auto; min-height: 22px; }
 .wrap .cell .code { min-width: 0; }
 .wrap .code { white-space: pre-wrap; overflow-wrap: anywhere; }
-.gap { min-height: 32px; display: flex; align-items: center; gap: 10px; cursor: pointer; background: var(--blue-soft); color: var(--dim); border-block: 1px solid var(--line); font: 11px var(--mono); }
-.expanders { flex: none; display: flex; align-self: stretch; width: 48px; background: color-mix(in srgb, var(--blue) 12%, transparent); }
-.expanders button { flex: 1; display: grid; place-items: center; padding: 2px 0; border: 0; background: transparent; color: var(--blue); cursor: pointer; font-size: 15px; line-height: 1; }
-.expanders .expandUp svg { transform: rotate(180deg); }
-.expanders button + button { border-left: 1px solid var(--line); }
-.expanders button:hover { background: var(--blue-soft); }
+/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */
+.gap { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }
+.gapNav { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }
+.gapNav button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }
+.gapNav button + button { border-left: 1px solid var(--line); }
+.gapNav button:hover { background: var(--panel-3); color: var(--ink); }
 .gapLabel { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .gapLabel:hover { color: var(--ink); }
-.gap em { margin-left: auto; padding-right: 10px; font: 10px var(--sans); color: var(--dim); }
-.hunkHead { min-height: 26px; padding: 3px 10px; background: var(--blue-soft); color: var(--dim); font: 11px/20px var(--mono); }
+.gapHint { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }
+.hunkHead { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }
+.hunkCurrent { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }
 .clean { padding: 12px; color: var(--dim); font: 12px var(--sans); }
 .hunkHead { display: flex; align-items: center; gap: 10px; }
 .hunkDone { color: var(--faint); }
