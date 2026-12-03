@@ -1,4 +1,4 @@
-import type { Payload, ReviewSession, ReviewSubmission, RevisionList, UpdateStatus } from '../types';
+import type { Payload, RangeSource, ReviewSession, ReviewSubmission, RevisionList, Thread, ThreadComment, ThreadsPayload, UpdateStatus } from '../types';
 
 export type ReviewEvent = 'COMMENT' | 'APPROVE' | 'REQUEST_CHANGES';
 
@@ -27,9 +27,17 @@ export interface WorkbenchSource {
   version?: string;
   /** 拉取脚本最新版本。失败时 reject 或返回 null，界面按失败静默。 */
   checkUpdate?: () => Promise<UserscriptUpdateInfo | null>;
+  /** 拉取某个版本的更新说明正文；失败时界面不显示摘要。 */
+  releaseNotes?: (tag: string) => Promise<string | null>;
   /** 有值表示能发布：显示在「提交 Review」菜单和顶栏的远端来源名。 */
   publishLabel?: string;
-  publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
+  /** GitHub 页面声明的可提交结论；缺省表示未知，不禁用。 */
+  allowedEvents?: ReviewEvent[];
+  publishReview?: (document: ReviewSession, event: ReviewEvent, body: string) => Promise<string>;
+  /** GitHub 已有评论线程；没有该能力时右侧栏只显示本地待提交意见。 */
+  threads?: ThreadsSource;
+  /** 提交范围切换；只有油猴宿主提供。 */
+  range?: RangeSource;
   /** 发布成功后结束工作台；失败时保留现场。 */
   exit?: () => void;
   /** 独立页面模式：返回 GitHub 原页面。 */
@@ -40,6 +48,13 @@ export interface WorkbenchSource {
   subscribe?: (listener: (payload: Payload, update?: SourceUpdate) => void) => () => void;
   /** 读取文件完整内容：GitHub 走 head/base 的 raw，独立页用本地 payload。 */
   fetchFile?: (path: string) => Promise<string>;
+}
+
+/** GitHub 已有评论线程的数据源。回复/Resolve 缺省表示只读。 */
+export interface ThreadsSource {
+  fetch: (fresh?: boolean) => Promise<ThreadsPayload>;
+  reply?: (thread: Thread, body: string) => Promise<ThreadComment | void>;
+  resolve?: (thread: Thread, resolved: boolean) => Promise<void>;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as
@@ -68,6 +83,17 @@ export async function fetchUpdateStatus(): Promise<UpdateStatus> {
   return jsonResponse<UpdateStatus>(await fetch(apiPath('update.json'), { cache: 'no-store' }));
 }
 
+/** GitHub release 正文。匿名接口够用；调用方只在用户点开更新面板时请求。 */
+export async function fetchReleaseNotes(tag: string): Promise<string> {
+  const response = await fetch(`https://api.github.com/repos/wlingze/intentflow/releases/tags/${encodeURIComponent(tag)}`, {
+    headers: { Accept: 'application/vnd.github+json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new Error(`GitHub ${response.status}`);
+  const body = await response.json() as { body?: string | null };
+  return body.body ?? '';
+}
+
 // 服务端先写完 200 再关闭监听；网络在响应后断开属于成功路径。
 export async function shutdownServer(): Promise<void> {
   await jsonResponse<{ status: string }>(await fetch(apiPath('shutdown'), {
@@ -78,7 +104,7 @@ export async function shutdownServer(): Promise<void> {
   }));
 }
 
-export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions };
+export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions, releaseNotes: fetchReleaseNotes };
 
 export async function submitReview(request: ReviewSubmission): Promise<{ status: string }> {
   return jsonResponse<{ status: string }>(await fetch(apiPath('submission'), {

@@ -1,6 +1,8 @@
 import { buildPayload, buildPreviewPayload } from './payload.js';
 import { createPageReader, importComments, mapReview, reviewFingerprint, sameInlineComment, submitReview } from './github.js';
+import { fetchThreads, replyThread, resolveThread } from './threads.js';
 import { patchFromPage, previewFilesFromPage, pullFromPage, viewerFromPage } from './githubPage.js';
+import { createRangeSource } from './range.js';
 import { indexPatch, parsePatch } from './patch.js';
 import { parsePatchAsync } from './patchWorkerClient.js';
 
@@ -142,12 +144,13 @@ async function loadPr(reader, pr, live, emit) {
   }
 }
 
-export function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate } = {}) {
+export function createPrSource(pr, { live = document, onExit, onBack, version, checkUpdate, releaseNotes } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
   const listeners = new Set();
   let attempt = null;
   let snapshot;
+  let latest = null;
 
   // 同步快照：只读文件名和分支，不发请求。页面没有文件名时返回空列表，
   // 工作台仍会画文件树骨架。
@@ -168,6 +171,7 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
     const current = { ready };
     attempt = current;
     const emit = (payload, revisions, update) => {
+      latest = payload;
       resolve({ payload, revisions });
       for (const listener of listeners) { try { listener(payload, update); } catch { /* 订阅方自己处理 */ } }
     };
@@ -179,27 +183,39 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
   };
   // 关闭再打开时沿用同一次读取；失败后重试会重新开始。
   const load = () => start();
+  const range = createRangeSource(pr, {
+    pull: reader.pull(), signal: controller.signal, meta: metaFor(pr, reader.pull()),
+    fullPayload: async () => latest ?? (await load().ready).payload,
+  });
+  const initialHash = globalThis.location?.hash || '';
+  const restoreHash = () => {
+    try {
+      const keep = initialHash && !initialHash.startsWith('#intentflow') ? initialHash : '';
+      globalThis.history.replaceState(null, '', `${globalThis.location.pathname}${globalThis.location.search}${keep}`);
+    } catch { /* 独立页面没有 history */ }
+  };
 
-  const publish = async (document, event) => {
-    const diff = await reader.fetchDiff(true);
-    const review = mapReview(document, diff, indexPatch((await parsePatchAsync(diff, { signal: controller.signal })).files));
-    if (!review.comments.length && !review.body.trim() && event === 'COMMENT') {
+  const publish = async (document, event, bodyPrefix = '') => {
+    // 首屏已经解析过 diff 与评论：提交前复用缓存，不再重新拉全量。
+    const diff = await reader.fetchDiff();
+    const review = mapReview(document, diff, indexPatch((await parsePatchAsync(diff, { signal: controller.signal })).files), bodyPrefix);
+    const hasBody = !!review.body.trim();
+    if (!review.comments.length && !hasBody && event === 'COMMENT') {
       throw new Error('没有可发布的评论；请先写一条评审意见');
     }
     const posting = [review.body, ...review.comments.map(reviewFingerprint)].join('\n');
     const key = digest(`${event}\n${posting}`);
     const ledger = readLedger(pr);
-    const existing = await reader.fetchComments(true);
+    const existing = await reader.fetchComments();
     const existingInline = existing.filter((item) => item.kind === 'inline');
     const existingReviews = existing.filter((item) => item.kind === 'review');
     const plans = review.comments.filter((comment) => !existingInline.some((item) => sameInlineComment(item, comment)));
-    const bodySeen = !!review.body.trim() && existingReviews.some((item) => normalize(item.body) === normalize(review.body));
-    if (!plans.length && (!review.body.trim() || bodySeen)) {
-      if (ledger[key] || existingInline.length || bodySeen) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
-    }
-    // 同一份评审已确认过：连点或刷新后重发都不再提交。页面评论被删时
-    // 需要用户改正文或清 sessionStorage，优先保证不重复。
-    if (ledger[key]) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
+    const bodySeen = hasBody && existingReviews.some((item) => normalize(item.body) === normalize(review.body));
+    const isEmptyDecision = !review.comments.length && !hasBody;
+    // 只跳过确实重复的那一份；不能用「这个 PR 已有任意行内评论」判断。
+    if (!plans.length && hasBody && bodySeen) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
+    // 同一份内容连点或刷新后重发都不再提交。空决策不写 ledger，允许以后再通过 / 拒绝。
+    if (!isEmptyDecision && ledger[key]) return `已在 GitHub 上发布，未重复提交（${review.comments.length} 条行内评论）`;
     // 摘要已在页面上时不再重复提交摘要，只补缺失的行内评论。
     const body = bodySeen ? '' : review.body;
     const context = await reader.getPublishContext();
@@ -208,41 +224,60 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
     const result = await submitReview(pr, { ...review, body, comments: plans, event }, {
       token, context, getToken: (fresh) => reader.getToken(fresh), signal: controller.signal,
     });
-
-    // 重抓确认：提交接口成功不等于页面上已经能看到。
-    const after = await reader.fetchComments(true);
-    const missing = plans.filter((comment) => !after.some((item) => sameInlineComment(item, comment) && !item.pending));
-    if (missing.length) {
-      throw new Error(`GitHub 已接受提交，但重抓只确认 ${plans.length - missing.length}/${plans.length} 条行内评论；未自动重发。缺失：${missing.map((item) => `${item.path}:${item.line}`).join('、')}`);
+    if (!isEmptyDecision) {
+      ledger[key] = Date.now();
+      writeLedger(pr, ledger);
     }
-    const summarySeen = !body.trim() || after.some((item) => item.kind === 'review' && normalize(item.body) === normalize(body));
-    ledger[key] = Date.now();
-    writeLedger(pr, ledger);
     const skipped = review.skipped ? `，${review.skipped} 条未映射进 diff 的评论写进了摘要` : '';
-    const warning = body.trim() && !summarySeen ? '；摘要尚未在重抓页面中出现，请刷新确认' : '';
-    return `已提交 ${result.comments} 条行内评论${skipped}${warning}`;
+    const decision = { APPROVE: '通过', REQUEST_CHANGES: '要求修改' }[event];
+    if (isEmptyDecision) return `已提交评审：${decision || '评论'}`;
+    if (!result.comments) return `已提交评审摘要${skipped}`;
+    return `已提交 ${result.comments} 条行内评论${skipped}`;
   };
   // 同一页面连点两次只发一次。
   let publishing;
+  let threadContext;
+  const publishContext = () => {
+    if (!threadContext) {
+      threadContext = reader.getPublishContext().catch((error) => { threadContext = undefined; throw error; });
+    }
+    return threadContext;
+  };
   return {
     publishLabel: 'GitHub',
+    allowedEvents: (() => {
+      const raw = reader.pull().allowedNonCommentReviewTypes;
+      if (!Array.isArray(raw)) return undefined;
+      return [
+        'COMMENT',
+        ...(raw.some((value) => /approve/i.test(value)) ? ['APPROVE'] : []),
+        ...(raw.some((value) => /request|change/i.test(value)) ? ['REQUEST_CHANGES'] : []),
+      ];
+    })(),
+    threads: {
+      fetch: (fresh) => fetchThreads(pr, { viewer: viewerFromPage(live), author: reader.pull().author, signal: controller.signal, fresh }),
+      reply: async (thread, body) => replyThread(pr, thread, body, { context: await publishContext(), signal: controller.signal }),
+      resolve: async (thread, resolved) => resolveThread(pr, thread, resolved, { context: await publishContext(), signal: controller.signal }),
+    },
+    range: { load: range.load, select: range.select, current: range.current, reflect: range.reflect },
     back: onBack,
     // 页面在 github.com 上，没有本地服务的 api/update.json。
     updateCheck: false,
     version,
     checkUpdate,
+    releaseNotes,
     preview,
     fetchFile: (path) => reader.fetchFile(path),
     fetchPayload: async () => (await load().ready).payload,
     fetchRevisions: async () => (await load().ready).revisions,
     // 首屏之后还有分批正文、评论和页面 JSON 升级，工作台按订阅合并。
     subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
-    publishReview: (document, event) => {
+    publishReview: (document, event, body) => {
       if (publishing) return publishing;
-      publishing = publish(document, event).finally(() => { publishing = undefined; });
+      publishing = publish(document, event, body).finally(() => { publishing = undefined; });
       return publishing;
     },
-    exit: onExit,
+    exit: () => { restoreHash(); onExit?.(); },
     dispose: () => controller.abort(),
   };
 }

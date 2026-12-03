@@ -80,6 +80,8 @@ test('pullFromPage prefers embedded PR data and can read branch refs', () => {
     title: 'Fix it',
     base: { ref: 'main', sha: 'a1' },
     head: { ref: 'feat', sha: 'b2' },
+    author: '',
+    allowedNonCommentReviewTypes: null,
   });
   const classic = parse('<div class="commit-ref"><span class="css-truncate-target">base-branch</span></div><div class="commit-ref">head-branch</div>');
   assert.equal(pullFromPage(classic).base.ref, 'base-branch');

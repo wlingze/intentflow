@@ -1,0 +1,78 @@
+.root { position: relative; display: flex; flex: none; }
+
+/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 6px;
+  border: 1px solid var(--amber-line);
+  border-radius: 999px;
+  background: var(--amber-soft);
+  color: var(--amber);
+  font: 9.5px/1 var(--mono);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.badge:hover, .badge:focus-visible { border-color: var(--amber); }
+.dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+.panel {
+  position: absolute;
+  top: calc(100% + 9px);
+  left: -4px;
+  z-index: 130;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 280px;
+  max-width: calc(100vw - 24px);
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  color: var(--ink);
+  font-size: 12px;
+}
+
+.versions { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }
+.versions b { color: var(--ink); font-weight: 600; }
+.arrow { color: var(--faint); }
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  max-height: 92px;
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.notes li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.notes li::before { content: '·'; margin-right: 5px; color: var(--faint); }
+
+.notesLink { color: var(--blue); font-size: 11px; text-decoration: none; }
+.notesLink:hover { text-decoration: underline; }
+
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+.dismiss {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11px;
+  cursor: pointer;
+}
+.dismiss:hover { color: var(--ink); }
+.update { text-decoration: none; }
+
+@media(max-width: 650px) {
+  .panel { left: -32px; }
+}

@@ -370,7 +370,7 @@ export function formatBytes(bytes: number): string {
 
 // Format helpers, theme, shared hooks and presentational components live in
 // this package so every consumer renders the same primitives.
-export { baseName, cx, dirName, escapeHtml, shortPath, timeLabel } from './format';
+export { baseName, cx, dirName, escapeHtml, relativeTime, shortPath, timeLabel } from './format';
 export {
   applyTheme,
   loadThemeMode,

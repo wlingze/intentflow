@@ -19,10 +19,11 @@ if (!author || !homepage || !repository || !license) {
 const support = `${repository.replace(/\.git$/, '')}/issues`;
 // 发布工作流按 tag 传入版本；本地构建跟随 package.json。
 const version = process.env.INTENTFLOW_VERSION || packageVersion;
-if (!/^\d+\.\d+\.\d+(?:\.\d{8})?$/.test(version)) {
+if (!/^\d+\.\d+\.\d+(?:\.\d+)?$/.test(version)) {
   throw new Error(`unsupported userscript version: ${version}`);
 }
-const updateURL = 'https://github.com/wlingze/intentflow/releases/latest/download/intentflow.user.js';
+// 固定 tag 的滚动 release，脚本的 @updateURL 不随版本变化。
+const updateURL = 'https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js';
 const header = `// ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
@@ -38,6 +39,7 @@ const header = `// ==UserScript==
 // @grant        GM_xmlhttpRequest
 // @grant        GM_deleteValue
 // @connect      github.com
+// @connect      api.github.com
 // @connect      patch-diff.githubusercontent.com
 // @connect      raw.githubusercontent.com
 // @run-at       document-idle

@@ -63,6 +63,46 @@ jobs:
       - name: Build
         run: pnpm build
 
+  userscript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            chrome/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
+
+      # chrome 直接打包 frontend/src，Vite 从 frontend/node_modules 解析依赖。
+      - name: Install frontend deps
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      - name: Install userscript deps
+        working-directory: chrome
+        run: pnpm install --frozen-lockfile
+
+      - name: Test userscript
+        working-directory: chrome
+        run: pnpm test
+
+      - name: Build userscript
+        working-directory: chrome
+        run: pnpm build
+
+      - name: Assert userscript header
+        working-directory: chrome
+        run: |
+          version=$(node -p "require('./package.json').version")
+          ../scripts/assert-userscript.sh dist/intentflow.user.js "$version"
+
   contract:
     runs-on: ubuntu-latest
     steps:

@@ -17,3 +17,5 @@
 .footer { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .hint { color: var(--faint); font-size: 10.5px; }
 .error { color: var(--red); font-size: 10.5px; }
+.actions { display: flex; align-items: center; gap: 8px; }
+.shortcut { color: var(--faint); font-size: 10.5px; white-space: nowrap; }

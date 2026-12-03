@@ -6,16 +6,16 @@ const files = [{ path: 'long.go' }, { path: 'b.go' }, { path: 'c.go' }];
 const offsets = [16, 16 + 2000 + 14, 16 + 2000 + 14 + 55, 16 + 2000 + 14 + 55 + 55];
 
 describe('collapseAnchor', () => {
-  it('stops at the next file after collapsing a long file', () => {
-    expect(collapseAnchor(files, 'long.go')).toEqual({ path: 'b.go', index: 1, bottom: false });
+  it('keeps the folded file itself so its header can be pinned', () => {
+    expect(collapseAnchor(files, 'long.go')).toEqual({ path: 'long.go', index: 0, bottom: false });
   });
 
-  it('stops at the middle file', () => {
-    expect(collapseAnchor(files, 'b.go')).toEqual({ path: 'c.go', index: 2, bottom: false });
+  it('keeps a middle file as the target', () => {
+    expect(collapseAnchor(files, 'b.go')).toEqual({ path: 'b.go', index: 1, bottom: false });
   });
 
-  it('scrolls to the bottom after collapsing the last file', () => {
-    expect(collapseAnchor(files, 'c.go')).toEqual({ path: null, index: -1, bottom: true });
+  it('marks the last file so the list scrolls to the bottom', () => {
+    expect(collapseAnchor(files, 'c.go')).toEqual({ path: 'c.go', index: 2, bottom: true });
   });
 
   it('ignores an unknown file', () => {

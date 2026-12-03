@@ -42,11 +42,19 @@ export function themeTarget(): HTMLElement {
   return host ?? document.documentElement;
 }
 
+function paint(element: HTMLElement, resolved: ResolvedTheme): void {
+  element.dataset.theme = resolved;
+  element.style.colorScheme = resolved;
+}
+
 export function applyTheme(target: HTMLElement | null = themeTarget(), mode: ThemeMode = loadThemeMode()): ResolvedTheme {
   const resolved = resolveTheme(mode);
   if (target) {
-    target.dataset.theme = resolved;
-    target.style.colorScheme = resolved;
+    paint(target, resolved);
+    // 油猴宿主在 GitHub 页面里：只给 host 上色时，组件里的 --panel 等变量仍会
+    // 继承 GitHub 的深色值。同步写到 shadow 内的 #root，让工作台自己接管。
+    const appRoot = target.shadowRoot?.querySelector<HTMLElement>('#root');
+    if (appRoot) paint(appRoot, resolved);
   }
   return resolved;
 }

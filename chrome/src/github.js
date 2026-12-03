@@ -388,7 +388,7 @@ function inRange(ranges, start, end) {
   return ranges.some((range) => start >= range.start && end <= range.end);
 }
 
-export function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText).files)) {
+export function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText).files), bodyPrefix = '') {
   const inline = [];
   const general = [];
   const unmapped = [];
@@ -419,6 +419,7 @@ export function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText)
   }
 
   const body = [];
+  if (String(bodyPrefix).trim()) body.push(String(bodyPrefix).trim());
   if (general.length) body.push(`## 整体意见\n\n${general.join('\n\n')}`);
   if (unmapped.length) body.push(`## 未映射到当前 diff 的评论\n\n${unmapped.join('\n')}`);
   return { body: body.join('\n\n'), comments: inline, skipped: unmapped.length };
@@ -484,7 +485,7 @@ const responseId = (text, prefix) => {
 const aborted = () => new DOMException('已关闭工作台', 'AbortError');
 
 // 网页表单不是公开 API：不能重试 POST，超时后结果未知。
-async function postNativeForm(path, fields, token, { signal, fetchImpl = fetch, timeout = 30_000 } = {}) {
+async function postNativeForm(path, fields, token, { signal, fetchImpl = fetch, timeout = 15_000 } = {}) {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeout);
@@ -525,10 +526,10 @@ async function postNativeForm(path, fields, token, { signal, fetchImpl = fetch, 
   }
 }
 
-const jsonEvent = (event) => ({ APPROVE: 'approve', REQUEST_CHANGES: 'request_changes' }[event] || 'comment');
+const jsonEvent = (event) => ({ APPROVE: 'approve', REQUEST_CHANGES: 'request changes' }[event] || 'comment');
 
 // 新版 Files 页的写接口是 same-origin JSON；POST/PUT 不重试，超时结果未知。
-async function postPageJSON(path, { method = 'POST', body, nonce, signal, fetchImpl = fetch, timeout = 30_000, action = '提交' } = {}) {
+export async function postPageJSON(path, { method = 'POST', body, nonce, signal, fetchImpl = fetch, timeout = 15_000, action = '提交' } = {}) {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; controller.abort(); }, timeout);
@@ -566,7 +567,7 @@ async function postPageJSON(path, { method = 'POST', body, nonce, signal, fetchI
     return { status: response.status, url: response.url, text, json };
   } catch (error) {
     if (signal?.aborted) throw aborted();
-    if (timedOut) throw new Error(`${action}超时（结果未知，请刷新 PR 确认；未自动重试）`);
+    if (timedOut) throw new Error(`${action}超时（15 秒；结果未知，请刷新 PR 确认；草稿仍保留，可重试）`);
     throw error;
   } finally {
     clearTimeout(timer);
@@ -574,7 +575,7 @@ async function postPageJSON(path, { method = 'POST', body, nonce, signal, fetchI
   }
 }
 
-export async function submitReviewJson(pr, review, { context, signal, fetchImpl = fetch, timeout = 30_000 } = {}) {
+export async function submitReviewJson(pr, review, { context, signal, fetchImpl = fetch, timeout = 15_000 } = {}) {
   const base = `/${pr.owner}/${pr.repo}/pull/${pr.number}`;
   const headOid = context?.headOid || '';
   const baseOid = context?.baseOid || '';
@@ -628,12 +629,16 @@ export async function submitReviewJson(pr, review, { context, signal, fetchImpl 
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const suffix = posted ? `（已创建 ${posted} 条待提交评论，可在 GitHub 页面继续）` : '';
-    throw new Error(`${message}${suffix}`);
+    // 自审的 422 是 GitHub 的规则，不是请求格式错误；直接给出可操作的说明。
+    const selfReview = error?.status === 422 && /Oh no|422/i.test(`${message} ${error?.body || ''}`)
+      ? '；GitHub 拒绝了对自己的 PR 通过/要求修改。请改用「评论」，或让其他评审者操作'
+      : '';
+    throw new Error(`${message}${selfReview}${suffix}`);
   }
   return { comments: posted, event: review.event || 'COMMENT', ids };
 }
 
-export async function submitReview(pr, review, { token, getToken, context, signal, fetchImpl = fetch, timeout = 30_000 } = {}) {
+export async function submitReview(pr, review, { token, getToken, context, signal, fetchImpl = fetch, timeout = 15_000 } = {}) {
   if (context?.nonce && context?.headOid) {
     return submitReviewJson(pr, review, { context, signal, fetchImpl, timeout });
   }
@@ -668,7 +673,11 @@ export async function submitReview(pr, review, { token, getToken, context, signa
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     const suffix = posted ? `（已创建 ${posted} 条待提交评论，可在 GitHub 页面继续）` : '';
-    throw new Error(`${message}${suffix}`);
+    // 自审的 422 是 GitHub 的规则，不是请求格式错误；直接给出可操作的说明。
+    const selfReview = error?.status === 422 && /Oh no|422/i.test(`${message} ${error?.body || ''}`)
+      ? '；GitHub 拒绝了对自己的 PR 通过/要求修改。请改用「评论」，或让其他评审者操作'
+      : '';
+    throw new Error(`${message}${selfReview}${suffix}`);
   }
   return { comments: posted, event: review.event || 'COMMENT', ids };
 }

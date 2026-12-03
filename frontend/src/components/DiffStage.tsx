@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useApp, useAppDispatch } from '../state/AppProvider';
+import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
+import { RangePicker } from './RangePicker';
 import { IconBranch, IconChevronDown, IconChevronUp } from './Icons';
 import {
   estimateFileHeight,
@@ -13,20 +14,21 @@ import {
   targetBefore,
   viewportTarget,
   FILE_CHROME,
-  FILE_GAP,
   LIST_PAD_TOP,
   type NavAnchor,
 } from '@intentflow/ui/diff';
-import { collapseAnchor, onUserScroll, sortedPaths } from '@intentflow/ui/virtual';
+import { anchorScrollTop, collapseAnchor, sortedPaths } from '@intentflow/ui/virtual';
 import { appActiveElement, appQuery } from '../lib/dom';
 import { markOnce } from '../lib/marks';
+import { onUserScroll } from '@intentflow/ui/virtual';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };
 const EMPTY_HEIGHTS = new Map<string, number>();
 
 export function DiffStage() {
-  const { code, viewed, payload, comments, reviewedHunks, preview, pending } = useApp();
+  const { code, viewed, payload, comments, reviewedHunks, preview, pending, threads, range } = useApp();
+  const source = useWorkbenchSource();
   const dispatch = useAppDispatch();
   const { files, stats, truncated, skipped, digests } = useReviewData();
   const pendingSet = useMemo(() => new Set(pending), [pending]);
@@ -109,6 +111,7 @@ export function DiffStage() {
   const pinStop = useRef<(() => void) | null>(null);
   // 批量收起会在同一次提交里触发所有卡片的收起：只认第一张，视口才不跳。
   const pinQueued = useRef(false);
+  const pendingFold = useRef<string | null>(null);
   // 批量收起时卡片自己的 onCollapse 一律让位，由 markAll 统一钉住锚点。
   const batching = useRef(false);
   const pinContent = useCallback((path: string, contentTop: number, offset: number) => {
@@ -154,27 +157,117 @@ export function DiffStage() {
     };
     frame = requestAnimationFrame(align);
   }, []);
-  useEffect(() => () => pinStop.current?.(), []);
-  const onCollapse = useCallback((path: string, offset: number) => {
-    if (batching.current || pinQueued.current) return;
-    pinQueued.current = true;
-    queueMicrotask(() => { pinQueued.current = false; });
+  // 单张卡折叠：把它自己的标题钉在工具条下方。
+  // 先等折叠提交，再用两帧校正；每次只写一次 scrollTop，不让视口先跳再回弹。
+  const pinFold = useCallback((path: string, index: number) => {
     const root = scroller.current;
-    const contentTop = root ? root.scrollTop + offset : 0;
+    if (!root) return;
+    pinStop.current?.();
+    let frame = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    pinStop.current = stop;
+    const release = onUserScroll(root, stop);
+    const selector = `[data-file="${cssEscape(path)}"]`;
+    // scrollIntoView 会连带滚动工作台外壳；外壳滚动后 stage head 会躲到顶栏后面。
+    // 每次对齐前把外壳复位，只让 diff 自己的滚动容器动。
+    // scrollIntoView 会一路滚到 shadow root 里的 #root（overflow:hidden 也能滚）。
+    // 把 root 之外的每个滚动祖先都复位，stage head 才不会被顶栏遮住。
+    const resetOuter = () => {
+      const boundary = root.getRootNode();
+      let node = root.parentElement;
+      while (node && node !== boundary) {
+        if (node.scrollTop) node.scrollTop = 0;
+        node = node.parentElement;
+      }
+    };
+    const align = (pass: number) => {
+      frame = 0;
+      if (cancelled) return;
+      const card = root.querySelector<HTMLElement>(selector);
+      if (!card) {
+        // 虚拟窗口没有挂上这张卡：按占位高度直接定位，不等卡片出现。
+        if (pass === 0) {
+          const top = anchorScrollTop(offsetsRef.current, index, 0);
+          if (Math.abs(root.scrollTop - top) > 1) {
+            root.scrollTop = top;
+            setScrollTop(top);
+          }
+        }
+      } else {
+        const head = card.querySelector<HTMLElement>('[data-file-head]') ?? card;
+        if (pass === 0) {
+          // 折叠后的第一帧：一次滚到卡头，不先跳到别处。
+          head.scrollIntoView({ block: 'start', inline: 'nearest' });
+          resetOuter();
+        } else {
+          // 第二帧：补偿顶部 sticky 工具条实际占用的高度。
+          resetOuter();
+          const delta = head.getBoundingClientRect().top - (root.getBoundingClientRect().top + stickyInset(root));
+          if (Math.abs(delta) > 0.5) {
+            root.scrollTop += delta;
+            setScrollTop(root.scrollTop);
+          }
+          if (pass >= 1) focusCardHead(root, path);
+        }
+      }
+      if (pass < 2) frame = requestAnimationFrame(() => align(pass + 1));
+      else { pinStop.current = null; release(); }
+    };
+    frame = requestAnimationFrame(() => align(0));
+  }, []);
+  useEffect(() => () => pinStop.current?.(), []);
+  const applyFold = useCallback((path: string) => {
+    const root = scroller.current;
     const anchor = collapseAnchor(files, path);
     if (anchor.bottom) {
+      pinStop.current?.();
       if (root) {
-        requestAnimationFrame(() => {
+        let frame = 0;
+        let cancelled = false;
+        const stop = () => { cancelled = true; if (frame) cancelAnimationFrame(frame); frame = 0; };
+        pinStop.current = stop;
+        const settle = (pass: number) => {
+          frame = 0;
+          if (cancelled) return;
+          const boundary = root.getRootNode();
+          let node = root.parentElement;
+          while (node && node !== boundary) { if (node.scrollTop) node.scrollTop = 0; node = node.parentElement; }
           root.scrollTop = root.scrollHeight;
           setScrollTop(root.scrollTop);
-        });
+          if (pass === 0) {
+            frame = requestAnimationFrame(() => settle(1));
+            return;
+          }
+          focusCardHead(root, path);
+          pinStop.current = null;
+        };
+        frame = requestAnimationFrame(() => settle(0));
       }
       dispatch({ type: 'toast/show', message: '已到最后一个文件', kind: 'info' });
       return;
     }
-    // 下一个文件的卡头 = 当前卡头 + 收起后的卡高 + 卡片间距。
-    if (anchor.path) pinContent(anchor.path, contentTop + FILE_CHROME + FILE_GAP, offset);
-  }, [files, pinContent, dispatch]);
+    pinFold(path, anchor.index);
+  }, [files, pinFold, dispatch]);
+  // 同一 tick 里连点多张卡：只保留最后一次，等折叠提交后统一定位。
+  // 不能直接 return，否则最后一次点击会被前一次的去重挡掉。
+  const onCollapse = useCallback((path: string, offset: number) => {
+    void offset;
+    if (batching.current) return;
+    pendingFold.current = path;
+    if (pinQueued.current) return;
+    pinQueued.current = true;
+    queueMicrotask(() => {
+      pinQueued.current = false;
+      const next = pendingFold.current;
+      pendingFold.current = null;
+      if (next) applyFold(next);
+    });
+  }, [applyFold]);
   // 子卡片的 effect 先跑、本组件的 effect 后跑：等它们都跳过之后再解锁。
   useEffect(() => { batching.current = false; }, [viewed]);
   // 批量收起：钉住当前视口里第一张卡，视口不整体跳走。
@@ -198,6 +291,10 @@ export function DiffStage() {
   const base = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? '';
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
   const scroller = useRef<HTMLDivElement>(null);
+  // 切换范围后回到第一张卡；只换数据，不整页重挂。
+  useEffect(() => {
+    if (range?.token) scroller.current?.scrollTo({ top: 0, behavior: 'auto' });
+  }, [range?.token]);
   const visible = useRef<string[]>([]);
   const [scrollTop, setScrollTop] = useState(0);
   const [viewport, setViewport] = useState(800);
@@ -208,6 +305,8 @@ export function DiffStage() {
   heights.current = measured;
 
   const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
+  const rangeOption = range?.options.find((option) => option.id === range.current);
+  const emptyRange = range && range.current !== 'all';
   // 文件级窗口：只挂视口附近 ±1 屏的卡片，其余用等高占位。
   // 占位高度只算本次布局会渲染的改动行，不是整份文件的行数；
   // 分栏、换行、已查看折叠都参与，卡片挂载后高度不再骤变。
@@ -389,9 +488,10 @@ export function DiffStage() {
   }, [files.length, preview, pending.length]);
 
   return (
-    <section className={styles.stage} aria-label="代码改动">
-      <header className={styles.head}>
+    <section className={styles.stage} aria-label="代码改动" data-stage>
+      <header className={styles.head} data-stage-head>
         <div className={styles.title}>
+          <RangePicker />
           <IconBranch width={14} height={14} />
           <b title={`${base} → ${after}`}>{base} → {after}</b>
           <span className={styles.count}>{files.length} 个文件</span>
@@ -441,8 +541,10 @@ export function DiffStage() {
           </div>}
           {!files.length && !preview && (
             <div className={styles.empty}>
-              <p>没有文件改动。</p>
-              <span>确认基线正确，或先修改代码。</span>
+              <p>{!range ? '没有文件改动。' : rangeOption?.kind === 'last-review' ? '上次 review 之后没有新提交。' : emptyRange ? '这个范围没有改动文件。' : '没有文件改动。'}</p>
+              <span>{emptyRange ? (rangeOption?.kind === 'last-review' ? '新的提交推送后会出现在这里。' : '换个提交，或回到全部改动。') : '确认基线正确，或先修改代码。'}</span>
+              {range && range.current !== 'all' && source.range && <button type="button" className="btn btnSmall"
+                disabled={Boolean(range.loading)} onClick={() => dispatch({ type: 'range/loading', id: 'all' })}>回到全部改动</button>}
             </div>
           )}
           {renderStart > 0 && <div aria-hidden style={{ height: Math.max(0, offsets[renderStart] - LIST_PAD_TOP) }} />}
@@ -457,6 +559,7 @@ export function DiffStage() {
               stat={stats.get(file.path) ?? EMPTY_STAT}
               comments={comments}
               reviewedHunks={reviewedHunks}
+              threads={threads?.items ?? []}
               pending={pendingSet.has(file.path)}
               visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}
@@ -483,4 +586,27 @@ export function DiffStage() {
 function cssEscape(value: string): string {
   if (typeof CSS !== 'undefined' && typeof CSS.escape === 'function') return CSS.escape(value);
   return value.replace(/["\\]/g, '\\$&');
+}
+
+/** 顶部 sticky 工具条盖住滚动容器的像素数；没有盖住时为 0。 */
+function stickyInset(root: HTMLElement): number {
+  const rootTop = root.getBoundingClientRect().top;
+  let inset = 0;
+  const head = root.closest<HTMLElement>('[data-stage]')?.querySelector<HTMLElement>('[data-stage-head]');
+  if (head) {
+    const rect = head.getBoundingClientRect();
+    if (rect.bottom > rootTop) inset = Math.max(inset, rect.bottom - rootTop);
+  }
+  for (const element of root.querySelectorAll<HTMLElement>('[data-sticky-top]')) {
+    const rect = element.getBoundingClientRect();
+    if (rect.top <= rootTop + 1 && rect.bottom > rootTop) inset = Math.max(inset, rect.bottom - rootTop);
+  }
+  return inset;
+}
+
+/** 折叠后把焦点留在卡头按钮上，读屏能读到 aria-expanded=false。 */
+function focusCardHead(root: HTMLElement, path: string): void {
+  const head = root.querySelector<HTMLElement>(`[data-file="${cssEscape(path)}"] [data-file-head]`);
+  const target = head?.querySelector<HTMLElement>('button') ?? head;
+  target?.focus?.({ preventScroll: true });
 }

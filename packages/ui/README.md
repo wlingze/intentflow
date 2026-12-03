@@ -73,7 +73,7 @@ import '@intentflow/ui/styles.css';
 
 ### Format 与类型
 
-`cx`、`baseName`、`dirName`、`shortPath`、`timeLabel`、`escapeHtml`、`formatDuration`、`formatBytes`。
+`cx`、`baseName`、`dirName`、`shortPath`、`timeLabel`、`relativeTime`、`escapeHtml`、`formatDuration`、`formatBytes`。
 
 结构类型：`CodeFile`（`path/old_path/status/language/before/after`）、`CodeStatus`、`Side`。
 

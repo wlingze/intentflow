@@ -8,6 +8,7 @@
 .actions > :first-child { margin-right: auto; }
 .actions .btn { height: 24px; padding: 0 6px; font-size: 11px; }
 .confirm { margin-right: auto; color: var(--dim); font-size: 11px; }
+.shortcut { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }
 .error { margin: 4px 0 0; color: var(--red); font-size: 11px; }
 .resolved { background: var(--panel-2); }
 .edit { padding: 8px 10px 4px; }

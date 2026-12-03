@@ -5,7 +5,7 @@ import { useWorkbenchSource } from '../state/AppProvider';
 import { useEffect, useState } from 'react';
 import { SubmitMenu } from './SubmitMenu';
 import { ThemeMenu } from './ThemeMenu';
-import { UserscriptUpdate } from './UserscriptUpdate';
+import { UpdateBadge } from './UpdateBadge';
 import { IconBranch, IconChevronUp, IconFiles, IconPanel, IconSearch } from './Icons';
 import { baseSummary } from '../lib/baseStatus';
 import { appQuery } from '../lib/dom';
@@ -43,6 +43,7 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   const dels = [...stats.values()].reduce((sum, stat) => sum + stat.dels, 0);
   return <header className={styles.top}>
     <span className={styles.mark} title="intentflow">if</span>
+    <UpdateBadge />
     <div className={styles.identity}>
       <div className={styles.repo} title={ctx?.repository}>{ctx?.repository.split('/').filter(Boolean).slice(-2).join('/') || 'intentflow'}</div>
       <div className={styles.branchRow}><IconBranch width={13} height={13} /><span className={styles.branch} title={ctx?.branch}>{ctx?.branch}</span><span className={styles.local}>{kind}</span></div>
@@ -52,7 +53,6 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
     <div className={styles.stats}><span>{viewed.length}/{files.length} 已查看</span><b className={styles.plus}>+{adds}</b><b className={styles.minus}>−{dels}</b></div>
     <div className={styles.actions}>
       {source.back && <button type="button" className={styles.back} title="返回 GitHub 原页面" onClick={source.back}>返回 GitHub</button>}
-      <UserscriptUpdate />
       <button type="button" className={styles.toTop} aria-label="回到顶部" title="回到顶部 (Home)" disabled={!canTop} onClick={toTop}><IconChevronUp width={15} height={15} /></button>
       <div className={styles.searchWrap}>
         <button type="button" aria-label="搜索全部 diff" title="搜索全部 diff (Ctrl+F)" onClick={onSearch}><IconSearch width={16} height={16} /></button>

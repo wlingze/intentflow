@@ -1,0 +1,129 @@
+name: userscript
+
+# 油猴脚本单独发布：与 CLI 的 release.yml 无关。
+# 每次 master 上的脚本或共享前端变化都会重建，并滚动替换 `userscript` release。
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'chrome/**'
+      - 'frontend/**'
+      - 'packages/**'
+      - 'scripts/assert-userscript.sh'
+      - '.github/workflows/userscript.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  # 推送 website/ 后显式触发 pages.yml；GITHUB_TOKEN 的 push 不会自动带起其他 workflow。
+  actions: write
+
+# 同一个 tag 不能并发改写；排队执行，不取消已开始的发布。
+concurrency:
+  group: userscript-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: |
+            chrome/pnpm-lock.yaml
+            frontend/pnpm-lock.yaml
+
+      # 脚本打包 frontend/src；Vite 从 frontend/node_modules 解析其中的依赖。
+      - name: Install frontend deps
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile
+
+      # 版本号 = 主干版本 + CI 构建号。构建号只增不减，脚本的更新检查按数字段比较。
+      - name: Resolve version
+        id: v
+        run: |
+          set -euo pipefail
+          base=$(node -e 'process.stdout.write(require("./chrome/package.json").version)')
+          {
+            echo "version=${base}.${GITHUB_RUN_NUMBER}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build userscript
+        working-directory: chrome
+        env:
+          INTENTFLOW_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm test
+          pnpm build
+          ../scripts/assert-userscript.sh dist/intentflow.user.js "$INTENTFLOW_VERSION"
+
+      # 固定 tag 的滚动 release：先删同名 release 与 tag，再重建，下载地址保持不变。
+      - name: Publish rolling release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: userscript
+          VERSION: ${{ steps.v.outputs.version }}
+          SHA: ${{ github.sha }}
+          RUN: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release delete "$TAG" --cleanup-tag --yes
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/$TAG")" ]; then
+            git push origin ":refs/tags/$TAG"
+          fi
+          sha=$(sha256sum chrome/dist/intentflow.user.js | cut -d' ' -f1)
+          gh release create "$TAG" chrome/dist/intentflow.user.js \
+            --target "$SHA" \
+            --title "intentflow userscript ${VERSION}" \
+            --prerelease \
+            --latest=false \
+            --notes "自动构建的油猴脚本，每次 master 上的脚本或前端变化后滚动替换。
+
+          - 版本：\`${VERSION}\`
+          - 源提交：\`${SHA}\`
+          - 构建运行：https://github.com/${GITHUB_REPOSITORY}/actions/runs/${RUN}
+          - 安装与更新地址：https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/intentflow.user.js
+          - SHA-256：\`${sha}\`"
+
+      # 官网的安装文件与 release 资产保持同一份字节；提交后显式部署 Pages。
+      - name: Sync website copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          cp chrome/dist/intentflow.user.js website/intentflow.user.js
+          if git diff --quiet -- website/intentflow.user.js; then
+            echo "website copy already current"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add website/intentflow.user.js
+          git commit -m "chore(userscript): publish ${VERSION}"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:master; then
+              gh workflow run pages.yml --ref master
+              exit 0
+            fi
+            echo "push rejected, rebasing on origin/master (attempt ${attempt})"
+            git fetch origin master
+            git rebase -X theirs origin/master || { git rebase --abort; exit 1; }
+            sleep 5
+          done
+          echo "could not push the website copy" >&2
+          exit 1

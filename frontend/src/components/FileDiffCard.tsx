@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { Button, cx, useDiffWindow, useImagePaste } from '@intentflow/ui';
+import { cx, relativeTime, useDiffWindow, useImagePaste } from '@intentflow/ui';
 import {
   clearCodeSelection,
   codeColumns,
@@ -20,19 +20,20 @@ import {
   type NavTarget,
   type SplitPair,
 } from '@intentflow/ui/diff';
+import { highlight, linePainter } from '@intentflow/ui/highlight';
+import { FileIcon } from '@intentflow/ui/file-icon';
+import { onUserScroll } from '@intentflow/ui/virtual';
 import { appQuery } from '../lib/dom';
 import { hashText } from '../lib/hash';
-import { highlight, linePainter } from '@intentflow/ui/highlight';
+import { isCancelShortcut, isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
 import { markOnce } from '../lib/marks';
 import { useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
 import { copyText } from '../lib/files';
-import type { CodeFile, Comment, Side } from '../types';
+import type { CodeFile, Comment, Side, Thread } from '../types';
 import { CommentCard } from './CommentCard';
 import { IconChevronDown, IconChevronRight, IconChevronUp, IconLocate } from './Icons';
-import { FileIcon } from '@intentflow/ui/file-icon';
-import { onUserScroll } from '@intentflow/ui/virtual';
 import styles from './FileDiffCard.module.css';
 
 type Layout = 'split' | 'unified';
@@ -47,6 +48,8 @@ interface Props {
   comments: Comment[];
   /** All reviewed hunk keys; the card keeps only its own. */
   reviewedHunks: string[];
+  /** 已有的 GitHub 线程；行内气泡只取本文件的。 */
+  threads: Thread[];
   targetLine?: number;
   targetSide?: Side;
   /** 当前导航目标；落在本卡片的改动块时高亮块头。 */
@@ -252,6 +255,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   stat,
   comments,
   reviewedHunks,
+  threads,
   targetLine,
   targetSide = 'after',
   pending = false,
@@ -268,11 +272,22 @@ export const FileDiffCard = memo(function FileDiffCard({
   const [expanded, setExpanded] = useState<Record<number, Expansion>>(EMPTY);
   const [comment, setComment] = useState<{ side: Side; start: number; end: number; snippet: string } | null>(null);
   const [draft, setDraft] = useState('');
+  const commentLock = useRef(false);
   const paste = useImagePaste(draft, setDraft);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const selectionCleanup = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<PickedRange | null>(null);
   const pickedRef = useRef<PickedRange | null>(null);
+  // 行内评论是同步 dispatch；同一帧内连按两次快捷键时用锁只加一条。
+  const submitComment = () => {
+    if (!comment || !draft.trim() || paste.uploading || commentLock.current) return;
+    commentLock.current = true;
+    dispatch({ type: 'comment/add', comment: { id: uid('c-'), resolved: false, source: 'manual', title: '', signalId: '', text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment.side, start: comment.start, end: comment.end, snippet: comment.snippet } } });
+    setComment(null);
+    setDraft('');
+    dispatch({ type: 'toast/show', message: '评论已加入 Review', kind: 'success' });
+    queueMicrotask(() => { commentLock.current = false; });
+  };
   const itemsRef = useRef<Item[]>([]);
   const wasViewed = useRef(viewed);
   useEffect(() => {
@@ -358,6 +373,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   }, [rows.length, pending]);
 
   const pathComments = useMemo(() => comments.filter((entry) => entry.quote?.file === file.path), [comments, file.path]);
+  const pathThreads = useMemo(() => threads.filter((thread) => thread.path === file.path && thread.end), [threads, file.path]);
   const pathReviewed = useMemo(() => reviewedHunks.filter((key) => key.startsWith(`${file.path}@`)), [reviewedHunks, file.path]);
   const onViewed = () => dispatch({ type: 'viewed/toggle', entry: `${file.path}#${digest}` });
   const onHunkReplace = (keys: string[]) => dispatch({ type: 'hunk/replace', file: file.path, keys });
@@ -650,7 +666,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   const name = slash >= 0 ? file.path.slice(slash + 1) : file.path;
 
   return <section ref={root} style={{ '--before-w': `calc(${columns.before}ch + 32px)`, '--after-w': `calc(${layout === 'split' ? columns.after : columns.code}ch + 32px)` } as CSSProperties} className={cx(styles.card, wrap && styles.wrap, layout === 'split' && styles.splitMode, viewed && styles.isViewed)} data-file={file.path}>
-    <header className={styles.head}>
+    <header className={styles.head} data-file-head>
       <button className={styles.toggle} type="button" aria-expanded={open} aria-label={`${open ? '折叠' : '展开'} ${file.path}`} onClick={() => setOpen((value) => !value)}>
         {open ? <IconChevronDown width={14} height={14} /> : <IconChevronRight width={14} height={14} />}
       </button>
@@ -717,18 +733,29 @@ export const FileDiffCard = memo(function FileDiffCard({
           </div>
           {(() => {
             const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === 'before' ? lines.before?.n : lines.after?.n));
-            return attached.length ? <div className={styles.inlineThread}>{attached.map((entry) => <CommentCard key={entry.id} comment={entry} compact />)}</div> : null;
+            const existing = pathThreads.filter((thread) => (thread.side ?? 'after') === 'after' ? lines.after?.n === thread.end : lines.before?.n === thread.end);
+            if (!attached.length && !existing.length) return null;
+            return <div className={styles.inlineThread}>
+              {existing.map((thread) => <InlineThread key={thread.id} thread={thread} onOpen={() => dispatch({ type: 'threads/focus', id: thread.id })} />)}
+              {attached.map((entry) => <CommentCard key={entry.id} comment={entry} compact />)}
+            </div>;
           })()}
           {commentHere && <form className={styles.inlineComment} onSubmit={(event) => {
             event.preventDefault();
-            if (!draft.trim()) return;
-            dispatch({ type: 'comment/add', comment: { id: uid('c-'), resolved: false, source: 'manual', title: '', signalId: '', text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment.side, start: comment.start, end: comment.end, snippet: comment.snippet } } });
-            setComment(null); setDraft('');
-            dispatch({ type: 'toast/show', message: '评论已加入 Review', kind: 'success' });
+            submitComment();
           }}>
-            <label>评论 {comment.side === 'before' ? 'L' : 'R'}{comment.start}{comment.end > comment.start ? `–${comment.end}` : ''}<textarea aria-label="行内评论" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={(event) => void paste.onPaste(event)} placeholder="写下审查意见，可粘贴图片…" /></label>
+            <label>评论 {comment.side === 'before' ? 'L' : 'R'}{comment.start}{comment.end > comment.start ? `–${comment.end}` : ''}<textarea aria-label="行内评论" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={(event) => void paste.onPaste(event)} onKeyDown={(event) => {
+              if (isSubmitShortcut(event)) { event.preventDefault(); submitComment(); return; }
+              // Esc 关闭输入框；有草稿先确认，不把按键交给整页的清除选择逻辑。
+              if (isCancelShortcut(event)) {
+                event.stopPropagation();
+                if (draft.trim() && !window.confirm('关闭评论框？已输入的内容会丢弃。')) return;
+                setComment(null);
+                setDraft('');
+              }
+            }} placeholder="写下审查意见，可粘贴图片…" /></label>
             {paste.error && <p className={styles.pasteError}>{paste.error}</p>}
-            <div><Button size="small" onClick={() => { setComment(null); setDraft(''); }}>取消</Button><Button size="small" variant="primary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</Button></div>
+            <div><span className={styles.shortcut}>{submitShortcutLabel('加入 Review')}</span><button type="button" className="btn btnSmall" onClick={() => { setComment(null); setDraft(''); }}>取消</button><button className="btn btnSmall btnPrimary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</button></div>
           </form>}
         </div>;
       })}
@@ -739,3 +766,25 @@ export const FileDiffCard = memo(function FileDiffCard({
       : <div className={styles.scrollbars} data-split={layout === 'split'} aria-hidden><div className={styles.railWrap} /></div>)}
   </section>;
 });
+
+
+function InlineThread({ thread, onOpen }: { thread: Thread; onOpen: () => void }) {
+  const first = thread.comments[0];
+  const replies = thread.comments.length - 1;
+  return <button type="button" className={`${styles.threadBubble} ${thread.resolved ? styles.threadBubbleResolved : ''}`}
+    onClick={onOpen} aria-label={`打开 ${thread.path}:${thread.end} 的评论线程`}>
+    {first?.avatar
+      ? <img className={styles.threadAvatar} src={first.avatar} alt="" loading="lazy" />
+      : <span className={styles.threadAvatarFallback} aria-hidden>{(first?.author || '?').slice(0, 1).toUpperCase()}</span>}
+    <span className={styles.threadBubbleBody}>
+      <span className={styles.threadBubbleHead}>
+        <b>{first?.author || '未知作者'}</b>
+        <time>{relativeTime(first?.createdAt ?? 0)}</time>
+        {thread.pending && <em className={styles.threadPending}>Pending</em>}
+        {thread.resolved && <em className={styles.threadResolved}>Resolved</em>}
+        {replies > 0 && <em className={styles.threadReplies}>{replies} 条回复</em>}
+      </span>
+      <span className={styles.threadBubbleText}>{first?.body || ''}</span>
+    </span>
+  </button>;
+}

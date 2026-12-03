@@ -4,9 +4,11 @@ import { parsePrUrl } from './github.js';
 import { clearStageMarks } from 'intentflow-frontend/lib/marks';
 import { setGitHubReviewOpen } from 'intentflow-frontend/lib/githubReview';
 import { createPrSource } from './prSource.js';
-import { UPDATE_URL, fetchLatestVersion } from './update.js';
+import { UPDATE_URL, fetchLatestVersion, fetchReleaseNotes } from './update.js';
 
 const HASH = '#intentflow';
+// 范围切换会把地址写成 #intentflow?range=<sha>，仍然算工作台打开。
+const isIntentflowHash = () => location.hash === HASH || location.hash.startsWith(`${HASH}?`);
 const TAB = 'data-intentflow-tab';
 const workbenchCss = `${__INTENTFLOW_CSS__}\n#root, #root > div { height: 100%; min-height: 0; }`;
 let active = null; // { host, root, source, key }
@@ -69,7 +71,7 @@ function ensureTab() {
     try { performance.clearMarks('if:tab-click'); performance.mark('if:tab-click'); } catch { /* 无 Performance API */ }
     event.preventDefault();
     event.stopPropagation();
-    if (location.hash === HASH) {
+    if (isIntentflowHash()) {
       if (history.state?.intentflow) history.back();
       else {
         history.replaceState(history.state, '', `${location.pathname}${location.search}`);
@@ -196,6 +198,7 @@ function mount(pr) {
       const latest = await fetchLatestVersion();
       return latest ? { latest, url: UPDATE_URL } : null;
     },
+    releaseNotes: (version) => fetchReleaseNotes(version),
   });
   try { performance.mark('if:source-ready'); } catch { /* 无 Performance API */ }
   // 样式和 React 首帧期间先读；AppProvider 随后拿到同一个 promise。
@@ -218,7 +221,7 @@ function leaveWorkbench() {
   const host = active.host;
   const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
-  if (location.hash === HASH) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+  if (isIntentflowHash()) history.replaceState(history.state, '', `${location.pathname}${location.search}`);
   markTab(false);
   if (reduce) { destroy(); return; }
   // 宿主淡出后再卸载，避免直接闪回 GitHub 造成跳帧。
@@ -262,7 +265,7 @@ function sync() {
   const pr = parsePrUrl();
   if (!pr) { destroy(); removeTab(); return; }
   const tab = ensureTab();
-  const open = location.hash === HASH;
+  const open = isIntentflowHash();
   const key = `${pr.owner}/${pr.repo}#${pr.number}`;
   if (open) {
     // 等 GitHub 把 tab 栏渲染出来再接管，避免遮住 PR 头部。

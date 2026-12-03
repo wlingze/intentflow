@@ -28,6 +28,12 @@ function type(textarea: HTMLTextAreaElement, value: string) {
   textarea.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+function press(textarea: HTMLTextAreaElement, init: KeyboardEventInit = {}) {
+  const event = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init });
+  textarea.dispatchEvent(event);
+  return event;
+}
+
 describe('评论框焦点保持', () => {
   it('父组件重渲染后焦点和光标位置都不变', async () => {
     let textarea = await mount();
@@ -55,5 +61,53 @@ describe('评论框焦点保持', () => {
     document.removeEventListener('keydown', shortcut);
     // 单测只验证事件本身能冒泡；真正的拦截在 mountWorkbench 的容器上（e2e 覆盖）。
     expect(shortcut).toHaveBeenCalled();
+  });
+});
+
+describe('评论框提交快捷键', () => {
+  it('Ctrl+Enter 提交并清空，提示可见', async () => {
+    const onSubmit = vi.fn();
+    const textarea = await mount(onSubmit);
+    await act(async () => {
+      type(textarea, '  需要补一个边界检查  ');
+      press(textarea, { ctrlKey: true });
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit).toHaveBeenCalledWith('需要补一个边界检查');
+    expect(textarea.value).toBe('');
+    expect(container!.textContent).toContain('Enter 提交');
+  });
+
+  it('Cmd+Enter 同样提交', async () => {
+    const onSubmit = vi.fn();
+    const textarea = await mount(onSubmit);
+    await act(async () => {
+      type(textarea, 'looks good');
+      press(textarea, { metaKey: true });
+    });
+    expect(onSubmit).toHaveBeenCalledWith('looks good');
+  });
+
+  it('Enter 保持换行，不提交也不拦截默认行为', async () => {
+    const onSubmit = vi.fn();
+    const textarea = await mount(onSubmit);
+    let event!: KeyboardEvent;
+    await act(async () => {
+      type(textarea, 'line');
+      event = press(textarea);
+    });
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(event.defaultPrevented).toBe(false);
+  });
+
+  it('同一帧内连按两次只提交一次', async () => {
+    const onSubmit = vi.fn();
+    const textarea = await mount(onSubmit);
+    await act(async () => {
+      type(textarea, 'dup');
+      press(textarea, { ctrlKey: true });
+      press(textarea, { ctrlKey: true });
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });
