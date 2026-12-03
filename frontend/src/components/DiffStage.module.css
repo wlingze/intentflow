@@ -108,6 +108,8 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
+  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */
+  overflow-anchor: auto;
   background: var(--bg);
 }
 

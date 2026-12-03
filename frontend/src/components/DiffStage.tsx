@@ -4,7 +4,7 @@ import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
-import { estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
+import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
 import { markOnce } from '../lib/marks';
 import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
@@ -42,8 +42,6 @@ export function DiffStage() {
   const offsets = useMemo(() => fileOffsets(files, measured, (_file, index) => estimated[index]), [files, estimated, measured]);
   const offsetsRef = useRef(offsets);
   offsetsRef.current = offsets;
-  // 跳转进行中：测量回调不抢滚动。用户一滚就结束跳转。
-  const navigating = useRef(false);
   const { start, end, totalHeight } = fileWindow(offsets, scrollTop, viewport);
   // 文件树跳转的目标必须出现在本窗口，即使估算高度把 scrollTop 放到了它前面。
   const targetIndex = code.reveal ? files.findIndex((file) => file.path === code.reveal?.file) : -1;
@@ -126,13 +124,12 @@ export function DiffStage() {
     if (index < 0) return;
     const selector = `[data-file="${cssEscape(code.reveal.file)}"]`;
     const top = offsetsRef.current[index] ?? 0;
-    navigating.current = true;
     if (Math.abs(root.scrollTop - top) > 4) {
       root.scrollTop = top;
       setScrollTop(top);
     }
     // 行级跳转交给卡片自己定位，避免两个对齐循环互相拉扯。
-    if (code.line !== undefined) { navigating.current = false; return; }
+    if (code.line !== undefined) return;
     let frame = 0;
     let tries = 0;
     let stable = 0;
@@ -141,7 +138,6 @@ export function DiffStage() {
       cancelled = true;
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
-      navigating.current = false;
     };
     const release = onUserScroll(root, stop);
     const align = () => {
@@ -171,28 +167,9 @@ export function DiffStage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次跳转 token 只跑一次
   }, [code.revealToken]);
 
-  // 用户正在滚动/按键时不做锚点补偿：内容已经跟着手指走，
-  // 这时再改 scrollTop 就是「抽搐」。补偿只服务静止时晚到的测量。
-  const inputting = useRef(false);
-  useEffect(() => {
-    const root = scroller.current;
-    if (!root) return;
-    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    let timer = 0;
-    const start = () => {
-      inputting.current = true;
-      if (timer) clearTimeout(timer);
-      timer = window.setTimeout(() => { timer = 0; inputting.current = false; }, 180);
-    };
-    for (const name of events) root.addEventListener(name, start, { passive: true });
-    return () => {
-      for (const name of events) root.removeEventListener(name, start);
-      if (timer) clearTimeout(timer);
-    };
-  }, []);
-
-  // 单一测量入口：卡片高度变了就回写。只有视口上方的高度差才补偿滚动，
-  // 跳转期间和用户输入期间不抢滚动；不在滚动中夹取 scrollTop。
+  // 单一测量入口：只记录卡片真实高度。高度变化上方内容时，滚动位置
+  // 交给浏览器原生 scroll anchoring；脚本不再写 scrollTop，
+  // 否则会和原生锚定各自补偿一次，形成回跳。
   useEffect(() => {
     const root = scroller.current;
     if (!root || typeof ResizeObserver === 'undefined') return;
@@ -202,9 +179,7 @@ export function DiffStage() {
       frame = 0;
       if (!pending.size) return;
       const next = new Map(heights.current);
-      let above = 0;
       let changed = false;
-      const anchor = lowerBound(offsetsRef.current, Math.max(0, root.scrollTop) + 1);
       for (const [path, height] of pending) {
         const index = files.findIndex((file) => file.path === path);
         if (index < 0) continue;
@@ -212,15 +187,9 @@ export function DiffStage() {
         if (Math.abs(before - height) < 0.5) continue;
         next.set(path, height);
         changed = true;
-        if (index < anchor) above += height - before;
       }
       pending.clear();
-      if (!changed) return;
-      setMeasured(next);
-      if (!navigating.current && !inputting.current && Math.abs(above) >= 1) {
-        root.scrollTop = Math.max(0, root.scrollTop + above);
-        setScrollTop(root.scrollTop);
-      }
+      if (changed) setMeasured(next);
     };
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
