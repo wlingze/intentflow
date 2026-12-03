@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@intentflow/ui';
-import { useImagePaste } from '../hooks/useImagePaste';
+import { Button, useImagePaste } from '@intentflow/ui';
 import { isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import styles from './CommentComposer.module.css';
 

@@ -1,6 +1,5 @@
 import { memo, useEffect, useMemo, useState } from 'react';
-import { cx } from '../lib/format';
-import styles from './FileTypeIcon.module.css';
+import { cx } from '../format';
 
 type IconsModule = typeof import('material-file-icons');
 
@@ -36,7 +35,7 @@ function useIcons(): IconsModule | null {
 function FileTypeIcon({ name, size = 14, className }: { name: string; size?: number; className?: string }) {
   const module = useIcons();
   const svg = useMemo(() => (module ? module.getIcon(name).svg : FALLBACK), [module, name]);
-  return <span className={cx(styles.icon, className)} style={{ width: size, height: size }} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />;
+  return <span className={cx('ui-file-icon', className)} style={{ width: size, height: size }} aria-hidden dangerouslySetInnerHTML={{ __html: svg }} />;
 }
 
 export const FileIcon = memo(FileTypeIcon);

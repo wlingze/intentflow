@@ -12,10 +12,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
-
-export function cx(...parts: Array<string | false | null | undefined>): string {
-  return parts.filter(Boolean).join(' ');
-}
+import { cx } from './format';
 
 export type ButtonVariant = 'default' | 'primary' | 'ghost' | 'danger';
 export type ControlSize = 'default' | 'small';
@@ -417,3 +414,26 @@ export function useRowRange(
   }, [ref, count, rowHeight, overscan]);
   return range;
 }
+
+// Format helpers, theme, shared hooks and presentational components live in
+// this package so every consumer renders the same primitives.
+export { baseName, cx, dirName, escapeHtml, relativeTime, shortPath, timeLabel } from './format';
+export {
+  applyTheme,
+  loadThemeMode,
+  nextThemeMode,
+  resolveTheme,
+  saveThemeMode,
+  themeLabel,
+  themeTarget,
+  watchSystemTheme,
+  type ResolvedTheme,
+  type ThemeMode,
+} from './theme';
+export { useDiffWindow } from './hooks/useDiffWindow';
+export { useImagePaste } from './hooks/useImagePaste';
+export { CommentBody } from './components/CommentBody';
+export { NoteList, type NoteItem, type NoteListProps } from './components/NoteList';
+export { NoteComposer, type NoteComposerProps } from './components/NoteComposer';
+export { Pager, type PagerProps } from './components/Pager';
+export type { CodeFile, CodeStatus, Side } from './types';

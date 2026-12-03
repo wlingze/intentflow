@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeColumns } from './codeColumns';
+import { codeColumns } from '@intentflow/ui/diff';
 import { parseReviewJSON, sameReviewContext } from './review';
 import type { ReviewContext, ReviewSession } from '../types';
 

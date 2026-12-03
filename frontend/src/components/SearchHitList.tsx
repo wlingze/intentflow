@@ -1,8 +1,8 @@
 import { Fragment, type Ref } from 'react';
-import type { SearchHit } from '../lib/searchDiff';
+import type { SearchHit } from '@intentflow/ui/diff';
 import { groupTotals, kindLabel, snippet } from '../lib/searchHits';
-import { cx } from '../lib/format';
-import { FileIcon } from './FileTypeIcon';
+import { cx } from '@intentflow/ui';
+import { FileIcon } from '@intentflow/ui/file-icon';
 import styles from './SearchHitList.module.css';
 
 interface Props {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { groupTotals, kindLabel, snippet } from './searchHits';
-import type { SearchHit } from './searchDiff';
+import type { SearchHit } from '@intentflow/ui/diff';
 
 function hit(overrides: Partial<SearchHit> = {}): SearchHit {
   return { path: 'a.go', side: 'after', line: 3, text: 'func main() {', start: 0, end: 4, kind: 'equal', ...overrides };
