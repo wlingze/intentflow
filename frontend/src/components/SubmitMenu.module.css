@@ -42,6 +42,7 @@
   resize: vertical;
 }
 .summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; }
+.summaryHint { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }
 .error { color: var(--red); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
 .submitActions { display: flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .cancel {

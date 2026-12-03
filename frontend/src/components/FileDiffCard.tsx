@@ -11,6 +11,7 @@ import { useImagePaste } from '../hooks/useImagePaste';
 import { highlight, linePainter } from '../lib/highlight';
 import { clearCodeSelection, setCodeSelection } from '../lib/codeSelection';
 import { codeColumns } from '../lib/codeColumns';
+import { isCancelShortcut, isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import { fillFullRows } from '../lib/fullFile';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
@@ -259,11 +260,22 @@ export const FileDiffCard = memo(function FileDiffCard({
   const [expanded, setExpanded] = useState<Record<number, Expansion>>(EMPTY);
   const [comment, setComment] = useState<{ side: Side; start: number; end: number; snippet: string } | null>(null);
   const [draft, setDraft] = useState('');
+  const commentLock = useRef(false);
   const paste = useImagePaste(draft, setDraft);
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const selectionCleanup = useRef<() => void>(() => {});
   const [picked, setPicked] = useState<PickedRange | null>(null);
   const pickedRef = useRef<PickedRange | null>(null);
+  // 行内评论是同步 dispatch；同一帧内连按两次快捷键时用锁只加一条。
+  const submitComment = () => {
+    if (!comment || !draft.trim() || paste.uploading || commentLock.current) return;
+    commentLock.current = true;
+    dispatch({ type: 'comment/add', comment: { id: uid('c-'), resolved: false, source: 'manual', title: '', signalId: '', text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment.side, start: comment.start, end: comment.end, snippet: comment.snippet } } });
+    setComment(null);
+    setDraft('');
+    dispatch({ type: 'toast/show', message: '评论已加入 Review', kind: 'success' });
+    queueMicrotask(() => { commentLock.current = false; });
+  };
   const itemsRef = useRef<Item[]>([]);
   const wasViewed = useRef(viewed);
   useEffect(() => {
@@ -712,14 +724,20 @@ export const FileDiffCard = memo(function FileDiffCard({
           })()}
           {commentHere && <form className={styles.inlineComment} onSubmit={(event) => {
             event.preventDefault();
-            if (!draft.trim()) return;
-            dispatch({ type: 'comment/add', comment: { id: uid('c-'), resolved: false, source: 'manual', title: '', signalId: '', text: draft.trim(), createdAt: Date.now(), quote: { file: file.path, side: comment.side, start: comment.start, end: comment.end, snippet: comment.snippet } } });
-            setComment(null); setDraft('');
-            dispatch({ type: 'toast/show', message: '评论已加入 Review', kind: 'success' });
+            submitComment();
           }}>
-            <label>评论 {comment.side === 'before' ? 'L' : 'R'}{comment.start}{comment.end > comment.start ? `–${comment.end}` : ''}<textarea aria-label="行内评论" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={(event) => void paste.onPaste(event)} placeholder="写下审查意见，可粘贴图片…" /></label>
+            <label>评论 {comment.side === 'before' ? 'L' : 'R'}{comment.start}{comment.end > comment.start ? `–${comment.end}` : ''}<textarea aria-label="行内评论" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={(event) => void paste.onPaste(event)} onKeyDown={(event) => {
+              if (isSubmitShortcut(event)) { event.preventDefault(); submitComment(); return; }
+              // Esc 关闭输入框；有草稿先确认，不把按键交给整页的清除选择逻辑。
+              if (isCancelShortcut(event)) {
+                event.stopPropagation();
+                if (draft.trim() && !window.confirm('关闭评论框？已输入的内容会丢弃。')) return;
+                setComment(null);
+                setDraft('');
+              }
+            }} placeholder="写下审查意见，可粘贴图片…" /></label>
             {paste.error && <p className={styles.pasteError}>{paste.error}</p>}
-            <div><button type="button" className="btn btnSmall" onClick={() => { setComment(null); setDraft(''); }}>取消</button><button className="btn btnSmall btnPrimary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</button></div>
+            <div><span className={styles.shortcut}>{submitShortcutLabel('加入 Review')}</span><button type="button" className="btn btnSmall" onClick={() => { setComment(null); setDraft(''); }}>取消</button><button className="btn btnSmall btnPrimary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</button></div>
           </form>}
         </div>;
       })}

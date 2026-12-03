@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useImagePaste } from '../hooks/useImagePaste';
+import { isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import styles from './CommentComposer.module.css';
 
 interface Props {
@@ -21,6 +22,8 @@ export function CommentComposer({
 }: Props) {
   const [text, setText] = useState('');
   const textarea = useRef<HTMLTextAreaElement>(null);
+  // 同一帧内连按两次 Ctrl+Enter 时，React 状态还没清空；用同步锁保证只提交一次。
+  const submitLock = useRef(false);
   const paste = useImagePaste(text, setText);
   const canSubmit = text.trim().length > 0 && !paste.uploading;
 
@@ -32,9 +35,11 @@ export function CommentComposer({
   }, [text, compact]);
 
   const submit = () => {
-    if (!canSubmit) return;
+    if (!canSubmit || submitLock.current) return;
+    submitLock.current = true;
     onSubmit(text.trim());
     setText('');
+    queueMicrotask(() => { submitLock.current = false; });
   };
 
   return <div className={styles.root}>
@@ -49,15 +54,17 @@ export function CommentComposer({
       onChange={(event) => setText(event.target.value)}
       onPaste={(event) => void paste.onPaste(event)}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' && (event.metaKey || event.ctrlKey) && !event.nativeEvent.isComposing) {
-          event.preventDefault();
-          submit();
-        }
+        if (!isSubmitShortcut(event)) return;
+        event.preventDefault();
+        submit();
       }}
     />
     <div className={styles.footer}>
       <span className={paste.error ? styles.error : styles.hint}>{paste.error || (paste.uploading ? '图片上传中…' : '可粘贴图片')}</span>
-      <button type="button" className="btn btnSmall btnPrimary" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
+      <span className={styles.actions}>
+        <span className={styles.shortcut}>{submitShortcutLabel()}</span>
+        <button type="button" className="btn btnSmall btnPrimary" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
+      </span>
     </div>
   </div>;
 }
