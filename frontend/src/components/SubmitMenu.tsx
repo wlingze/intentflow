@@ -59,6 +59,19 @@ export function SubmitMenu() {
     if (githubReview) setOpen(false);
   }, [githubReview]);
 
+  // 右侧 Review 面板底部的「提交 Review」打开同一个菜单。
+  useEffect(() => {
+    const open = () => {
+      if (githubReviewOpen()) {
+        toast('GitHub 的评审面板已打开，请在那里完成提交', 'info');
+        return;
+      }
+      setOpen(true);
+    };
+    window.addEventListener('intentflow:submit', open);
+    return () => window.removeEventListener('intentflow:submit', open);
+  }, [toast]);
+
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: PointerEvent) => {

@@ -54,7 +54,7 @@ function ReviewTab() {
     dispatch({ type: 'toast/show', message: `已恢复 ${result.document.comments.length} 条意见${result.adjusted ? `；${result.adjusted} 条失效行号改为不绑定行号` : ''}`, kind: 'success' });
   };
 
-  return <div className={styles.body} id="tab-review" role="tabpanel">
+  const body = <div className={styles.body} id="tab-review" role="tabpanel">
     {drafts.length > 0 && <section className={styles.drafts} aria-label="其他草稿">
       <span>这个分支还有 {drafts.length} 份旧草稿</span>
       {drafts.map((draft) => <button key={draft.comparison_id} type="button" disabled={restoring === draft.comparison_id} onClick={() => restore(draft)}>
@@ -77,6 +77,18 @@ function ReviewTab() {
     </div>
     {state.comments.length ? <div className={styles.comments}>
       {state.comments.map((comment) => <CommentCard key={comment.id} comment={comment} />)}
-    </div> : <div className={styles.empty}><IconComment width={22} height={22} /><span>还没有意见</span></div>}
+    </div> : <div className={styles.empty}>
+      <span className={styles.emptyIcon}><IconComment width={22} height={22} /></span>
+      <b>还没有意见</b>
+      <span>选中代码行即可添加意见</span>
+    </div>}
   </div>;
+  const count = state.comments.length;
+  return <>
+    {body}
+    <div className={styles.foot}>
+      <span className={styles.footCount}>{count} 条意见</span>
+      <button className="btn btnSmall btnPrimary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</button>
+    </div>
+  </>;
 }

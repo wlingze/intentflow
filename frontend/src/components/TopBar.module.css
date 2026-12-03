@@ -24,3 +24,13 @@
 @media(max-width: 1200px) { .base { max-width: 300px; } }
 @media(max-width: 1000px) { .wideOnly { display: none; }.narrowOnly { display: flex; } .base { display: none; } }
 @media(max-width: 650px) { .top { gap: 8px; padding-inline: 10px; } .mark { display: none; } .identity { max-width: 35%; min-width: 60px; } .actions > button { display: none; } .repo { font-size: 12px; } }
+
+/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */
+.back { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }
+.back:hover { border-color: var(--line-strong); color: var(--ink); }
+@media (max-width: 1200px) { .back { padding: 4px 6px; } }
+
+/* 回到 diff 顶部：滚动超过一屏才可用。 */
+.toTop { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }
+.toTop:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }
+.toTop:disabled { opacity: 0.35; cursor: default; }

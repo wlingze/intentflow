@@ -26,3 +26,8 @@
 /* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */
 .errorBar { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }
 .errorBar span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */
+.leftRail { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }
+.leftRail button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }
+.leftRail button:hover { border-color: var(--line-strong); color: var(--ink); }

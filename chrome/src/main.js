@@ -76,7 +76,7 @@ function ensureTab() {
       }
       return;
     }
-    history.pushState({ intentflow: true }, '', `${location.pathname}${location.search}${HASH}`);
+    history.pushState({ ...history.state, intentflow: true }, '', `${location.pathname}${location.search}${HASH}`);
     sync();
   });
   if (found.item !== found.files) {
@@ -101,19 +101,11 @@ function removeStrayTabs() {
   }
 }
 
-// 宿主高度只取决于视口、PR tab 栏与 GitHub 弹窗，不读取 diff 内容高度。
+// 独立页面：工作台铺满视口，GitHub 的 PR 外壳被完整盖住，不参与布局。
 function sizeHost(host) {
-  // Turbo 可能替换 tab 节点；优先使用仍在文档里的元素，避免读到 0 矩形。
-  const tab = tabEl?.isConnected ? tabEl : document.querySelector(`[${TAB}]`);
-  const nav = tab?.closest('nav') || tab?.closest('[role="tablist"]') || tab?.parentElement;
   const viewport = window.innerHeight;
-  let top = Math.min(viewport, Math.max(0, Math.round(nav?.getBoundingClientRect().bottom ?? 0)));
-  // 让位：工作台从弹窗下缘开始，顶部工具条不会被弹窗盖住一半。
-  // 弹窗比视口还高时保留 260px 的工作台高度，仍可滚动。
-  if (reviewRect && reviewRect.bottom > top) top = Math.round(reviewRect.bottom) + 8;
-  top = Math.max(0, Math.min(top, viewport - 260));
-  const height = `${viewport - top}px`;
-  if (host.style.top !== `${top}px`) host.style.top = `${top}px`;
+  const height = `${viewport}px`;
+  if (host.style.top !== '0px') host.style.top = '0px';
   if (host.style.height !== height) host.style.height = height;
 }
 
@@ -142,6 +134,8 @@ function syncReviewDialog() {
   if (open !== reviewOpen) {
     reviewOpen = open;
     setGitHubReviewOpen(open);
+    // 原生评审弹窗是 GitHub 的 portal，工作台全屏时先让开，关闭后恢复。
+    if (active) active.host.style.display = open ? 'none' : 'flex';
   }
   position();
 }
@@ -162,8 +156,8 @@ function mount(pr) {
   host.id = 'intentflow-userscript-root';
   // GitHub 可替换 head 中的样式。直接设置本次挂载的宿主，首帧就给 Shadow DOM 确定高度。
   Object.assign(host.style, {
-    // 高于 GitHub 页面自身（含 PR 头部与下拉菜单）；弹窗让位由 sizeHost 处理。
-    position: 'fixed', left: '0', right: '0', zIndex: '1000', display: 'flex', flexDirection: 'column',
+    // 独立页面：从视口顶到视口底，盖住 GitHub 的 tab 栏、侧边栏与时间线。
+    position: 'fixed', top: '0', left: '0', right: '0', height: '100dvh', zIndex: '1000', display: 'flex', flexDirection: 'column',
     boxSizing: 'border-box', minHeight: '0', overflow: 'hidden',
     background: 'var(--bg, #fff)', boxShadow: '0 -1px 0 var(--line, #d0d7de)',
   });
@@ -186,8 +180,16 @@ function mount(pr) {
   shadow.append(container);
   document.body.append(host);
   try { performance.mark('if:mount-host'); } catch { /* 无 Performance API */ }
+  const goBack = () => {
+    if (history.state?.intentflow) history.back();
+    else {
+      history.replaceState(history.state, '', `${location.pathname}${location.search}`);
+      sync();
+    }
+  };
   const source = createPrSource(pr, {
     onExit: leaveWorkbench,
+    onBack: goBack,
     version: __INTENTFLOW_VERSION__,
     checkUpdate: async () => {
       const latest = await fetchLatestVersion();

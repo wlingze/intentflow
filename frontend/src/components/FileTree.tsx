@@ -150,6 +150,7 @@ function collectStats(nodes: TreeNode[], stats: Map<string, DiffStats>): { adds:
 
 export function FileTree() {
   const { viewed, comments, code, treeFocus, payload, preview } = useApp();
+  const dispatch = useAppDispatch();
   const { files, stats, digests } = useReviewData();
   // 文件名单次到齐：预览快照或第一批正文。页面有文件名时首帧就能画。
   useLayoutEffect(() => {
@@ -252,6 +253,7 @@ export function FileTree() {
           <span>{files.length} 个</span>
           <span className={styles.factCount}><b className={styles.plus}>+{totals.adds}</b> <b className={styles.minus}>−{totals.dels}</b></span>
           {!filter && dirs.size > 0 && <button type="button" className={styles.expandAll} aria-label={allOpen ? '折叠全部目录' : '展开全部目录'} aria-pressed={allOpen} title={allOpen ? '折叠全部目录' : '展开全部目录'} onClick={toggleAll}><IconChevrons width={13} height={13} up={allOpen} /></button>}
+          <button type="button" className={styles.collapsePane} aria-label="收起文件导航" title="收起文件导航" onClick={() => dispatch({ type: 'panel/toggle', panel: 'files' })}><IconChevronRight width={13} height={13} style={{ transform: 'rotate(180deg)' }} /></button>
         </div>
       </div>
 

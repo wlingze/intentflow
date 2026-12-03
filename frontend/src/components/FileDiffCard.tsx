@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { fileDiff } from '../lib/fileDiff';
 import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
 import { inlineMarks } from '../lib/inlineDiff';
@@ -11,11 +11,13 @@ import { useImagePaste } from '../hooks/useImagePaste';
 import { highlight, linePainter } from '../lib/highlight';
 import { clearCodeSelection, setCodeSelection } from '../lib/codeSelection';
 import { codeColumns } from '../lib/codeColumns';
+import { fillFullRows } from '../lib/fullFile';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
 import { useDiffWindow } from '../hooks/useDiffWindow';
 import { markOnce } from '../lib/marks';
-import { useAppDispatch } from '../state/AppProvider';
+import { useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
+import { copyText } from '../lib/files';
 import type { NavAnchor, NavTarget } from '../lib/diffNav';
 import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
@@ -56,6 +58,11 @@ type Item = { type: 'gap'; section: DiffSection } | { type: 'header'; text: stri
 const NO_MARKS = { before: new Map<number, never[]>(), after: new Map<number, never[]>() } as unknown as ReturnType<typeof inlineMarks>;
 const STATUS = { added: '新增', removed: '删除', modified: '修改', unchanged: '未变', renamed: '重命名' };
 const EMPTY: Record<number, Expansion> = {};
+// 「展开全部」的完整文件按 compare 内路径记住：切文件回来仍是展开的。
+// 文本缓存只服务本次会话；键里带 diff 长度，数据刷新后自然失效。
+const fullOpen = new Set<string>();
+const fullCache = new Map<string, string>();
+const fullKeyOf = (file: CodeFile) => `${file.path}#${file.after?.length ?? 0}:${file.before?.length ?? 0}`;
 // Row range picked by dragging. `side` fixes the column in split view; unified
 // has one side per row, so it spans whatever side each row carries.
 interface PickedRange { side: Side; anchor: number; focus: number }
@@ -289,6 +296,54 @@ export const FileDiffCard = memo(function FileDiffCard({
   const diff = useMemo(() => fileDiff(file), [file]);
   const rows = diff.rows;
   const hunks = diff.hunks;
+  const source = useWorkbenchSource();
+  const fullKey = fullKeyOf(file);
+  const [full, setFull] = useState(() => fullOpen.has(fullKey));
+  const [fullText, setFullText] = useState(() => fullCache.get(fullKey) ?? null);
+  const [fullPhase, setFullPhase] = useState<'idle' | 'loading' | 'error'>('idle');
+  const [fullError, setFullError] = useState('');
+  const [copied, setCopied] = useState(false);
+  const copyTimer = useRef(0);
+  const loadingFull = useRef(false);
+  const loadFull = useCallback(async () => {
+    if (loadingFull.current) return;
+    loadingFull.current = true;
+    setFullPhase('loading');
+    setFullError('');
+    try {
+      const text = source.fetchFile ? await source.fetchFile(file.path) : (file.after || file.before);
+      if (!text) throw new Error(file.after === '' && file.before === '' ? '文件正文被服务端截断' : '没有完整文件内容');
+      fullCache.set(fullKey, text);
+      fullOpen.add(fullKey);
+      setFullText(text);
+      setFull(true);
+      setFullPhase('idle');
+    } catch (error) {
+      setFullPhase('error');
+      setFullError(error instanceof Error ? error.message : String(error));
+    } finally {
+      loadingFull.current = false;
+    }
+  }, [source, file.path, file.after, file.before, fullKey]);
+  useEffect(() => { if (full && !fullText) void loadFull(); }, [full, fullText, loadFull]);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+  const toggleFull = () => {
+    if (full) { setFull(false); fullOpen.delete(fullKey); return; }
+    if (fullText) { setFull(true); fullOpen.add(fullKey); return; }
+    void loadFull();
+  };
+  const copyPath = async () => {
+    if (!(await copyText(file.path))) {
+      dispatch({ type: 'toast/show', message: '复制路径失败', kind: 'error' });
+      return;
+    }
+    setCopied(true);
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopied(false), 1500);
+  };
+  // 展开时把 patch 的空占位行换成完整文件内容：行号、增删行都不动。
+  const fullLines = useMemo(() => (full && fullText ? fullText.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n') : null), [full, fullText]);
+  const viewRows = useMemo(() => fillFullRows(rows, fullLines), [rows, fullLines]);
   useLayoutEffect(() => {
     if (rows.length && !pending) markOnce('if:first-file');
   }, [rows.length, pending]);
@@ -298,21 +353,29 @@ export const FileDiffCard = memo(function FileDiffCard({
   const onViewed = () => dispatch({ type: 'viewed/toggle', entry: `${file.path}#${digest}` });
   const onHunkReplace = (keys: string[]) => dispatch({ type: 'hunk/replace', file: file.path, keys });
   const onWord = (next: string) => dispatch({ type: 'code/word', word: next === word ? '' : next });
-  const sections = useMemo(() => (showBody ? diffSections(rows, hunks, expanded) : []), [rows, hunks, expanded, showBody]);
+  const fullExpanded = useMemo(() => {
+    if (!full) return EMPTY;
+    const next: Record<number, Expansion> = {};
+    for (const section of diffSections(viewRows, hunks, EMPTY)) {
+      if (section.type === 'gap') next[section.key] = { top: section.end - section.start, bottom: section.end - section.start };
+    }
+    return next;
+  }, [full, viewRows, hunks]);
+  const sections = useMemo(() => (showBody ? diffSections(viewRows, hunks, full ? fullExpanded : expanded) : []), [viewRows, hunks, expanded, full, fullExpanded, showBody]);
   // 行内改动：同一对增删行里真实变化的词，与 GitHub 一致。只在卡片真正
   // 挂载时计算，首屏不为一千多个文件付这笔钱。
   // 大文件先不跑全量词级 diff 和整份文件着色；这两步会在挂载瞬间产生长任务。
   const heavy = rows.length > 400;
-  const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(rows)) : NO_MARKS), [rows, showBody, heavy]);
+  const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(viewRows)) : NO_MARKS), [viewRows, showBody, heavy]);
   // 整份文件解析一次，diff 行和展开后的全文都按同一份 token 状态着色。
   const painters = useMemo(() => showBody && !heavy
-    ? { before: linePainter(file.before ?? '', file.language), after: linePainter(file.after ?? '', file.language) }
-    : null, [showBody, heavy, file]);
+    ? { before: linePainter(file.before ?? '', file.language), after: linePainter(fullText ?? file.after ?? '', file.language) }
+    : null, [showBody, heavy, file, fullText]);
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const section of sections) {
       if (section.type === 'gap') { out.push({ type: 'gap', section }); continue; }
-      const slice = rows.slice(section.start, section.end);
+      const slice = viewRows.slice(section.start, section.end);
       let before = 0; let after = 0; let beforeStart = 0; let afterStart = 0;
       for (const row of slice) {
         if (row.type !== 'add') { before++; beforeStart ||= row.a.n; }
@@ -324,7 +387,7 @@ export const FileDiffCard = memo(function FileDiffCard({
       else for (const row of slice) out.push({ type: 'line', row });
     }
     return out;
-  }, [sections, rows, layout]);
+  }, [sections, viewRows, layout]);
   const hunkKeys = useMemo(() => items.flatMap((item) => item.type === 'header' ? [`${file.path}@${item.key}#${item.hash}`] : []), [items, file.path]);
   const reviewedSet = useMemo(() => new Set(pathReviewed), [pathReviewed]);
   const allHunksReviewed = hunkKeys.length > 0 && hunkKeys.every((key) => viewed || reviewedSet.has(key));
@@ -433,15 +496,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   const revealWholeGap = (section: DiffSection) => setExpanded((current) => {
     const previous = current[section.key] ?? { top: 0, bottom: 0 };
     return { ...current, [section.key]: { top: previous.top + (section.end - section.start), bottom: previous.bottom } };
-  });
-  const expandAllGaps = () => setExpanded((current) => {
-    const next = { ...current };
-    for (const section of sections) {
-      if (section.type !== 'gap') continue;
-      const previous = current[section.key] ?? { top: 0, bottom: 0 };
-      next[section.key] = { top: previous.top + (section.end - section.start), bottom: previous.bottom };
-    }
-    return next;
   });
   const hasGaps = sections.some((section) => section.type === 'gap');
   itemsRef.current = items;
@@ -599,7 +653,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       </span>
       <span className={cx(styles.badge, styles[`badge_${file.status}`])}>{STATUS[file.status]}</span>
       <button type="button" className={styles.locate} aria-label={`在文件列表定位 ${name}`} title="在文件列表定位" onClick={() => dispatch({ type: 'tree/focus', path: file.path })}><IconLocate width={16} height={16} /></button>
-      {hasGaps && !pending && <button type="button" className={styles.openAll} title="展开全部折叠行，显示整个文件" onClick={expandAllGaps}>展开全部</button>}
+      {!pending && (hasGaps || full) && <button type="button" className={styles.openAll} aria-pressed={full} disabled={fullPhase === 'loading'} title={full ? '收起，回到 diff 视图' : '读取 head 版本并显示整个文件'} onClick={toggleFull}>{fullPhase === 'loading' ? '读取中…' : full ? '收起' : '展开全部'}</button>}
+      {!pending && <button type="button" className={styles.copyPath} aria-label={`复制路径 ${file.path}`} title={copied ? '已复制' : '复制文件路径'} onClick={() => void copyPath()}>{copied ? '已复制' : '复制路径'}</button>}
       {!pending && <span className={styles.stat}><b className={styles.plus}>+{stat.adds}</b><b className={styles.minus}>−{stat.dels}</b></span>}
       <label className={styles.viewed} title="标记整个文件已查看；取消会清除该文件的段落标记">
         <input type="checkbox" checked={viewed || allHunksReviewed} onChange={() => {
@@ -609,6 +664,10 @@ export const FileDiffCard = memo(function FileDiffCard({
         <span>已查看</span>
       </label>
     </header>
+    {!pending && fullPhase === 'error' && <div className={styles.fullError} role="alert">
+      <span>展开完整文件失败：{fullError}</span>
+      <button type="button" onClick={() => void loadFull()}>重试</button>
+    </div>}
     {pending && <div className={styles.pending} data-skeleton="file" aria-label={`正在读取 ${file.path}`}>
       {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
     </div>}

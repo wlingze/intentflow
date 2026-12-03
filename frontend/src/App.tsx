@@ -8,6 +8,7 @@ import { SearchPanel } from './components/SearchPanel';
 import { SymbolPanel } from './components/SymbolPanel';
 import { UpdateBanner } from './components/UpdateBanner';
 import { Toast } from './components/Toast';
+import { IconChevronRight } from './components/Icons';
 import { useAutoRefresh } from './hooks/useAutoRefresh';
 import { markOnce } from './lib/marks';
 import styles from './App.module.css';
@@ -123,6 +124,9 @@ export function App() {
             onPointerDown={startLeftDrag} onPointerMove={moveLeftDrag} onPointerUp={endLeftDrag} onPointerCancel={endLeftDrag}
             onKeyDown={leftKey} />
         </aside>}
+        {!panels.files && <div className={styles.leftRail}>
+          <button type="button" aria-label="展开文件导航" title="展开文件导航" onClick={() => dispatch({ type: 'panel/toggle', panel: 'files' })}><IconChevronRight width={13} height={13} /></button>
+        </div>}
         <DiffStage />
       </main>
     </div>
