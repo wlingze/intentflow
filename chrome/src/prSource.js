@@ -1,6 +1,6 @@
 import { buildPayload } from './payload.js';
 import { createPageReader, importComments, mapReview, reviewFingerprint, sameInlineComment, submitReview } from './github.js';
-import { viewerFromPage } from './githubPage.js';
+import { pullFromPage, viewerFromPage } from './githubPage.js';
 import { indexPatch, parsePatch } from './patch.js';
 import { parsePatchAsync } from './patchWorkerClient.js';
 
@@ -27,41 +27,110 @@ function writeLedger(pr, value) {
 
 const mark = (name) => { try { globalThis.performance?.mark(name); } catch { /* 无 Performance API */ } };
 
-async function loadPr(reader, pr) {
+// 评论晚到：只换 session.comments 与一条说明，其余状态保持不动。
+function withComments(payload, imported) {
+  return {
+    ...payload,
+    session: { ...payload.session, comments: imported },
+    review: { ...payload.review, notes: [...payload.review.notes, `已导入 ${imported.length} 条 GitHub 评论。`] },
+  };
+}
+
+const signature = (built) => built.payload.code.files
+  .map((file) => `${file.path}:${file.status}:${file.before.length}:${file.after.length}`)
+  .join('|');
+
+/**
+ * 首屏只等一次 .diff：页面会话已经知道 base/head，补丁本身带全部行。
+ * 评论与页面 JSON 都在首屏之后补，首屏不再等它们。
+ * emit 可以多次调用：第一次是首屏，之后是评论或更完整的页面数据。
+ */
+async function loadPr(reader, pr, live, emit) {
   mark('if:load-start');
-  const [diff, pull, comments] = await Promise.all([reader.fetchDiff(), reader.fetchPull(), reader.fetchComments()]);
-  mark('if:read-done');
-  if (!diff.trim()) throw new Error('PR diff 为空');
-  let files;
-  try { files = parsePatch(diff).files; } catch (error) {
-    throw new Error(`无法解析 GitHub diff：${error instanceof Error ? error.message : String(error)}（${diff.length} 字节）`);
-  }
-  mark('if:parse-done');
-  const built = await buildPayload(files, {
+  const pull = reader.pull();
+  const meta = {
     repository: `github.com/${pr.owner}/${pr.repo}`, branch: `pull/${pr.number}`,
     before: pull.base?.ref || 'base', after: pull.head?.ref || 'head',
     baseRef: pull.base?.sha, headRef: pull.head?.sha,
     title: pull.title || document.title.split(' · ')[0] || `PR #${pr.number}`,
     note: `GitHub PR #${pr.number}：diff 由浏览器脚本在本地解析；展开的未改区间是空占位行。`,
-  });
-  const imported = importComments(comments);
-  built.payload.session.comments = imported;
-  if (imported.length) built.payload.review.notes.push(`已导入 ${imported.length} 条 GitHub 评论。`);
-  mark('if:payload-done');
-  return built;
+  };
+  const parse = async (diff) => {
+    if (!String(diff).trim()) throw new Error('PR diff 为空');
+    let files;
+    try { files = parsePatch(diff).files; } catch (error) {
+      throw new Error(`无法解析 GitHub diff：${error instanceof Error ? error.message : String(error)}（${diff.length} 字节）`);
+    }
+    mark('if:parse-done');
+    return buildPayload(files, meta);
+  };
+  let base = null;
+  let imported = null;
+  const flush = () => {
+    if (!base) return;
+    emit(imported?.length ? withComments(base.payload, imported) : base.payload, base.revisions);
+  };
+  const accept = (built) => {
+    if (base && signature(built) === signature(base)) return false;
+    base = built;
+    flush();
+    return true;
+  };
+
+  try {
+    accept(await parse(await reader.fetchDotDiff()));
+    mark('if:first-render');
+  } catch (error) {
+    if (error?.name === 'AbortError') throw error;
+    /* .diff 不可用时走下面的页面 JSON */
+  }
+  if (!base) {
+    // .diff 不可用（例如私有库没装跨域桥）：退回页面 JSON，慢但完整。
+    accept(await parse(await reader.fetchDiff()));
+    mark('if:first-render');
+  }
+
+  reader.fetchCommentsOnly().then((comments) => {
+    imported = importComments(comments);
+    if (imported.length) flush();
+  }).catch(() => undefined);
+
+  // 页面 JSON 带状态、改名和大文件正文；晚到就升级一次，不挡首屏。
+  const reconcile = async () => {
+    try {
+      mark(accept(await parse(await reader.fetchDiff())) ? 'if:reconcile-done' : 'if:reconcile-same');
+    } catch { /* 首屏已经可用，后台对齐失败不影响阅读 */ }
+  };
+  if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(reconcile, { timeout: 4000 });
+  else setTimeout(reconcile, 1200);
 }
 
 export function createPrSource(pr, { live = document } = {}) {
   const controller = new AbortController();
   const reader = createPageReader(pr, { signal: controller.signal, viewer: viewerFromPage(live), live });
-  // 两个读取方法共用本次打开的快照。关闭后重新打开才重新取 PR。
-  let snapshot;
-  const load = () => {
-    if (!snapshot) {
-      snapshot = loadPr(reader, pr).catch((error) => { snapshot = undefined; throw error; });
-    }
-    return snapshot;
+  const listeners = new Set();
+  let attempt = null;
+
+  const start = () => {
+    if (attempt) return attempt;
+    let resolve;
+    let reject;
+    const ready = new Promise((res, rej) => { resolve = res; reject = rej; });
+    const current = { ready };
+    attempt = current;
+    const emit = (payload, revisions) => {
+      resolve({ payload, revisions });
+      for (const listener of listeners) { try { listener(payload); } catch { /* 订阅方自己处理 */ } }
+    };
+    loadPr(reader, pr, live, emit).catch((error) => {
+      if (attempt === current) attempt = null;
+      reject(error);
+    });
+    return current;
   };
+  // 关闭再打开时沿用同一次读取；失败后重试会重新开始。
+  const load = () => start();
+
   const publish = async (document, event) => {
     const diff = await reader.fetchDiff(true);
     const review = mapReview(document, diff, indexPatch((await parsePatchAsync(diff, { signal: controller.signal })).files));
@@ -108,8 +177,10 @@ export function createPrSource(pr, { live = document } = {}) {
   let publishing;
   return {
     publishLabel: 'GitHub',
-    fetchPayload: async () => (await load()).payload,
-    fetchRevisions: async () => (await load()).revisions,
+    fetchPayload: async () => (await load().ready).payload,
+    fetchRevisions: async () => (await load().ready).revisions,
+    // 首屏之后还有评论和页面 JSON 两次升级，工作台按订阅合并。
+    subscribe: (listener) => { listeners.add(listener); return () => listeners.delete(listener); },
     publishReview: (document, event) => {
       if (publishing) return publishing;
       publishing = publish(document, event).finally(() => { publishing = undefined; });

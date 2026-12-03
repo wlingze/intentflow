@@ -222,8 +222,43 @@ export function createPageReader(pr, { signal, onRetry, storage = globalThis.ses
     }
     return { diff, comments, pull };
   }, fresh);
+
+  // 一次 .diff：带会话 cookie 的请求直接拿整份补丁，比页面 JSON 小一个量级。
+  // 公开库优先直连 patch-diff（跳过 github.com 302），私有库或直连失败再走页面。
+  const loadDotDiff = (fresh) => cached('dotdiff', async () => {
+    const isPublic = live?.querySelector?.('meta[name="octolytics-dimension-repository_public"]')?.getAttribute('content') !== 'false';
+    if (isPublic) {
+      const direct = `https://patch-diff.githubusercontent.com/raw/${pr.owner}/${pr.repo}/pull/${pr.number}.diff`;
+      try {
+        const diff = await diffTransport(direct, { signal });
+        if (/^diff --git /m.test(diff)) return diff;
+      } catch { /* 直连不通就退回 github.com */ }
+    }
+    const url = new URL(`${page}.diff`, 'https://github.com').href;
+    const diff = await retryRead(() => diffTransport(url, { signal }), { signal, onRetry });
+    if (!/^diff --git /m.test(diff)) throw new Error(`GitHub .diff 没有返回补丁（${page}.diff）`);
+    return diff;
+  }, fresh);
+
+  // 评论和 diff 没有依赖：两个小请求，不挡首屏。
+  const loadCommentsOnly = (fresh) => cached('comments-only', async () => {
+    const [threads, conversation] = await Promise.all([
+      readJSON(`${page}/page_data/threads`).catch(() => null),
+      readJSON(`${page}/page_data/conversation_comments?direction=desc`).catch(() => null),
+    ]);
+    let comments = threads ? commentsFromThreads(threads) : [];
+    if (conversation) comments = mergeItems(comments, commentsFromConversation(conversation));
+    if (/\/pull\/\d+\/?$/.test(currentPath())) comments = mergeItems(comments, commentsFromPage(live));
+    return comments;
+  }, fresh);
+
   return {
     fetchDiff: async (fresh = false) => (await loadChanges(fresh)).diff,
+    fetchDotDiff: (fresh = false) => loadDotDiff(fresh),
+    fetchCommentsOnly: (fresh = false) => loadCommentsOnly(fresh),
+    // 页面已经嵌了 base/head 时不再发请求。
+    pull: () => pullFromPage(live),
+    changedFiles: () => changesFromPage(live)?.summaries?.length || 0,
     fetchPull: async () => {
       const local = pullFromPage(live);
       if (local.base.ref && local.head.ref) return local;

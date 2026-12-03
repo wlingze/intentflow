@@ -48,6 +48,7 @@ export interface AppState {
 export type Action =
   | { type: 'payload/loaded'; payload: Payload; id?: string }
   | { type: 'payload/refresh'; payload: Payload; id: string }
+  | { type: 'payload/upgrade'; payload: Payload }
   | { type: 'payload/error'; error: string }
   | { type: 'payload/retry' }
   | { type: 'revisions/loaded'; revisions: RevisionList }
@@ -134,6 +135,19 @@ function reducer(state: AppState, action: Action): AppState {
         editVersion: 0, savedVersion: 0, saveStatus: 'saved', saveError: '', code: { ...state.code, reveal: null, line: undefined, visible: [], mounted: [] },
       };
     }
+    case 'payload/upgrade': {
+      // 首屏之后的重读取：只换代码和新出现的 GitHub 评论，本地编辑全部保留。
+      const incoming = action.payload.session;
+      const known = new Set(state.comments.map((comment) => comment.id));
+      const comments = [...state.comments, ...(incoming.comments ?? []).filter((comment) => !known.has(comment.id))];
+      return {
+        ...state,
+        payload: { ...action.payload, session: { ...incoming, comments, viewed: state.viewed, reviewed_hunks: state.reviewedHunks } },
+        comments,
+        loading: false,
+        error: null,
+      };
+    }
     case 'payload/error': return { ...state, loading: false, error: action.error };
     case 'payload/retry': return { ...state, loading: true, error: null, loadAttempt: state.loadAttempt + 1 };
     case 'payload/refresh': {
@@ -208,18 +222,27 @@ export function useWorkbenchSource() { return useContext(SourceContext); }
 
 export function AppProvider({ children, source = httpSource }: { children: ReactNode; source?: WorkbenchSource }) {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
+  // 升级早于首屏 then 时以升级为准，否则首屏会把它覆盖回去。
+  const upgraded = useRef(false);
   useEffect(() => {
+    upgraded.current = false;
     if (source.publishLabel) dispatch({ type: 'publish/capable', label: source.publishLabel });
     let cancelled = false;
-    source.fetchPayload().then((payload) => {
+    // 订阅先挂上：升级可能早于 fetchPayload 的 then 到达。
+    const unsubscribe = source.subscribe?.((payload) => {
       if (cancelled) return;
+      upgraded.current = true;
+      dispatch({ type: 'payload/upgrade', payload });
+    });
+    source.fetchPayload().then((payload) => {
+      if (cancelled || upgraded.current) return;
       // 浏览器里存着同一比较范围的记录时以它为准，服务端只给空文档。
       const local = loadLocalReview(payload.session.context);
       dispatch({ type: 'payload/loaded', payload: local ? { ...payload, session: local } : payload });
     })
       .catch((error: unknown) => { if (!cancelled) dispatch({ type: 'payload/error', error: error instanceof Error ? error.message : String(error) }); });
     source.fetchRevisions().then((revisions) => { if (!cancelled) dispatch({ type: 'revisions/loaded', revisions }); }).catch(() => undefined);
-    return () => { cancelled = true; };
+    return () => { cancelled = true; unsubscribe?.(); };
   }, [source, state.loadAttempt]);
 
   // 离开工作台时也保留最后一次编辑，不用等 400ms 自动保存。

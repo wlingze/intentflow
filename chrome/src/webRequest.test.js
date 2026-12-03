@@ -75,6 +75,17 @@ test('gmGet keeps the session and rejects other origins', async () => {
   assert.equal(anonymous, false);
 });
 
+test('gmGet allows the patch host only for patch reads', async () => {
+  const raw = 'https://patch-diff.githubusercontent.com/raw/o/r/pull/7.diff';
+  // 默认不许跨域：补丁主机只在 patch 读取里放行。
+  await assert.rejects(gmGet(raw, { gm: () => undefined }), /拒绝读取/);
+  const diff = await gmGet(raw, {
+    patch: true,
+    gm: (options) => options.onload({ status: 200, responseText: 'diff --git a/a b/a', finalUrl: raw }),
+  });
+  assert.match(diff, /^diff --git /);
+});
+
 test('retryRead retries transient failures with backoff and jitter', async () => {
   let attempts = 0;
   const waits = [];

@@ -11,6 +11,8 @@ export interface WorkbenchSource {
   publishReview?: (document: ReviewSession, event: ReviewEvent) => Promise<string>;
   /** 关闭工作台时取消未完成的请求。 */
   dispose?: () => void;
+  /** 首屏之后的可选升级（GitHub 评论、更完整的页面数据）。 */
+  subscribe?: (listener: (payload: Payload) => void) => () => void;
 }
 
 // Relative on purpose: the live server, a static export and a PR path such as

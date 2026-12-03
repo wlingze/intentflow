@@ -1,6 +1,7 @@
 // 读取一律走页面上下文 fetch：和用户手动打开同一路径、同一会话。
 // GM_xmlhttpRequest 走扩展网络栈，代理或网络策略不同，只作兜底。
 const TIMEOUT = 20_000;
+export const PATCH_ORIGIN = 'https://patch-diff.githubusercontent.com';
 
 export class WebError extends Error {
   constructor(message, { status = 0, url = '', retryAfter = 0 } = {}) {
@@ -48,7 +49,10 @@ function retryAfter(headers) {
 }
 
 export async function gmGet(url, { signal, patch = false, raw = false, json = false, gm = GM_xmlhttpRequest, timeout = TIMEOUT } = {}) {
-  if (new URL(url).origin !== 'https://github.com') throw new WebError(`拒绝读取 ${url}`, { url });
+  const origin = new URL(url).origin;
+  // 补丁可以直连 patch-diff：省掉 github.com 的 302，公开库首屏快约一倍。
+  const allowed = origin === 'https://github.com' || (patch && origin === PATCH_ORIGIN);
+  if (!allowed) throw new WebError(`拒绝读取 ${url}`, { url });
   return new Promise((resolve, reject) => {
     if (typeof gm !== 'function') { reject(new WebError(`读取 GitHub 失败：GM 请求不可用（${url}）`, { url })); return; }
     signal?.throwIfAborted();

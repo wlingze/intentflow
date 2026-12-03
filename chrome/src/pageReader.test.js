@@ -122,6 +122,47 @@ test('createPageReader prefers one .diff request and reads comments in parallel'
   assert.equal(comments.length, 2);
 });
 
+test('fetchDotDiff reads the patch host directly for a public repo', async () => {
+  const calls = [];
+  const diffTransport = async (url) => { calls.push(url); return 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\n'; };
+  const live = parse('<title>PR 7</title><meta name="octolytics-dimension-repository_public" content="true">');
+  const reader = createPageReader({ owner: 'o', repo: 'r', number: 7 }, {
+    live, transport: async () => { throw new Error('no page read'); }, diffTransport,
+    parse, storage: memoryStorage(), signal: new AbortController().signal,
+  });
+  assert.match(await reader.fetchDotDiff(), /\+b/);
+  assert.deepEqual(calls, ['https://patch-diff.githubusercontent.com/raw/o/r/pull/7.diff']);
+  await reader.fetchDotDiff();
+  assert.equal(calls.length, 1);
+});
+
+test('fetchDotDiff skips the patch host for a private repo and falls back when it fails', async () => {
+  const calls = [];
+  const diffTransport = async (url) => {
+    calls.push(url);
+    if (url.startsWith('https://patch-diff')) throw new Error('404');
+    return 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\n';
+  };
+  const privateLive = parse('<title>PR 7</title><meta name="octolytics-dimension-repository_public" content="false">');
+  const reader = createPageReader({ owner: 'o', repo: 'r', number: 7 }, {
+    live: privateLive, transport: async () => { throw new Error('no page read'); }, diffTransport,
+    parse, storage: memoryStorage(), signal: new AbortController().signal,
+  });
+  assert.match(await reader.fetchDotDiff(), /\+b/);
+  assert.deepEqual(calls, ['https://github.com/o/r/pull/7.diff']);
+
+  const publicCalls = [];
+  const failing = createPageReader({ owner: 'o', repo: 'r', number: 7 }, {
+    live: parse('<title>PR 7</title><meta name="octolytics-dimension-repository_public" content="true">'),
+    transport: async () => { throw new Error('no page read'); },
+    diffTransport: async (url) => { publicCalls.push(url); if (url.startsWith('https://patch-diff')) throw new Error('offline'); return 'diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-a\n+b\n'; },
+    parse, storage: memoryStorage(), signal: new AbortController().signal,
+  });
+  assert.match(await failing.fetchDotDiff(), /\+b/);
+  assert.equal(publicCalls.length, 2);
+  assert.match(publicCalls[1], /^https:\/\/github\.com\//);
+});
+
 test('createPageReader falls back to the old HTML diff page', async () => {
   const calls = [];
   const transport = async (url) => {
