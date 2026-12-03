@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow } from './fileWindow';
+import { estimateBodyHeight, estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow, FILE_CHROME, FILE_GAP, LIST_PAD_TOP, RAIL_HEIGHT } from './fileWindow';
+import { diffSections } from './diffSections';
+import { fileDiff } from './fileDiff';
 import type { CodeFile } from '../types';
 
-// 3 行新增：估算高度 = 3*22 + 1*26 + 54。
+// 3 行新增：一个改动块标题 26 + 3*22 行 + 吸底横向滚动条 16，再加卡片外壳 45。
 function file(path: string, lines = 3): CodeFile {
   return {
     path,
@@ -13,27 +15,74 @@ function file(path: string, lines = 3): CodeFile {
   } as CodeFile;
 }
 
+function longFile(lines: number, changedAt: number): CodeFile {
+  const before = Array.from({ length: lines }, (_, index) => `line ${index}`);
+  const after = before.map((text, index) => (index === changedAt ? `${text} changed` : text));
+  return { path: `long-${lines}.go`, status: 'modified', language: 'go', before: before.join('\n'), after: after.join('\n') } as CodeFile;
+}
+
 describe('estimateFileHeight', () => {
-  it('grows with the number of diff rows and has a floor', () => {
-    expect(estimateFileHeight(file('a.go', 3))).toBe(3 * 22 + 26 + 54);
-    expect(estimateFileHeight({ path: 'empty', status: 'modified', language: 'text', before: '', after: '' } as CodeFile)).toBe(120);
+  it('counts only the rendered hunk rows, hunk head and rail', () => {
+    expect(estimateBodyHeight(file('a.go', 3))).toBe(26 + 3 * 22 + RAIL_HEIGHT);
+    expect(estimateFileHeight(file('a.go', 3))).toBe(FILE_CHROME + 26 + 3 * 22 + RAIL_HEIGHT);
+    expect(estimateFileHeight({ path: 'empty', status: 'modified', language: 'text', before: '', after: '' } as CodeFile)).toBe(FILE_CHROME + 38);
+  });
+
+  it('does not grow with unchanged lines that stay folded', () => {
+    const small = estimateFileHeight(longFile(1_200, 600));
+    // 一个改动块 = 3 行上文 + 改动 + 3 行下文；两侧折叠区各 32px。
+    expect(small).toBeLessThan(400);
+    expect(small).toBeLessThan(1_200 * 22 / 10);
+  });
+
+  it('agrees with the sections the card draws', () => {
+    const item = longFile(200, 100);
+    const diff = fileDiff(item);
+    const sections = diffSections(diff.rows, diff.hunks, {});
+    const drawn = sections.reduce(
+      (sum, section) => section.type === 'gap' ? sum + 32 : sum + 26 + (section.end - section.start) * 22,
+      0,
+    );
+    expect(estimateBodyHeight(item)).toBe(drawn + RAIL_HEIGHT);
+    expect(estimateFileHeight(item, { layout: 'split' })).toBeGreaterThan(FILE_CHROME);
+  });
+
+  it('caches per file and layout without changing the value', () => {
+    const item = file('b.go', 5);
+    expect(estimateFileHeight(item, { layout: 'split' })).toBe(estimateFileHeight(item, { layout: 'split' }));
+    expect(estimateFileHeight(item, { layout: 'unified' })).toBeGreaterThan(FILE_CHROME);
   });
 });
 
 describe('fileOffsets', () => {
-  it('uses the measured height once a card has been measured', () => {
+  it('starts at the list padding and includes the gap after every card', () => {
     const files = [file('a.go'), file('b.go')];
     const estimated = fileOffsets(files, new Map());
-    expect(estimated[1]).toBe(estimateFileHeight(files[0]));
+    expect(estimated[0]).toBe(LIST_PAD_TOP);
+    expect(estimated[1]).toBe(LIST_PAD_TOP + estimateFileHeight(files[0]) + FILE_GAP);
+    expect(estimated[2]).toBe(estimated[1] + estimateFileHeight(files[1]) + FILE_GAP);
+  });
+
+  it('uses the measured height once a card has been measured', () => {
+    const files = [file('a.go'), file('b.go')];
     const measured = fileOffsets(files, new Map([['a.go', 42]]));
-    expect(measured[1]).toBe(42);
-    expect(measured[2]).toBe(42 + estimateFileHeight(files[1]));
+    expect(measured[1]).toBe(LIST_PAD_TOP + 42 + FILE_GAP);
+    expect(measured[2]).toBe(measured[1] + estimateFileHeight(files[1]) + FILE_GAP);
   });
 
   it('accepts a precomputed estimate list so it stays O(n) per change', () => {
     const files = [file('a.go'), file('b.go'), file('c.go')];
     const estimates = files.map(() => 100);
-    expect(fileOffsets(files, new Map([['b.go', 10]]), (_item, index) => estimates[index])).toEqual([0, 100, 110, 210]);
+    expect(fileOffsets(files, new Map([['b.go', 10]]), (_item, index) => estimates[index])).toEqual([16, 130, 154, 268]);
+  });
+
+  it('keeps every slot addressable across a 124-file review', () => {
+    const files = Array.from({ length: 124 }, (_, index) => file(`f${index}.go`, 20));
+    const offsets = fileOffsets(files, new Map());
+    expect(offsets).toHaveLength(125);
+    for (let index = 1; index < offsets.length; index += 1) {
+      expect(offsets[index] - offsets[index - 1]).toBe(estimateFileHeight(files[index - 1]) + FILE_GAP);
+    }
   });
 });
 
@@ -47,7 +96,7 @@ describe('fileWindow', () => {
       const window = fileWindow(offsets, scrollTop, 620);
       expect(window.end).toBeGreaterThan(window.start);
       // 窗口首尾必须把视口夹住：上面不留空，下面不留空。
-      expect(offsets[window.start]).toBeLessThanOrEqual(Math.max(0, scrollTop - 700) + 1);
+      expect(offsets[window.start]).toBeLessThanOrEqual(Math.max(LIST_PAD_TOP, scrollTop - 700) + 1);
       expect(offsets[window.end]).toBeGreaterThanOrEqual(Math.min(total, scrollTop + 620));
     }
   });

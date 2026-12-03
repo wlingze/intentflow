@@ -4,13 +4,13 @@ import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
-import { estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow } from '../lib/fileWindow';
+import { estimateFileHeight, fileOffsets, fileWindow, lowerBound, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
 import { markOnce } from '../lib/marks';
+import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
 
 const EMPTY_STAT = { adds: 0, dels: 0 };
 const EMPTY_HEIGHTS = new Map<string, number>();
-const COLLAPSED_HEIGHT = 42;
 
 export function DiffStage() {
   const { code, viewed, payload, comments, reviewedHunks, preview, pending } = useApp();
@@ -32,15 +32,21 @@ export function DiffStage() {
 
   const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
   // 文件级窗口：只挂视口附近 ±1 屏的卡片，其余用等高占位。
-  // 已查看的文件默认折叠，正文不占高度；按展开估算会让占位高出几十万像素。
-  const estimated = useMemo(() => files.map((file) => (viewed.includes(viewedEntry(file.path)) ? COLLAPSED_HEIGHT : estimateFileHeight(file))), [files, viewed, digests]);
+  // 占位高度只算本次布局会渲染的改动行，不是整份文件的行数；
+  // 分栏、换行、已查看折叠都参与，卡片挂载后高度不再骤变。
+  const estimated = useMemo(
+    () => files.map((file) => (viewed.includes(viewedEntry(file.path)) ? FILE_CHROME : estimateFileHeight(file, { layout: code.layout, wrap: code.wrap }))),
+    [files, viewed, digests, code.layout, code.wrap],
+  );
   // 占位高度与卡片真实高度必须来自同一份数据，否则滚动条和内容会互相错位。
   const offsets = useMemo(() => fileOffsets(files, measured, (_file, index) => estimated[index]), [files, estimated, measured]);
+  const offsetsRef = useRef(offsets);
+  offsetsRef.current = offsets;
+  // 跳转进行中：测量回调不抢滚动。用户一滚就结束跳转。
+  const navigating = useRef(false);
   const { start, end, totalHeight } = fileWindow(offsets, scrollTop, viewport);
   // 文件树跳转的目标必须出现在本窗口，即使估算高度把 scrollTop 放到了它前面。
   const targetIndex = code.reveal ? files.findIndex((file) => file.path === code.reveal?.file) : -1;
-  // 首文件和跳转目标的正文不能等可见性回调；其余卡片仍按距离挂载。
-  const eagerPath = files[targetIndex >= 0 ? targetIndex : 0]?.path;
   const { start: renderStart, end: renderEnd } = revealWindow({ start, end, totalHeight }, targetIndex, files.length);
   const windowFiles = files.slice(renderStart, renderEnd);
 
@@ -58,30 +64,25 @@ export function DiffStage() {
     return () => { if (frame) cancelAnimationFrame(frame); root.removeEventListener('scroll', onScroll); resize.disconnect(); };
   }, []);
 
-  // 一个观察器管全部卡片：屏内文件给文件树用（灰色），近处文件挂载正文。
-  // 每张卡片各自建观察器时，上千文件会让回调迟到十几秒。
+  // 屏内文件只服务文件树的灰色高亮；正文由文件窗口决定。
+  // 第二层「近处才挂正文」在滚动时改变卡片高度，是回跳来源，已删除。
   useEffect(() => {
     const root = scroller.current;
     if (!root || typeof IntersectionObserver === 'undefined') return;
     const onScreen = new Set<string>();
-    const near = new Set<string>();
     let frame = 0;
     let lastVisible = '';
-    let lastMounted = '';
     const flush = () => {
       frame = 0;
       const visibleList = sortedPaths(onScreen);
-      const mountedList = sortedPaths(near);
       const visibleKey = visibleList.join('\n');
-      const mountedKey = mountedList.join('\n');
-      if (visibleKey === lastVisible && mountedKey === lastMounted) return;
+      if (visibleKey === lastVisible) return;
       lastVisible = visibleKey;
-      lastMounted = mountedKey;
       visible.current = visibleList;
-      dispatch({ type: 'code/visible', files: visibleList, mounted: mountedList });
+      dispatch({ type: 'code/visible', files: visibleList, mounted: [] });
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(flush); };
-    const onScreenObserver = new IntersectionObserver((entries) => {
+    const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         const path = (entry.target as HTMLElement).dataset.file;
         if (!path) continue;
@@ -90,40 +91,22 @@ export function DiffStage() {
       }
       schedule();
     }, { root, threshold: 0 });
-    const nearObserver = new IntersectionObserver((entries) => {
-      for (const entry of entries) {
-        const path = (entry.target as HTMLElement).dataset.file;
-        if (!path) continue;
-        if (entry.isIntersecting) near.add(path);
-        else near.delete(path);
-      }
-      schedule();
-    }, { root, rootMargin: '600px 0px' });
-    for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) {
-      onScreenObserver.observe(element);
-      nearObserver.observe(element);
-    }
+    for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) observer.observe(element);
     return () => {
-      onScreenObserver.disconnect();
-      nearObserver.disconnect();
+      observer.disconnect();
       if (frame) cancelAnimationFrame(frame);
       visible.current = [];
     };
   }, [files, renderStart, renderEnd, dispatch]);
 
-  // 跳转第一步：先把目标文件滚进窗口。卡片还没渲染时直接按占位高度设置 scrollTop。
-  // 第二步由下面的测量回调对齐：目标卡片真正挂载后，用它的实际位置再校一次。
-  useEffect(() => {
-    if (!code.reveal) return;
-    const index = files.findIndex((file) => file.path === code.reveal?.file);
-    if (index < 0) return;
-    const top = offsets[index] ?? 0;
-    const root = scroller.current;
-    if (root && Math.abs(root.scrollTop - top) > 4) {
-      root.scrollTop = top;
-      setScrollTop(top);
-    }
-  }, [code.reveal, code.revealToken, files, offsets]);
+  // 换布局/换行后旧高度全部作废：占位立刻按新布局重算，挂载中的卡片由观察器报回。
+  const layoutKey = `${code.layout}:${code.wrap ? 'wrap' : 'plain'}`;
+  const lastLayout = useRef(layoutKey);
+  useLayoutEffect(() => {
+    if (lastLayout.current === layoutKey) return;
+    lastLayout.current = layoutKey;
+    setMeasured(new Map());
+  }, [layoutKey]);
 
   // 折叠状态变了，没挂载卡片的旧高度就作废；挂载中的卡片由观察器自己报新高度。
   useEffect(() => {
@@ -134,7 +117,82 @@ export function DiffStage() {
     });
   }, [viewed]);
 
-  // 单一测量入口：卡片高度变了就回写，保持视口锚点不动，并补一次跳转对齐。
+  // 跳转只消费一次 token：先按占位定位，再等目标卡片挂载后校几帧。
+  // 用户一滚就停；测量变化不会重新拉起循环，否则滚轮会被一直拉回目标。
+  useEffect(() => {
+    const root = scroller.current;
+    if (!code.reveal || !root) return;
+    const index = files.findIndex((file) => file.path === code.reveal?.file);
+    if (index < 0) return;
+    const selector = `[data-file="${cssEscape(code.reveal.file)}"]`;
+    const top = offsetsRef.current[index] ?? 0;
+    navigating.current = true;
+    if (Math.abs(root.scrollTop - top) > 4) {
+      root.scrollTop = top;
+      setScrollTop(top);
+    }
+    // 行级跳转交给卡片自己定位，避免两个对齐循环互相拉扯。
+    if (code.line !== undefined) { navigating.current = false; return; }
+    let frame = 0;
+    let tries = 0;
+    let stable = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      navigating.current = false;
+    };
+    const release = onUserScroll(root, stop);
+    const align = () => {
+      frame = 0;
+      if (cancelled) return;
+      const target = root.querySelector<HTMLElement>(selector);
+      if (target) {
+        const delta = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
+        if (Math.abs(delta) <= 2) stable += 1;
+        else if (tries < 8) {
+          stable = 0;
+          // 占位已接近真实高度；这里只处理卡头、评论等少量误差。
+          root.scrollTop = Math.max(0, root.scrollTop + delta);
+          setScrollTop(root.scrollTop);
+        }
+        if (stable >= 2 || tries >= 30) { stop(); release(); return; }
+      } else if (tries >= 30) {
+        stop();
+        release();
+        return;
+      }
+      tries += 1;
+      frame = requestAnimationFrame(align);
+    };
+    frame = requestAnimationFrame(align);
+    return () => { release(); stop(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 每次跳转 token 只跑一次
+  }, [code.revealToken]);
+
+  // 用户正在滚动/按键时不做锚点补偿：内容已经跟着手指走，
+  // 这时再改 scrollTop 就是「抽搐」。补偿只服务静止时晚到的测量。
+  const inputting = useRef(false);
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+    let timer = 0;
+    const start = () => {
+      inputting.current = true;
+      if (timer) clearTimeout(timer);
+      timer = window.setTimeout(() => { timer = 0; inputting.current = false; }, 180);
+    };
+    for (const name of events) root.addEventListener(name, start, { passive: true });
+    return () => {
+      for (const name of events) root.removeEventListener(name, start);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  // 单一测量入口：卡片高度变了就回写。只有视口上方的高度差才补偿滚动，
+  // 跳转期间和用户输入期间不抢滚动；不在滚动中夹取 scrollTop。
   useEffect(() => {
     const root = scroller.current;
     if (!root || typeof ResizeObserver === 'undefined') return;
@@ -146,7 +204,7 @@ export function DiffStage() {
       const next = new Map(heights.current);
       let above = 0;
       let changed = false;
-      const anchor = Math.max(0, lowerBound(offsets, root.scrollTop + 1) - 1);
+      const anchor = lowerBound(offsetsRef.current, Math.max(0, root.scrollTop) + 1);
       for (const [path, height] of pending) {
         const index = files.findIndex((file) => file.path === path);
         if (index < 0) continue;
@@ -158,19 +216,11 @@ export function DiffStage() {
       }
       pending.clear();
       if (!changed) return;
-      if (Math.abs(above) >= 1) {
+      setMeasured(next);
+      if (!navigating.current && !inputting.current && Math.abs(above) >= 1) {
         root.scrollTop = Math.max(0, root.scrollTop + above);
         setScrollTop(root.scrollTop);
       }
-      // 卡片变矮后整列内容会缩短；停在旧的底部会落在列表之外。
-      let total = 0;
-      for (let index = 0; index < files.length; index += 1) total += next.get(files[index].path) ?? estimated[index];
-      const max = Math.max(0, total - (root.clientHeight || 0));
-      if (root.scrollTop > max) {
-        root.scrollTop = max;
-        setScrollTop(max);
-      }
-      setMeasured(next);
     };
     const observer = new ResizeObserver((entries) => {
       for (const entry of entries) {
@@ -182,35 +232,7 @@ export function DiffStage() {
     });
     for (const element of root.querySelectorAll<HTMLElement>('[data-file]')) observer.observe(element);
     return () => { observer.disconnect(); if (frame) cancelAnimationFrame(frame); };
-  }, [files, renderStart, renderEnd, estimated, offsets]);
-
-  // 跳转对齐：目标卡片挂载后按真实位置再校，直到连续两帧不动。
-  // 折叠卡片、晚到的测量都会让目标偏移，只校一帧会停在半空。
-  useEffect(() => {
-    if (!code.reveal) return;
-    const selector = `[data-file="${cssEscape(code.reveal.file)}"]`;
-    let frame = 0;
-    let tries = 0;
-    let stable = 0;
-    const align = () => {
-      const root = scroller.current;
-      const target = root?.querySelector<HTMLElement>(selector);
-      if (root && target) {
-        const delta = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
-        if (Math.abs(delta) <= 2) {
-          stable += 1;
-          if (stable >= 2) return;
-        } else {
-          stable = 0;
-          root.scrollTop = Math.max(0, root.scrollTop + delta);
-          setScrollTop(root.scrollTop);
-        }
-      }
-      if (tries++ < 30) frame = requestAnimationFrame(align);
-    };
-    frame = requestAnimationFrame(align);
-    return () => cancelAnimationFrame(frame);
-  }, [code.reveal, code.revealToken, measured, renderStart, renderEnd]);
+  }, [files, renderStart, renderEnd, estimated]);
 
   useEffect(() => { if (files.length) { try { performance.mark('if:render-done'); } catch { /* 无 Performance API */ } } }, [files.length]);
   // 全部文件正文已到（评论仍在后台单独加载）。
@@ -270,7 +292,7 @@ export function DiffStage() {
               <span>确认基线正确，或先修改代码。</span>
             </div>
           )}
-          {renderStart > 0 && <div aria-hidden style={{ height: offsets[renderStart] }} />}
+          {renderStart > 0 && <div aria-hidden style={{ height: Math.max(0, offsets[renderStart] - LIST_PAD_TOP) }} />}
           {windowFiles.map((file) => (
             <FileDiffCard
               key={file.path}
@@ -282,7 +304,6 @@ export function DiffStage() {
               stat={stats.get(file.path) ?? EMPTY_STAT}
               comments={comments}
               reviewedHunks={reviewedHunks}
-              mounted={file.path === eagerPath || code.mounted.includes(file.path)}
               pending={pendingSet.has(file.path)}
               visible={code.visible.includes(file.path)}
               revealToken={code.reveal?.file === file.path ? code.revealToken : undefined}

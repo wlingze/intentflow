@@ -117,7 +117,8 @@
   padding: 16px 20px 60px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */
+  gap: 0;
 }
 
 .empty {

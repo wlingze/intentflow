@@ -48,7 +48,8 @@ describe.each(['split', 'unified'] as const)('diff 首帧 (%s)', (layout) => {
     expect(html.includes('>first line 1<')).toBe(true);
     expect(html.includes('data-line="1"')).toBe(true);
     expect(html.includes('>first line 80<')).toBe(false);
-    expect(html.includes('>second line 1<')).toBe(false);
+    // 第二张卡也在文件窗口内，但正文同样只画自己的行窗口。
+    expect(html.includes('>second line 80<')).toBe(false);
   });
 
   it('从文件树定位第 2 个文件时立即显示目标行，保留文件列表', () => {

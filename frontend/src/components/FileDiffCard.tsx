@@ -20,6 +20,7 @@ import type { CodeFile, Comment, Side } from '../types';
 import { CommentCard } from './CommentCard';
 import { IconChevronDown, IconChevronRight, IconLocate } from './Icons';
 import { FileIcon } from './FileTypeIcon';
+import { onUserScroll } from '../lib/scrollGuard';
 import styles from './FileDiffCard.module.css';
 
 type Layout = 'split' | 'unified';
@@ -36,11 +37,9 @@ interface Props {
   reviewedHunks: string[];
   targetLine?: number;
   targetSide?: Side;
-  /** Rows are mounted only for cards near the viewport; the rest keep a spacer. */
-  mounted: boolean;
   /** 正文还没到：画骨架，不要画成「没有改动」。 */
   pending?: boolean;
-  /** 横向滚动条只在屏内卡片挂载，避免每张卡各自强制布局。 */
+  /** 屏内卡片才挂横向滚动条组件；屏外保留同高的空轨道，避免高度变化。 */
   visible?: boolean;
   defaultOpen?: boolean;
   revealToken?: number;
@@ -232,7 +231,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   reviewedHunks,
   targetLine,
   targetSide = 'after',
-  mounted = false,
   pending = false,
   visible = false,
   defaultOpen = true,
@@ -267,10 +265,11 @@ export const FileDiffCard = memo(function FileDiffCard({
   useEffect(() => () => selectionCleanup.current(), []);
   pickedRef.current = picked;
   const lastReveal = useRef('');
+  const settleStop = useRef<(() => void) | null>(null);
   // The diff is cheap (about 0.07ms per file over a 1374-file review) and the
   // body only paints the rows near the viewport, so every card keeps its real
   // height. Collapsing a body on scroll would move everything below it.
-  const showBody = open && mounted && !pending;
+  const showBody = open && !pending;
   const diff = useMemo(() => fileDiff(file), [file]);
   const rows = diff.rows;
   const hunks = diff.hunks;
@@ -316,18 +315,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   // Every hunk in the file is reviewed -> the whole file counts as viewed.
   useEffect(() => { if (allHunksReviewed && !viewed) onViewed(); }, [allHunksReviewed, viewed, onViewed]);
   const identity = useMemo(() => ({ items, wrap }), [items, wrap]);
-  // Exact height of the whole body: non-wrapped rows have fixed heights, so
-  // the spacer matches the real body pixel for pixel.
-  const totalHeight = useMemo(() => {
-    if (!showBody) {
-      // 未挂载正文也要占位，否则滚动条只到已挂载的几张卡。
-      return Math.max(80, rows.length * 22 + hunks.length * 26 + 16);
-    }
-    return items.reduce((sum, item) => {
-      const lines = itemLines(item);
-      return sum + estimateItem(item, wrap, 900, lines.after?.text ?? lines.before?.text ?? '');
-    }, 0);
-  }, [items, wrap, showBody, rows.length, hunks.length]);
   const estimateAt = useMemo(() => (index: number) => {
     const item = items[index];
     const lines = itemLines(item);
@@ -351,7 +338,7 @@ export const FileDiffCard = memo(function FileDiffCard({
     if (revealToken === undefined || !open) return;
     const key = `${file.path}:${revealToken}:${targetSide}:${targetLine}`;
     if (lastReveal.current === key) return;
-    if (!targetLine) { setPendingScroll(key); return; }
+    if (!targetLine) { lastReveal.current = key; return; }
     const index = rows.findIndex((row) => targetSide === 'before' ? row.type !== 'add' && row.a.n === targetLine : row.type !== 'del' && row.b.n === targetLine);
     if (index < 0) return;
     const next = hunks.find((hunk) => hunk.start > index);
@@ -388,20 +375,38 @@ export const FileDiffCard = memo(function FileDiffCard({
     const anchor = targetLine || panel ? offset : (head?.offsetHeight ?? 0) + 10;
     const top = element.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop + (index >= 0 ? virtual.offsetOf(index) - anchor : 0);
     scroller.scrollTo({ top: Math.max(0, top), behavior: 'instant' });
-    // Row heights are estimated until the card is laid out, and the card may be
-    // content-visibility:auto, so correct once the real row exists.
+    // 行高在卡片布局前是估算值，目标行出现后再校几帧。
+    // 用户一滚就停；上一次跳转的循环先清掉，避免叠加抢滚动。
+    let frame = 0;
     let tries = 0;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    settleStop.current?.();
+    settleStop.current = stop;
+    const release = onUserScroll(scroller, stop);
     const settle = () => {
-      if (tries++ > 8 || !root.current) return;
+      frame = 0;
+      if (cancelled || !root.current) { release(); return; }
       const line = targetLine
         ? root.current.querySelector<HTMLElement>(`[data-line="${targetLine}"][data-side="${targetSide}"]`)
         : root.current.querySelector<HTMLElement>('[data-hunk-head]');
-      if (!line) { requestAnimationFrame(settle); return; }
+      if (!line) {
+        if (tries++ < 8) frame = requestAnimationFrame(settle);
+        else release();
+        return;
+      }
       const delta = line.getBoundingClientRect().top - (scroller.getBoundingClientRect().top + anchor);
-      if (Math.abs(delta) > 4 && Math.abs(delta) < scroller.clientHeight) scroller.scrollTop += delta;
-      else if (Math.abs(delta) >= scroller.clientHeight) { scroller.scrollTop += delta; requestAnimationFrame(settle); }
+      if (Math.abs(delta) > 4) scroller.scrollTop += delta;
+      if (Math.abs(delta) <= 4 || tries++ >= 8) { settleStop.current = null; release(); return; }
+      frame = requestAnimationFrame(settle);
     };
-    requestAnimationFrame(settle);
+    frame = requestAnimationFrame(settle);
+    // 不在这里返回取消函数：setPendingScroll('') 会立刻重跑本 effect，
+    // 循环由下一次跳转或用户滚动结束。
   }, [pendingScroll, showBody, items, virtual, targetLine, targetSide]);
 
   const expand = (section: DiffSection, end: 'top' | 'bottom') => setExpanded((current) => {
@@ -588,7 +593,6 @@ export const FileDiffCard = memo(function FileDiffCard({
         <span>已查看</span>
       </label>
     </header>
-    {open && !mounted && !pending && <div className={styles.body} style={{ height: totalHeight }} aria-hidden />}
     {pending && <div className={styles.pending} data-skeleton="file" aria-label={`正在读取 ${file.path}`}>
       {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
     </div>}
@@ -645,6 +649,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       })}
       <div aria-hidden style={{ height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) }} />
     </div>}
-    {open && !wrap && items.length > 0 && visible && <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />}
+    {open && !wrap && items.length > 0 && (visible
+      ? <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />
+      : <div className={styles.scrollbars} data-split={layout === 'split'} aria-hidden><div className={styles.railWrap} /></div>)}
   </section>;
 });
