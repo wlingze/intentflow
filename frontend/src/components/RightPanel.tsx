@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Button } from '@intentflow/ui';
 import { uid } from '../lib/id';
 import { listLocalDrafts, restoreLocalDraft } from '../lib/localReview';
 import { useApp, useAppDispatch } from '../state/AppProvider';
@@ -88,7 +89,7 @@ function ReviewTab() {
     {body}
     <div className={styles.foot}>
       <span className={styles.footCount}>{count} 条意见</span>
-      <button className="btn btnSmall btnPrimary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</button>
+      <Button size="small" variant="primary" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</Button>
     </div>
   </>;
 }

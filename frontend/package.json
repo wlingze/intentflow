@@ -15,7 +15,8 @@
     "highlight.js": "^11.12.0",
     "material-file-icons": "2.4.0",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "@intentflow/ui": "workspace:*"
   },
   "devDependencies": {
     "@types/react": "^19.1.10",
@@ -26,5 +27,11 @@
     "typescript": "^5.9.2",
     "vite": "^7.1.3",
     "vitest": "^3.2.4"
+  },
+  "exports": {
+    "./workbench": "./src/workbench.tsx",
+    "./lib/marks": "./src/lib/marks.ts",
+    "./lib/githubReview": "./src/lib/githubReview.ts",
+    "./styles.css": "@intentflow/ui/styles.css"
   }
 }

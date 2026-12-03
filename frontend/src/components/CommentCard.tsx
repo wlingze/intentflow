@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Button } from '@intentflow/ui';
 import { useAppDispatch } from '../state/AppProvider';
 import { useImagePaste } from '../hooks/useImagePaste';
 import { cx, timeLabel } from '../lib/format';
@@ -33,27 +34,27 @@ export function CommentCard({ comment, compact = false }: { comment: Comment; co
       />
       {paste.error && <p className={styles.error}>{paste.error}</p>}
       <div className={styles.actions}>
-        <button className="btn btnSmall" type="button" onClick={() => { setEditing(false); setDraft(comment.text); }}>取消</button>
-        <button
-          className="btn btnSmall btnPrimary"
-          type="button"
+        <Button size="small" onClick={() => { setEditing(false); setDraft(comment.text); }}>取消</Button>
+        <Button
+          size="small"
+          variant="primary"
           disabled={!draft.trim() || paste.uploading}
           onClick={() => {
             dispatch({ type: 'comment/update', id: comment.id, text: draft.trim() });
             setEditing(false);
           }}
-        >保存</button>
+        >保存</Button>
       </div>
     </div> : <CommentBody text={comment.text} />}
     {!editing && <div className={styles.actions}>
       {deleting ? <>
         <span className={styles.confirm}>删除？</span>
-        <button className="btn btnGhost btnSmall" type="button" onClick={() => setDeleting(false)}>取消</button>
-        <button className="btn btnGhost btnSmall" type="button" onClick={() => dispatch({ type: 'comment/delete', id: comment.id })}>删除</button>
+        <Button variant="ghost" size="small" onClick={() => setDeleting(false)}>取消</Button>
+        <Button variant="ghost" size="small" onClick={() => dispatch({ type: 'comment/delete', id: comment.id })}>删除</Button>
       </> : <>
-        <button className="btn btnGhost btnSmall" type="button" onClick={() => dispatch({ type: 'comment/resolve', id: comment.id, resolved: !comment.resolved })}>{comment.resolved ? '重新打开' : '解决'}</button>
-        <button className="btn btnGhost btnSmall" type="button" aria-label="修改评论" onClick={() => { setDraft(comment.text); setEditing(true); }}><IconPencil width={11} height={11} /></button>
-        <button className="btn btnGhost btnSmall" type="button" aria-label="删除评论" onClick={() => setDeleting(true)}><IconTrash width={11} height={11} /></button>
+        <Button variant="ghost" size="small" onClick={() => dispatch({ type: 'comment/resolve', id: comment.id, resolved: !comment.resolved })}>{comment.resolved ? '重新打开' : '解决'}</Button>
+        <Button variant="ghost" size="small" aria-label="修改评论" onClick={() => { setDraft(comment.text); setEditing(true); }}><IconPencil width={11} height={11} /></Button>
+        <Button variant="ghost" size="small" aria-label="删除评论" onClick={() => setDeleting(true)}><IconTrash width={11} height={11} /></Button>
       </>}
     </div>}
   </article>;

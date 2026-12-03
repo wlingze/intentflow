@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { Button } from '@intentflow/ui';
 import { fileDiff } from '../lib/fileDiff';
 import { diffSections, growExpansion, splitPairs, type DiffLine, type DiffSection, type Expansion, type SplitPair } from '../lib/diffSections';
 import { inlineMarks } from '../lib/inlineDiff';
@@ -719,7 +720,7 @@ export const FileDiffCard = memo(function FileDiffCard({
           }}>
             <label>评论 {comment.side === 'before' ? 'L' : 'R'}{comment.start}{comment.end > comment.start ? `–${comment.end}` : ''}<textarea aria-label="行内评论" autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} onPaste={(event) => void paste.onPaste(event)} placeholder="写下审查意见，可粘贴图片…" /></label>
             {paste.error && <p className={styles.pasteError}>{paste.error}</p>}
-            <div><button type="button" className="btn btnSmall" onClick={() => { setComment(null); setDraft(''); }}>取消</button><button className="btn btnSmall btnPrimary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</button></div>
+            <div><Button size="small" onClick={() => { setComment(null); setDraft(''); }}>取消</Button><Button size="small" variant="primary" type="submit" disabled={!draft.trim() || paste.uploading}>{paste.uploading ? '上传中…' : '加入 Review'}</Button></div>
           </form>}
         </div>;
       })}

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { IconButton } from '@intentflow/ui';
 import { applyTheme, loadThemeMode, saveThemeMode, themeLabel, watchSystemTheme, type ThemeMode } from '../lib/theme';
 import { IconCheck, IconMonitor, IconMoon, IconSun } from './Icons';
 import styles from './ThemeMenu.module.css';
@@ -42,17 +43,14 @@ export function ThemeMenu() {
   };
   const Current = ICONS[mode];
   return <div className={styles.root} ref={root}>
-    <button
-      type="button"
-      className="iconBtn"
-      aria-label={`主题：${themeLabel(mode)}`}
+    <IconButton
+      label={`主题：${themeLabel(mode)}`}
       aria-haspopup="menu"
       aria-expanded={open}
-      title={`主题：${themeLabel(mode)}`}
       onClick={() => setOpen((value) => !value)}
     >
       <Current width={16} height={16} />
-    </button>
+    </IconButton>
     {open && <div className={styles.menu} role="menu" aria-label="主题">
       {MODES.map((item) => {
         const Icon = ICONS[item];

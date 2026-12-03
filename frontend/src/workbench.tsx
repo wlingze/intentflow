@@ -5,8 +5,7 @@ import { AppProvider } from './state/AppProvider';
 import { applyTheme } from './lib/theme';
 import { containTypingKeys } from './lib/dom';
 import type { WorkbenchSource } from './lib/api';
-import './styles/tokens.css';
-import './styles/global.css';
+import '@intentflow/ui/styles.css';
 
 // 独立页和油猴只提供挂载点与数据源。工作台的页面树只有这一份。
 export function mountWorkbench(container: HTMLElement, source?: WorkbenchSource) {

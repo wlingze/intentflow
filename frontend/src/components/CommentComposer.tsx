@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Button } from '@intentflow/ui';
 import { useImagePaste } from '../hooks/useImagePaste';
 import styles from './CommentComposer.module.css';
 
@@ -57,7 +58,7 @@ export function CommentComposer({
     />
     <div className={styles.footer}>
       <span className={paste.error ? styles.error : styles.hint}>{paste.error || (paste.uploading ? '图片上传中…' : '可粘贴图片')}</span>
-      <button type="button" className="btn btnSmall btnPrimary" disabled={!canSubmit} onClick={submit}>{submitLabel}</button>
+      <Button type="button" size="small" variant="primary" disabled={!canSubmit} onClick={submit}>{submitLabel}</Button>
     </div>
   </div>;
 }
