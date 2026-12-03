@@ -43,6 +43,7 @@ interface Props {
   /** 折叠条上的箭头：跳到相邻改动。 */
   onNav?: (direction: 1 | -1, anchor: NavAnchor) => void;
   /** 收起本卡片：把卡头原偏移交给列表，用来钉住下一个文件。 */
+  onCollapse?: (path: string, offset: number) => void;
   /** 正文还没到：画骨架，不要画成「没有改动」。 */
   pending?: boolean;
   /** 屏内卡片才挂横向滚动条组件；屏外保留同高的空轨道，避免高度变化。 */
@@ -243,6 +244,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   revealToken,
   navTarget,
   onNav,
+  onCollapse,
   word,
 }: Props) {
   const dispatch = useAppDispatch();
@@ -265,10 +267,16 @@ export const FileDiffCard = memo(function FileDiffCard({
     if (targetLine === undefined) setExpanded(EMPTY);
   }, [revealToken, targetLine]);
   useEffect(() => {
-    if (viewed && !wasViewed.current) setOpen(false);
+    if (viewed && !wasViewed.current) {
+      // 收起前记录卡头相对滚动容器的偏移；列表据此把下一个文件钉在同一位置。
+      const scroller = root.current?.closest<HTMLElement>('[data-review-scroll]');
+      const offset = root.current && scroller ? root.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top : 0;
+      onCollapse?.(file.path, offset);
+      setOpen(false);
+    }
     if (!viewed && wasViewed.current) setOpen(true);
     wasViewed.current = viewed;
-  }, [viewed]);
+  }, [viewed, file.path, onCollapse]);
   const root = useRef<HTMLElement>(null);
   useEffect(() => () => selectionCleanup.current(), []);
   pickedRef.current = picked;

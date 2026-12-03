@@ -4,9 +4,10 @@ import { useReviewData } from '../state/selectors';
 import { FileDiffCard } from './FileDiffCard';
 import { IconBranch, IconChevronDown, IconChevronUp } from './Icons';
 import { sortedPaths } from '../lib/visibleFiles';
-import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, LIST_PAD_TOP } from '../lib/fileWindow';
+import { estimateFileHeight, fileOffsets, fileWindow, revealWindow, FILE_CHROME, FILE_GAP, LIST_PAD_TOP } from '../lib/fileWindow';
 import { navModel, targetAfter, targetBefore, viewportTarget, type NavAnchor } from '../lib/diffNav';
 import { appActiveElement, appQuery } from '../lib/dom';
+import { collapseAnchor } from '../lib/scrollAnchor';
 import { markOnce } from '../lib/marks';
 import { onUserScroll } from '../lib/scrollGuard';
 import styles from './DiffStage.module.css';
@@ -84,6 +85,96 @@ export function DiffStage() {
     return () => window.removeEventListener('keydown', onKey);
   }, [step]);
   const navTarget = navIndex >= 0 ? nav.targets[navIndex] ?? null : null;
+  // 收起卡片后重新锚定：先等 React 提交折叠，再按锚点元素校正；
+  // 目标卡片还没挂载时用「卡头内容坐标 + 收起后的卡高」直接算目标位置。
+  const pinStop = useRef<(() => void) | null>(null);
+  // 批量收起会在同一次提交里触发所有卡片的收起：只认第一张，视口才不跳。
+  const pinQueued = useRef(false);
+  // 批量收起时卡片自己的 onCollapse 一律让位，由 markAll 统一钉住锚点。
+  const batching = useRef(false);
+  const pinContent = useCallback((path: string, contentTop: number, offset: number) => {
+    const root = scroller.current;
+    if (!root) return;
+    let frame = 0;
+    let tries = 0;
+    let warmup = 2;
+    let cancelled = false;
+    const stop = () => {
+      cancelled = true;
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+    };
+    pinStop.current?.();
+    pinStop.current = stop;
+    const release = onUserScroll(root, stop);
+    const align = () => {
+      frame = 0;
+      if (cancelled) return;
+      // 前两帧留给折叠提交与高度测量，避免拿折叠前的 DOM 当锚点。
+      if (warmup > 0) {
+        warmup -= 1;
+        frame = requestAnimationFrame(align);
+        return;
+      }
+      const card = root.querySelector<HTMLElement>(`[data-file="${cssEscape(path)}"]`);
+      if (card) {
+        const delta = card.getBoundingClientRect().top - (root.getBoundingClientRect().top + offset);
+        if (Math.abs(delta) > 1) {
+          root.scrollTop += delta;
+          setScrollTop(root.scrollTop);
+        }
+      } else {
+        const top = Math.max(0, contentTop - offset);
+        if (Math.abs(root.scrollTop - top) > 1) {
+          root.scrollTop = top;
+          setScrollTop(top);
+        }
+      }
+      if (tries++ < 2) frame = requestAnimationFrame(align);
+      else { pinStop.current = null; release(); }
+    };
+    frame = requestAnimationFrame(align);
+  }, []);
+  useEffect(() => () => pinStop.current?.(), []);
+  const onCollapse = useCallback((path: string, offset: number) => {
+    if (batching.current || pinQueued.current) return;
+    pinQueued.current = true;
+    queueMicrotask(() => { pinQueued.current = false; });
+    const root = scroller.current;
+    const contentTop = root ? root.scrollTop + offset : 0;
+    const anchor = collapseAnchor(files, path);
+    if (anchor.bottom) {
+      if (root) {
+        requestAnimationFrame(() => {
+          root.scrollTop = root.scrollHeight;
+          setScrollTop(root.scrollTop);
+        });
+      }
+      dispatch({ type: 'toast/show', message: '已到最后一个文件', kind: 'info' });
+      return;
+    }
+    // 下一个文件的卡头 = 当前卡头 + 收起后的卡高 + 卡片间距。
+    if (anchor.path) pinContent(anchor.path, contentTop + FILE_CHROME + FILE_GAP, offset);
+  }, [files, pinContent, dispatch]);
+  // 子卡片的 effect 先跑、本组件的 effect 后跑：等它们都跳过之后再解锁。
+  useEffect(() => { batching.current = false; }, [viewed]);
+  // 批量收起：钉住当前视口里第一张卡，视口不整体跳走。
+  const markAll = () => {
+    const value = !allViewed;
+    const entries = files.map((file) => viewedEntry(file.path));
+    const root = scroller.current;
+    if (!value || !root) {
+      dispatch({ type: 'viewed/all', value, entries });
+      return;
+    }
+    const first = [...root.querySelectorAll<HTMLElement>('[data-file]')]
+      .find((element) => element.getBoundingClientRect().bottom > root.getBoundingClientRect().top + 1);
+    const path = first?.dataset.file ?? files[0]?.path;
+    const offset = first ? first.getBoundingClientRect().top - root.getBoundingClientRect().top : 0;
+    batching.current = true;
+    dispatch({ type: 'viewed/all', value, entries });
+    if (path) pinContent(path, root.scrollTop + offset, offset);
+  };
   const viewedEntry = (path: string) => `${path}#${digests.get(path) ?? ''}`;
   const base = payload?.review.comparison.beforeLabel ?? payload?.review.before ?? '';
   const after = payload?.review.comparison.afterLabel ?? payload?.review.after ?? '';
@@ -173,13 +264,15 @@ export function DiffStage() {
     setMeasured(new Map());
   }, [layoutKey]);
 
-  // 折叠状态变了，没挂载卡片的旧高度就作废；挂载中的卡片由观察器自己报新高度。
+  // 折叠状态变了：没挂载且新近已读的卡片旧高度作废（批量已读会一次收起全部），
+  // 其余未挂载卡片的身高与已读无关，保留测量值，避免视口上方内容整体重排。
   useEffect(() => {
     const mounted = new Set(Array.from(scroller.current?.querySelectorAll<HTMLElement>('[data-file]') ?? [], (element) => element.dataset.file ?? ''));
     setMeasured((previous) => {
-      const next = new Map([...previous].filter(([path]) => mounted.has(path)));
+      const next = new Map([...previous].filter(([path]) => mounted.has(path) || !viewed.includes(viewedEntry(path))));
       return next.size === previous.size ? previous : next;
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 只看已读集合
   }, [viewed]);
 
   // 跳转只消费一次 token：先按占位定位，再等目标卡片挂载后校几帧。
@@ -305,7 +398,7 @@ export function DiffStage() {
           <button
             type="button"
             className={styles.tool}
-            onClick={() => dispatch({ type: 'viewed/all', value: !allViewed, entries: files.map((file) => viewedEntry(file.path)) })}
+            onClick={markAll}
             title="把全部文件标为已查看"
           >
             {allViewed ? '全部未读' : '全部已读'}
@@ -352,6 +445,7 @@ export function DiffStage() {
               targetSide={code.reveal?.file === file.path ? code.side : undefined}
               navTarget={navTarget}
               onNav={step}
+              onCollapse={onCollapse}
               word={code.word}
             />
           ))}
