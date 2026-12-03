@@ -88,7 +88,9 @@ Windows 日志位置、长路径、文件名限制与已知卡住问题的排查
 ./scripts/build.sh
 ```
 
-构建依赖 Go 1.24+、pnpm、Git；运行只依赖 Git。
+构建依赖 Go 1.24+、pnpm、Git；运行只依赖 Git。前端是 pnpm workspace：
+`packages/ui` 提供共享令牌与组件，`frontend` 是工作台与目录项目视图，
+`chrome` 是油猴脚本。单独构建全部前端用 `pnpm -r build`。
 
 ## 更新
 
@@ -326,11 +328,18 @@ intentflow dirindex --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 18
   `dist`、`build`、`out`、`bin` 整棵跳过。
 - 找到 Git 仓库后，用 `git worktree list` 补全它的其它 worktree（包括
   裸仓库布局，例如 `yaklang-workspace/.bare` 加一堆分支目录）。
-- 每个分支显示仓库、分支名、最后提交、相对基线的领先/落后提交数与
-  改动文件数，以及工作区未提交文件数。
+- 每个分支显示仓库、分支名、最后提交、最后活动时间、相对基线的
+  领先/落后提交数、改动文件数、工作区未提交数、agent（pi/agy）状态、
+  PR 号与 CI 状态；落后且工作区干净时标出「可 rebase」。
+- 每行可复制 worktree 路径、复制 rebase 命令、打开工作台；顶部支持
+  搜索与按最近提交 / 改动最多 / 未提交排序。
+- 页面通过 SSE 增量更新，只替换变化的行；每 100 行分页，200+ 分支
+  也不会一次性渲染全部 DOM。页面隐藏时暂停定时器并断开 SSE。
+- 后台每 10 秒刷新，仓库发现 60 秒一次；单分支 git 命令 2 秒超时，
+  超时、permission denied、非工作区目录都会显示为错误行，不影响其它行。
+- 主页结果缓存 10 秒；`?refresh=1` 或 `api/repos.json?refresh=1` 立即重扫。
 - 没有 Git 仓库时主页显示空态，不会报错。
 
-主页结果缓存 10 秒；`?refresh=1` 或 `api/repos.json?refresh=1` 立即重扫。
 `--pr-dir` 模式不受影响，两者不能同时使用。
 
 ### 8. GitHub PR 只读
@@ -525,7 +534,8 @@ internal/patchdiff/   unified diff 解析（--diff）
 internal/prdiff/      GitHub PR patch 拉取（--pr）
 internal/serve/       HTTP 服务、提交接口与内嵌前端
 internal/version/     版本号、提交、构建时间
-frontend/             React + TypeScript + Vite
+packages/ui/          共享设计令牌、基础样式与通用组件
+frontend/             React + TypeScript + Vite（工作台 + dirindex 项目视图）
 chrome/               Tampermonkey 用户脚本（纯 JS + 打包后的前端）
 examples/demo-go/     单文件 demo
 docs/                 设计文档
