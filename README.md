@@ -300,14 +300,22 @@ intentflow dirindex --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 18
 - 每个分支显示仓库、分支名、最后提交、最后活动时间、相对基线的
   领先/落后提交数、改动文件数、工作区未提交数、agent（pi/agy）状态、
   PR 号与 CI 状态；落后且工作区干净时标出「可 rebase」。
-- 每行可复制 worktree 路径、复制 rebase 命令、打开工作台；顶部支持
-  搜索与按最近提交 / 改动最多 / 未提交排序。
-- 页面通过 SSE 增量更新，只替换变化的行；每 100 行分页，200+ 分支
-  也不会一次性渲染全部 DOM。页面隐藏时暂停定时器并断开 SSE。
+- 主页是项目监控：默认只看「待 review」，可切「全部」；支持按最近活动、
+  名称、关注度（关注人数 + 备注数）排序。每行带 intentflow 工作台链接与
+  GitHub PR / 分支链接，可置顶、关注、写备注；数据写在服务端 JSON 状态文件，
+  刷新与重启都保留。
+- 每行可复制 worktree 路径、打开工作台。页面通过 SSE 触发当前页刷新；
+  每页 40 行、服务端分页，几百个项目也不会一次性渲染全部 DOM。
+  页面隐藏时暂停定时器并断开 SSE。
 - 后台每 10 秒刷新，仓库发现 60 秒一次；单分支 git 命令 2 秒超时，
   超时、permission denied、非工作区目录都会显示为错误行，不影响其它行。
 - 主页结果缓存 10 秒；`?refresh=1` 或 `api/repos.json?refresh=1` 立即重扫。
 - 没有 Git 仓库时主页显示空态，不会报错。
+
+已合并的分支（或 PR 已合并）不再进入「待 review」与日报，但保留置顶和备注。
+监控 API、错误码、CLI 与日报格式见 [docs/13-monitor.md](docs/13-monitor.md)；
+给 agent/bot 的完整操作步骤见
+[skills/intentflow-monitor/SKILL.md](skills/intentflow-monitor/SKILL.md)。
 
 `--pr-dir` 模式不受影响，两者不能同时使用。
 
@@ -380,6 +388,7 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 | `--diff`, `--patch` | 补丁文件；`-` 表示 stdin |
 | `--pr-dir` | PR 目录，按 `/pr/<owner>/<repo>/<number>` 路由 |
 | `--dir` | `dirindex` 必填：扫描 Git 仓库与 worktree，主页按 `/wt/<id>/` 进入 |
+| `--state` | `dirindex` 的置顶/关注/备注状态文件；默认用户配置目录 |
 | `--root` | 同 `--dir`；`serve` 模式已废弃 |
 | `--no-github` | 只读本地 PR 目录，不回退抓取 GitHub |
 | `--force` | `export` 时允许输出目录非空 |
@@ -502,12 +511,13 @@ internal/patchdiff/   unified diff 解析（--diff）
 internal/prdiff/      GitHub PR patch 拉取（--pr）
 internal/serve/       HTTP 服务、提交接口与内嵌前端
 internal/version/     版本号、提交、构建时间
-packages/ui/          共享设计令牌、基础样式与通用组件
+packages/ui/          共享 UI 库：令牌、组件、hooks、diff/tree/virtual 渲染工具
 frontend/             React + TypeScript + Vite（工作台 + dirindex 项目视图）
 chrome/               Tampermonkey 用户脚本（纯 JS + 打包后的前端）
 examples/demo-go/     单文件 demo
 docs/                 设计文档
 skills/intentflow/     给 agent 的审阅步骤：安装 → 后台启动 → 解析结果
+skills/intentflow-monitor/  项目监控、置顶/备注与带链接的日报
 website/              静态官网（GitHub Pages）
 ```
 
@@ -526,6 +536,7 @@ website/              静态官网（GitHub Pages）
 | [docs/11-static-and-pr-server.md](docs/11-static-and-pr-server.md) | 单 diff、静态导出、PR 路由与 GitHub 兼容 |
 | [docs/11-agent-review.md](docs/11-agent-review.md) | agent 审阅协议：JSON、退出码、页面关闭 |
 | [docs/12-windows.md](docs/12-windows.md) | Windows 日志、长路径、文件锁与卡住排查 |
+| [docs/13-monitor.md](docs/13-monitor.md) | 项目监控 API、置顶/关注/备注、日报与陈旧判定 |
 | [docs/third-party.md](docs/third-party.md) | 第三方许可 |
 
 ## 许可
