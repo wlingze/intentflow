@@ -17,6 +17,10 @@ export default defineConfig({
     emptyOutDir: true,
     sourcemap: true,
     rollupOptions: {
+      input: {
+        main: 'index.html',
+        dirindex: 'dirindex.html',
+      },
       output: {
         manualChunks: { fileIcons: ['material-file-icons'] },
       },
