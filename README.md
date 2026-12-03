@@ -9,6 +9,8 @@
 > **一键安装油猴脚本**：[intentflow.user.js](https://wlingze.github.io/intentflow/intentflow.user.js)
 >
 > 在 GitHub PR 页读 diff、写行内评论并发布 Review。需要 Tampermonkey 或 Violentmonkey；装好后打开 PR，点 tab 栏的 `intentflow`。
+>
+> 想先试试？去[测试 PR 列表](https://github.com/wlingze/intentflow-review-e2e/pulls)，挑一个 PR 打开。
 
 ## 它能做什么
 
