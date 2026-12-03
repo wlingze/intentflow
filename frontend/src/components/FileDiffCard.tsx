@@ -9,7 +9,7 @@ import { cx } from '../lib/format';
 import { appQuery } from '../lib/dom';
 import { hashText } from '../lib/hash';
 import { useImagePaste } from '../hooks/useImagePaste';
-import { highlight, linePainter } from '../lib/highlight';
+import { ensureLanguage, grammarReady, highlight, linePainter } from '../lib/highlight';
 import { clearCodeSelection, setCodeSelection } from '../lib/codeSelection';
 import { codeColumns } from '../lib/codeColumns';
 import { isCancelShortcut, isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
@@ -55,6 +55,8 @@ interface Props {
   pending?: boolean;
   /** 屏内卡片才挂横向滚动条组件；屏外保留同高的空轨道，避免高度变化。 */
   visible?: boolean;
+  /** 卡片顶部在滚动内容里的偏移；有值时行窗口不读 DOM rect。 */
+  contentTop?: number;
   defaultOpen?: boolean;
   revealToken?: number;
   word: string;
@@ -253,6 +255,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   targetSide = 'after',
   pending = false,
   visible = false,
+  contentTop,
   defaultOpen = true,
   revealToken,
   navTarget,
@@ -385,10 +388,18 @@ export const FileDiffCard = memo(function FileDiffCard({
   // 大文件先不跑全量词级 diff 和整份文件着色；这两步会在挂载瞬间产生长任务。
   const heavy = rows.length > 400;
   const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(viewRows)) : NO_MARKS), [viewRows, showBody, heavy]);
+  // 语法包按语言异步加载；加载完成前先用纯文本，完成后只重算这一张卡。
+  const [grammar, setGrammar] = useState(() => grammarReady(file.language));
+  useEffect(() => {
+    if (grammar) return;
+    let alive = true;
+    void ensureLanguage(file.language).then(() => { if (alive) setGrammar(true); });
+    return () => { alive = false; };
+  }, [file.language, grammar]);
   // 整份文件解析一次，diff 行和展开后的全文都按同一份 token 状态着色。
-  const painters = useMemo(() => showBody && !heavy
+  const painters = useMemo(() => showBody && !heavy && grammar
     ? { before: linePainter(file.before ?? '', file.language), after: linePainter(fullText ?? file.after ?? '', file.language) }
-    : null, [showBody, heavy, file, fullText]);
+    : null, [showBody, heavy, file, fullText, grammar]);
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const section of sections) {
@@ -417,7 +428,7 @@ export const FileDiffCard = memo(function FileDiffCard({
     const lines = itemLines(item);
     return estimateItem(item, wrap, 900, lines.after?.text ?? lines.before?.text ?? '');
   }, [items, wrap]);
-  const { ref: content, virtual, range: view } = useDiffWindow(showBody ? items.length : 0, identity, showBody, 22, estimateAt);
+  const { ref: content, virtual, range: view } = useDiffWindow(showBody ? items.length : 0, identity, showBody, 22, estimateAt, contentTop, 6);
   const columns = useMemo(() => {
     let before = 0; let after = 0;
     for (const item of items) {

@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Button, EmptyState, IconButton, Input, Select, Tag, Toast, Toolbar, cx } from '@intentflow/ui';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Button, EmptyState, IconButton, Input, Select, Tag, Toast, Toolbar, cx, useRowRange } from '@intentflow/ui';
 import styles from './DirIndex.module.css';
 
 interface DirBranch {
@@ -67,6 +67,8 @@ if (typeof window !== 'undefined' && typeof PerformanceObserver !== 'undefined' 
 }
 
 const PAGE_SIZE = 100;
+/** 与 DirIndex.module.css 的 .row height 一致；虚拟窗口按它算占位。 */
+const ROW_HEIGHT = 60;
 
 const SORTS: Array<{ id: SortMode; label: string }> = [
   { id: 'recent', label: '最近提交' },
@@ -92,22 +94,50 @@ function relativeTime(value: string | undefined, now: number): string {
   return new Date(ts).toLocaleDateString();
 }
 
+// toLocaleString 每次都会新建 Intl 格式器；同一行在翻页、SSE 更新和 30s
+// 刷新里重复格式化，是本页最贵的单行操作。按原始字符串缓存。
+const fullTimeCache = new Map<string, string>();
 function fullTime(value?: string): string {
+  const key = value ?? '';
+  const hit = fullTimeCache.get(key);
+  if (hit !== undefined) return hit;
   const ts = timeValue(value);
-  if (!ts) return '—';
-  return new Date(ts).toLocaleString();
+  const text = ts ? new Date(ts).toLocaleString() : '—';
+  if (fullTimeCache.size > 1000) fullTimeCache.clear();
+  fullTimeCache.set(key, text);
+  return text;
 }
 
+// 排序比较器会被调用上千次；Date.parse 放到每行一次。
+const rowTime = new WeakMap<DirBranch, number>();
+function sortTime(row: DirBranch): number {
+  let value = rowTime.get(row);
+  if (value === undefined) {
+    value = timeValue(row.last_activity ?? row.committed_at);
+    rowTime.set(row, value);
+  }
+  return value;
+}
+
+// 每次按键都重新拼 200 个字符串没有意义；拼一次，按行对象缓存。
+const haystacks = new WeakMap<DirBranch, string>();
 function matches(row: DirBranch, query: string): boolean {
   if (!query) return true;
-  const haystack = `${row.repo} ${row.branch} ${row.path} ${row.subject ?? ''} ${row.commit ?? ''}`.toLowerCase();
+  let haystack = haystacks.get(row);
+  if (haystack === undefined) {
+    haystack = `${row.repo} ${row.branch} ${row.path} ${row.subject ?? ''} ${row.commit ?? ''}`.toLowerCase();
+    haystacks.set(row, haystack);
+  }
   return haystack.includes(query);
 }
+
+// String.localeCompare 每次调用都会新建 Intl.Collator；共用实例快一个量级。
+const collator = new Intl.Collator();
 
 function compareRows(a: DirBranch, b: DirBranch, mode: SortMode): number {
   if (mode === 'changed' && a.changed !== b.changed) return b.changed - a.changed;
   if (mode === 'dirty' && a.dirty !== b.dirty) return b.dirty - a.dirty;
-  const recent = timeValue(b.last_activity ?? b.committed_at) - timeValue(a.last_activity ?? a.committed_at);
+  const recent = sortTime(b) - sortTime(a);
   if (recent !== 0) return recent;
   return a.branch.localeCompare(b.branch);
 }
@@ -130,6 +160,15 @@ async function copyText(text: string): Promise<void> {
   const ok = document.execCommand('copy');
   area.remove();
   if (!ok) throw new Error('copy failed');
+}
+
+// 首屏 fetch 与 SSE 首帧内容相同；scanned_at 相同就不再触发整页重渲染。
+function sameSnapshot(previous: DirSnapshot | null, next: DirSnapshot): boolean {
+  return !!previous
+    && previous.scanned_at === next.scanned_at
+    && previous.scanning === next.scanning
+    && previous.error === next.error
+    && previous.branches.length === next.branches.length;
 }
 
 function mergeDelta(previous: DirSnapshot, delta: DirDelta): DirSnapshot {
@@ -167,6 +206,78 @@ function CIDot({ ci }: { ci?: string }) {
   return <span className={styles.ciDot} data-ci={ci} title={label} aria-label={label} />;
 }
 
+interface BranchRowProps {
+  row: DirBranch;
+  groupStart: boolean;
+  rowIndex: number;
+  now: number;
+  onOpen: (row: DirBranch) => void;
+  onCopy: (text: string, message: string) => void;
+  onCopyRebase: (row: DirBranch) => void;
+}
+
+/**
+ * 单行卡片。翻页时 100 行全部换掉，SSE 增量只替换变化的那几行；
+ * memo 让未变化的行在父组件重渲染时保持原 DOM。
+ */
+const BranchRow = memo(function BranchRow({ row, groupStart, rowIndex, now, onOpen, onCopy, onCopyRebase }: BranchRowProps) {
+  return <div
+    className={cx(styles.row, groupStart && styles.groupStart, row.error && styles.errorRow)}
+    role="row"
+    aria-rowindex={rowIndex + 2}
+    tabIndex={row.error ? -1 : 0}
+    data-search={`${row.repo} ${row.branch} ${row.path} ${row.subject ?? ''}`}
+    data-branch-row={row.id}
+    onClick={() => onOpen(row)}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        onOpen(row);
+      }
+    }}
+  >
+    <span className={styles.repo} title={row.repo}>{row.repo || '—'}</span>
+    <span className={styles.branchCell}>
+      <span className={styles.branchName} title={row.branch}>{row.branch || '—'}</span>
+      {row.detached && <Tag className={styles.detached}>detached</Tag>}
+    </span>
+    <span className={styles.commitCell}>
+      <span className={styles.subject} title={row.error || row.subject}>{row.error || row.subject || '—'}</span>
+      <span className={styles.metaLine} title={`${row.commit || '—'} · ${fullTime(row.last_activity ?? row.committed_at)} · ${row.path}`}>
+        {row.commit && <code>{row.commit}</code>}
+        {row.commit && ' · '}
+        活动 {relativeTime(row.last_activity ?? row.committed_at, now)} · {row.path}
+      </span>
+    </span>
+    <span className={styles.aheadBehind} title={`基线 ${row.base || '—'}：领先 ${row.ahead}，落后 ${row.behind}`}>
+      {row.base ? <>
+        <span><span className={styles.up}>↑</span>{row.ahead} <span className={styles.down}>↓</span>{row.behind}</span>
+        {row.can_rebase && <span className={styles.rebase}>可 rebase</span>}
+      </> : '—'}
+    </span>
+    <span className={styles.num} title="相对基线改动的文件数">{row.base ? row.changed : '—'}</span>
+    <span className={styles.state}>
+      {row.error && <Tag tone="red" className={styles.dirty}>错误</Tag>}
+      {row.dirty > 0 && <Tag tone="amber" className={styles.dirty} title={`${row.dirty} 个未提交文件`}>未提交 {row.dirty}</Tag>}
+      {row.agent && <Tag tone={row.agent_state === 'working' ? 'green' : 'muted'} className={styles.agent} title={`${row.agent} agent ${row.agent_state === 'working' ? '正在运行' : '已连接但空闲'}`}><i className={styles.agentDot} />{row.agent} {row.agent_state === 'working' ? '运行' : '空闲'}</Tag>}
+      {!row.error && row.dirty === 0 && !row.agent && <span className={styles.clean}>—</span>}
+    </span>
+    <span className={styles.pr}>
+      {row.pr_number ? <>
+        <span className={styles.prNumber} title={row.pr_state || ''}>#{row.pr_number}</span>
+        <CIDot ci={row.ci} />
+      </> : <span className={styles.clean}>—</span>}
+    </span>
+    <span className={styles.actions}>
+      <IconButton label="复制 worktree 路径" className={styles.action} onClick={(event) => { event.stopPropagation(); onCopy(row.path, '已复制 worktree 路径'); }}><IconCopy /></IconButton>
+      <IconButton label="复制 rebase 命令" className={styles.action} disabled={!row.base} onClick={(event) => { event.stopPropagation(); onCopyRebase(row); }}><IconTerminal /></IconButton>
+      {row.error
+        ? <IconButton label="打开工作台（不可用）" className={styles.action} disabled><IconOpen /></IconButton>
+        : <a className={cx('iconBtn', styles.action)} href={`wt/${row.id}/`} aria-label="打开工作台" title="打开工作台" onClick={(event) => event.stopPropagation()}><IconOpen /></a>}
+    </span>
+  </div>;
+});
+
 export function DirIndex() {
   const [snapshot, setSnapshot] = useState<DirSnapshot | null>(null);
   const [query, setQuery] = useState('');
@@ -180,23 +291,33 @@ export function DirIndex() {
   const branchCount = snapshot?.branches.length ?? 0;
   const toastTimer = useRef<number | null>(null);
 
-  const notify = (message: string, kind: 'info' | 'success' | 'error' = 'success') => {
+  const notify = useCallback((message: string, kind: 'info' | 'success' | 'error' = 'success') => {
     setToast({ message, kind });
     if (toastTimer.current) window.clearTimeout(toastTimer.current);
     toastTimer.current = window.setTimeout(() => setToast(null), 2600);
-  };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     let events: EventSource | null = null;
+    let gotSnapshot = false;
+    let fallbackTimer = 0;
 
+    const apply = (data: DirSnapshot) => {
+      if (cancelled) return;
+      gotSnapshot = true;
+      setSnapshot((previous) => (sameSnapshot(previous, data) ? previous : data));
+    };
+
+    // 正常路径只有 SSE 一条连接：首帧 snapshot 就是完整数据。
+    // 只有 SSE 迟迟不送快照时才拉一次 JSON，避免首屏渲染两遍。
     const load = () => {
       fetch('api/repos.json', { cache: 'no-store' })
         .then((response) => {
           if (!response.ok) throw new Error(`HTTP ${response.status}`);
           return response.json() as Promise<DirSnapshot>;
         })
-        .then((data) => { if (!cancelled) setSnapshot(data); })
+        .then(apply)
         .catch((error: unknown) => {
           if (!cancelled) notify(error instanceof Error ? error.message : '读取快照失败', 'error');
         });
@@ -206,9 +327,12 @@ export function DirIndex() {
       events?.close();
       events = new EventSource('api/events');
       events.onopen = () => setConnected(true);
-      events.onerror = () => setConnected(false);
+      events.onerror = () => {
+        setConnected(false);
+        if (!gotSnapshot) load();
+      };
       events.addEventListener('snapshot', (event) => {
-        setSnapshot(JSON.parse((event as MessageEvent<string>).data) as DirSnapshot);
+        apply(JSON.parse((event as MessageEvent<string>).data) as DirSnapshot);
       });
       events.addEventListener('delta', (event) => {
         const received = performance.now();
@@ -228,19 +352,19 @@ export function DirIndex() {
         setConnected(false);
         return;
       }
-      load();
-      connect();
+      if (!events) connect();
     };
 
-    load();
     connect();
+    fallbackTimer = window.setTimeout(() => { if (!gotSnapshot) load(); }, 2500);
     document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
+      window.clearTimeout(fallbackTimer);
       document.removeEventListener('visibilitychange', onVisibility);
       events?.close();
     };
-  }, []);
+  }, [notify]);
 
   useEffect(() => {
     let timer = 0;
@@ -280,7 +404,7 @@ export function DirIndex() {
   const rows = useMemo(() => {
     const filtered = branches.filter((row) => matches(row, normalizedQuery));
     return [...filtered].sort((a, b) => {
-      const repo = a.repo.localeCompare(b.repo);
+      const repo = collator.compare(a.repo, b.repo);
       if (repo !== 0) return repo;
       return compareRows(a, b, sort);
     });
@@ -293,6 +417,15 @@ export function DirIndex() {
   const pageCount = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
   const safePage = Math.min(page, pageCount);
   const pageRows = rows.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
+  // 100 行整页渲染约 2900 个节点，翻页要重建全部 DOM。改成只挂视口附近
+  // 的行（行高固定 60px），分页与排序的交互保持不变。
+  const tableRows = useRef<HTMLDivElement>(null);
+  const windowRange = useRowRange(tableRows, pageRows.length, ROW_HEIGHT);
+  // 行数变小（筛选）时，区间要等 effect 才更新；渲染前先夹住，避免一帧空白。
+  const range = {
+    start: Math.min(windowRange.start, pageRows.length),
+    end: Math.min(windowRange.end, pageRows.length),
+  };
 
   const refresh = async () => {
     if (refreshing) return;
@@ -309,27 +442,27 @@ export function DirIndex() {
     }
   };
 
-  const copy = async (text: string, message: string) => {
+  const copy = useCallback(async (text: string, message: string) => {
     try {
       await copyText(text);
       notify(message);
     } catch {
       notify('复制失败', 'error');
     }
-  };
+  }, [notify]);
 
-  const copyRebase = (row: DirBranch) => {
+  const copyRebase = useCallback((row: DirBranch) => {
     if (!row.base) {
       notify('没有可用基线，无法生成 rebase 命令', 'error');
       return;
     }
     void copy(`git -C ${shellQuote(row.path)} rebase ${shellQuote(row.base)}`, '已复制 rebase 命令');
-  };
+  }, [copy, notify]);
 
-  const openRow = (row: DirBranch) => {
+  const openRow = useCallback((row: DirBranch) => {
     if (row.error) return;
     window.location.assign(`wt/${row.id}/`);
-  };
+  }, []);
 
   const total = branches.length;
   const scanning = refreshing || Boolean(snapshot?.scanning);
@@ -376,7 +509,7 @@ export function DirIndex() {
       {Array.from({ length: 8 }).map((_, index) => <span key={index} className="ui-skeleton" />)}
     </div> : rows.length === 0 ? <EmptyState title={normalizedQuery ? '没有匹配的分支' : '这个目录下没有 Git 仓库或 worktree'}>
       {normalizedQuery ? '换一个关键词，或清空筛选。' : <>检查路径 <code>{snapshot.root}</code>，或确认目录里有 <code>.git</code>。扫描深度最多 4 层。</>}
-    </EmptyState> : <div className={styles.table} role="table" aria-label="目录里的分支">
+    </EmptyState> : <div className={styles.table} role="table" aria-label="目录里的分支" aria-rowcount={rows.length + 1}>
       <div className={styles.thead} role="row">
         <span role="columnheader">仓库</span>
         <span role="columnheader">分支</span>
@@ -387,64 +520,15 @@ export function DirIndex() {
         <span role="columnheader" className={styles.headRight}>PR / CI</span>
         <span role="columnheader" className={styles.headRight}>操作</span>
       </div>
-      {pageRows.map((row, index) => {
-        const rowIndex = (safePage - 1) * PAGE_SIZE + index;
-        const groupStart = rowIndex === 0 || rows[rowIndex - 1].repo !== row.repo;
-        return <div
-          key={row.id}
-          className={cx(styles.row, groupStart && styles.groupStart, row.error && styles.errorRow)}
-          role="row"
-          tabIndex={row.error ? -1 : 0}
-          data-search={`${row.repo} ${row.branch} ${row.path} ${row.subject ?? ''}`}
-          onClick={() => openRow(row)}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault();
-              openRow(row);
-            }
-          }}
-        >
-          <span className={styles.repo} title={row.repo}>{row.repo || '—'}</span>
-          <span className={styles.branchCell}>
-            <span className={styles.branchName} title={row.branch}>{row.branch || '—'}</span>
-            {row.detached && <Tag className={styles.detached}>detached</Tag>}
-          </span>
-          <span className={styles.commitCell}>
-            <span className={styles.subject} title={row.error || row.subject}>{row.error || row.subject || '—'}</span>
-            <span className={styles.metaLine} title={`${row.commit || '—'} · ${fullTime(row.last_activity ?? row.committed_at)} · ${row.path}`}>
-              {row.commit && <code>{row.commit}</code>}
-              {row.commit && ' · '}
-              活动 {relativeTime(row.last_activity ?? row.committed_at, now)} · {row.path}
-            </span>
-          </span>
-          <span className={styles.aheadBehind} title={`基线 ${row.base || '—'}：领先 ${row.ahead}，落后 ${row.behind}`}>
-            {row.base ? <>
-              <span><span className={styles.up}>↑</span>{row.ahead} <span className={styles.down}>↓</span>{row.behind}</span>
-              {row.can_rebase && <span className={styles.rebase}>可 rebase</span>}
-            </> : '—'}
-          </span>
-          <span className={styles.num} title="相对基线改动的文件数">{row.base ? row.changed : '—'}</span>
-          <span className={styles.state}>
-            {row.error && <Tag tone="red" className={styles.dirty}>错误</Tag>}
-            {row.dirty > 0 && <Tag tone="amber" className={styles.dirty} title={`${row.dirty} 个未提交文件`}>未提交 {row.dirty}</Tag>}
-            {row.agent && <Tag tone={row.agent_state === 'working' ? 'green' : 'muted'} className={styles.agent} title={`${row.agent} agent ${row.agent_state === 'working' ? '正在运行' : '已连接但空闲'}`}><i className={styles.agentDot} />{row.agent} {row.agent_state === 'working' ? '运行' : '空闲'}</Tag>}
-            {!row.error && row.dirty === 0 && !row.agent && <span className={styles.clean}>—</span>}
-          </span>
-          <span className={styles.pr}>
-            {row.pr_number ? <>
-              <span className={styles.prNumber} title={row.pr_state || ''}>#{row.pr_number}</span>
-              <CIDot ci={row.ci} />
-            </> : <span className={styles.clean}>—</span>}
-          </span>
-          <span className={styles.actions}>
-            <IconButton label="复制 worktree 路径" className={styles.action} onClick={(event) => { event.stopPropagation(); void copy(row.path, '已复制 worktree 路径'); }}><IconCopy /></IconButton>
-            <IconButton label="复制 rebase 命令" className={styles.action} disabled={!row.base} onClick={(event) => { event.stopPropagation(); copyRebase(row); }}><IconTerminal /></IconButton>
-            {row.error
-              ? <IconButton label="打开工作台（不可用）" className={styles.action} disabled><IconOpen /></IconButton>
-              : <a className={cx('iconBtn', styles.action)} href={`wt/${row.id}/`} aria-label="打开工作台" title="打开工作台" onClick={(event) => event.stopPropagation()}><IconOpen /></a>}
-          </span>
-        </div>;
-      })}
+      <div ref={tableRows} role="rowgroup">
+        {range.start > 0 && <div aria-hidden style={{ height: range.start * ROW_HEIGHT }} />}
+        {pageRows.slice(range.start, range.end).map((row, offset) => {
+          const rowIndex = (safePage - 1) * PAGE_SIZE + range.start + offset;
+          const groupStart = rowIndex === 0 || rows[rowIndex - 1].repo !== row.repo;
+          return <BranchRow key={row.id} row={row} groupStart={groupStart} rowIndex={rowIndex} now={now} onOpen={openRow} onCopy={copy} onCopyRebase={copyRebase} />;
+        })}
+        {range.end < pageRows.length && <div aria-hidden style={{ height: (pageRows.length - range.end) * ROW_HEIGHT }} />}
+      </div>
     </div>}
 
     {pageCount > 1 && <div className={styles.pager}>

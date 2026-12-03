@@ -15,18 +15,29 @@ export function TopBar({ onSearch }: { onSearch: () => void }) {
   const source = useWorkbenchSource();
   const [canTop, setCanTop] = useState(false);
   useEffect(() => {
-    const update = () => {
-      const el = appQuery<HTMLElement>('[data-review-scroll]');
-      setCanTop(!!el && el.scrollTop > el.clientHeight);
+    const el = appQuery<HTMLElement>('[data-review-scroll]');
+    if (!el) return;
+    // 滚动回调里不读 clientHeight：滚动每帧都会让布局失效，在这里读
+    // 数值等于每帧强制同步布局一次。高度交给 ResizeObserver 更新。
+    let viewportHeight = el.clientHeight;
+    let shown = false;
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      const next = el.scrollTop > viewportHeight + 1;
+      if (next === shown) return;
+      shown = next;
+      setCanTop(next);
     };
-    window.addEventListener('scroll', update, true);
-    window.addEventListener('resize', update);
-    const timer = window.setInterval(update, 800);
-    update();
+    const schedule = () => { if (!frame) frame = requestAnimationFrame(apply); };
+    const resize = new ResizeObserver(() => { viewportHeight = el.clientHeight; schedule(); });
+    resize.observe(el);
+    window.addEventListener('scroll', schedule, true);
+    schedule();
     return () => {
-      window.removeEventListener('scroll', update, true);
-      window.removeEventListener('resize', update);
-      window.clearInterval(timer);
+      window.removeEventListener('scroll', schedule, true);
+      resize.disconnect();
+      if (frame) cancelAnimationFrame(frame);
     };
   }, []);
   const toTop = () => appQuery<HTMLElement>('[data-review-scroll]')?.scrollTo({ top: 0, behavior: 'smooth' });
