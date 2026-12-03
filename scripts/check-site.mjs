@@ -22,6 +22,7 @@
  *  14. the command and agent sentence come before the workbench panorama
  *  15. docs section numbers are consecutive
  *  16. both pages link to the repository from the top header
+ *  17. the published userscript is the current build and points at the release asset
  */
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
@@ -44,6 +45,7 @@ const required = [
   'install.ps1',
   '.nojekyll',
   'README.md',
+  'intentflow.user.js',
   'assets/app.js',
   'assets/theme-init.js',
   ...styles,
@@ -68,6 +70,18 @@ for (const file of new Set(required)) {
 }
 
 const pageSources = new Map(pages.filter(exists).map((page) => [page, read(page)]));
+
+// The Pages artifact installs runs; it must match the checked-in source version.
+if (exists('intentflow.user.js')) {
+  const head = read('intentflow.user.js').slice(0, 4096);
+  const pkg = JSON.parse(readFileSync(join(resolve(here, '..'), 'chrome', 'package.json'), 'utf8'));
+  if (!head.startsWith('// ==UserScript==')) fail('website/intentflow.user.js: missing UserScript header');
+  const version = /^\/\/ @version\s+(\S+)$/m.exec(head)?.[1];
+  if (version !== pkg.version) fail(`website/intentflow.user.js: @version ${version} != chrome/package.json ${pkg.version}`);
+  if (!/^\/\/ @updateURL\s+https:\/\/github\.com\/wlingze\/intentflow\/releases\/latest\/download\/intentflow\.user\.js$/m.test(head)) {
+    fail('website/intentflow.user.js: @updateURL is missing or wrong');
+  }
+}
 
 // ── 2. Screenshot budget ─────────────────────────────────────────────
 

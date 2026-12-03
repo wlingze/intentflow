@@ -7,8 +7,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 要发布或覆盖的 tag
-        required: true
+        description: 要发布或覆盖的 tag；留空时按主干 package.json 构建，不创建 release
+        required: false
 
 permissions:
   contents: write
@@ -34,7 +34,9 @@ jobs:
         with:
           node-version: '22'
           cache: pnpm
-          cache-dependency-path: frontend/pnpm-lock.yaml
+          cache-dependency-path: |
+            frontend/pnpm-lock.yaml
+            chrome/pnpm-lock.yaml
 
       # 前端只构建一次：所有目标平台共用同一份 embed 产物。
       - name: Build frontend
@@ -46,12 +48,47 @@ jobs:
 
       - name: Resolve version
         id: v
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ github.event.inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            tag="$INPUT_TAG"
+          else
+            tag="$REF_NAME"
+          fi
+          version=$(./scripts/userscript-version.sh "$tag")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
-          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           echo "date=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Build userscript
+        working-directory: chrome
+        env:
+          INTENTFLOW_VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          pnpm install --frozen-lockfile
+          pnpm build
+          f=dist/intentflow.user.js
+          got=$(sed -n 's|^// @version[[:space:]]*||p' "$f" | head -n1)
+          if [ "$got" != "$INTENTFLOW_VERSION" ]; then
+            echo "userscript @version=$got, expected $INTENTFLOW_VERSION" >&2
+            exit 1
+          fi
+          grep -Eq '^// @updateURL[[:space:]]+https://github\.com/wlingze/intentflow/releases/latest/download/intentflow\.user\.js$' "$f" || {
+            echo 'userscript @updateURL is missing or wrong' >&2
+            exit 1
+          }
+          grep -Eq '^// @downloadURL[[:space:]]+https://github\.com/wlingze/intentflow/releases/latest/download/intentflow\.user\.js$' "$f" || {
+            echo 'userscript @downloadURL is missing or wrong' >&2
+            exit 1
+          }
+          mkdir -p ../dist
+          cp "$f" ../dist/intentflow.user.js
 
       - name: Cross-compile
         env:
@@ -93,20 +130,29 @@ jobs:
               *) (cd "$target" && tar -czf "../intentflow_${VERSION}_${target}.tar.gz" ./*) ;;
             esac
           done
-          sha256sum intentflow_* > checksums.txt
+          sha256sum intentflow_* intentflow.user.js > checksums.txt
           ls -la
 
       - name: Publish
+        if: steps.v.outputs.tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.v.outputs.tag }}
         run: |
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/intentflow_* dist/checksums.txt --clobber
+            gh release upload "$TAG" dist/intentflow_* dist/intentflow.user.js dist/checksums.txt --clobber
           else
-            gh release create "$TAG" dist/intentflow_* dist/checksums.txt \
+            gh release create "$TAG" dist/intentflow_* dist/intentflow.user.js dist/checksums.txt \
               --title "intentflow ${TAG#v}" \
               --generate-notes \
-              --notes "前端已内嵌，下载即用。\`intentflow version\` 可确认构建版本。"
+              --notes "前端已内嵌，下载即用。油猴脚本资产为 intentflow.user.js。\`intentflow version\` 可确认构建版本。"
           fi
+
+      - name: Upload mainline userscript
+        if: steps.v.outputs.tag == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: intentflow-userscript-${{ steps.v.outputs.version }}
+          path: dist/intentflow.user.js
+          if-no-files-found: error
