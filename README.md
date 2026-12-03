@@ -305,7 +305,33 @@ intentflow serve --pr-dir /srv/intentflow/prs --host 127.0.0.1 --port 8080
 索引页、路由、静态化边界与部署示例见
 [docs/11-static-and-pr-server.md](docs/11-static-and-pr-server.md)。
 
-### 7. GitHub PR 只读
+### 7. 目录模式：一个端口看多个分支
+
+指定一个目录，扫描其中的 Git 仓库和 worktree，主页按分支列出，点进去就是
+该分支的 diff 工作台。切分支不重启、不开新端口，每个分支的 diff 首次访问时
+才构建。
+
+```bash
+intentflow serve --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 8080
+# 主页：http://127.0.0.1:8080/
+# 分支：http://127.0.0.1:8080/wt/<id>/
+# JSON：http://127.0.0.1:8080/api/repos.json
+```
+
+`--root` 与 `--dir` 等价。扫描规则：
+
+- 从根目录向下最多 4 层；隐藏目录与 `node_modules`、`vendor`、`target`、
+  `dist`、`build`、`out`、`bin` 整棵跳过。
+- 找到 Git 仓库后，用 `git worktree list` 补全它的其它 worktree（包括
+  裸仓库布局，例如 `yaklang-workspace/.bare` 加一堆分支目录）。
+- 每个分支显示仓库、分支名、最后提交、相对基线的领先/落后提交数与
+  改动文件数，以及工作区未提交文件数。
+- 没有 Git 仓库时主页显示空态，不会报错。
+
+主页结果缓存 10 秒；`?refresh=1` 或 `api/repos.json?refresh=1` 立即重扫。
+`--pr-dir` 模式不受影响，两者不能同时使用。
+
+### 8. GitHub PR 只读
 
 token 只从环境变量读，不落盘、不打印：
 
@@ -334,7 +360,7 @@ intentflow github open --repo owner/repo --pr 4
 
 `serve --pr-dir` 适合部署和分享链接。`github open` 适合本地读一个 PR 及其评论。
 
-### 8. Agent 阻塞审阅
+### 9. Agent 阻塞审阅
 
 `intentflow review` 专给 agent 用：启动页面后阻塞，等人点「提交并关闭」。
 加 `--json` 时 stdout 只输出一份 JSON；不加时输出完整 Markdown。
@@ -373,6 +399,8 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 | `--out` | `review.json` 导出目录；`export` 时是静态站点目录 |
 | `--diff`, `--patch` | 补丁文件；`-` 表示 stdin |
 | `--pr-dir` | PR 目录，按 `/pr/<owner>/<repo>/<number>` 路由 |
+| `--dir` | 目录模式：扫描 Git 仓库与 worktree，主页按 `/wt/<id>/` 进入 |
+| `--root` | 同 `--dir` |
 | `--no-github` | 只读本地 PR 目录，不回退抓取 GitHub |
 | `--no-restart` | 二进制被重新构建时不自动重启；页面仍提示新构建 |
 | `--force` | `export` 时允许输出目录非空 |
@@ -394,6 +422,7 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 - 布局偏好：localStorage，键前缀 `intentflow.`。
 - GitHub token：只从 `GITHUB_TOKEN` / `GH_TOKEN` 读，不写文件、不打印。
 - 服务端默认不写文件；`serve --pr-dir` 会把抓到的 GitHub diff 缓存到 PR 目录。
+- 目录模式只读 Git；扫描结果与每个分支的 diff 都在内存。
 - GitHub 只读模式：PR diff 与评论只在内存；导入的评论随 payload 展示。
 
 一个 `仓库 + 分支 + 子目录` 对应一个稳定 session，相当于本地 PR。不同仓库的
