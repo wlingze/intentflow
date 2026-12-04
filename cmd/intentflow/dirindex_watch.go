@@ -252,12 +252,12 @@ func (w *dirIndexWatcher) recordGit(event fsnotify.Event, path string, entry dir
 			if !strings.HasPrefix(rel, prefix) {
 				continue
 			}
-			if checkouts := w.byBranch[strings.TrimPrefix(rel, prefix)]; len(checkouts) > 0 {
-				for _, checkout := range checkouts {
-					w.pending[checkout] = struct{}{}
-				}
-				return true
+			// 新分支还没有对应 checkout；等根目录/.worktree 的新建
+			// 事件补行，不要把所有 worktree 都重算一遍。
+			for _, checkout := range w.byBranch[strings.TrimPrefix(rel, prefix)] {
+				w.pending[checkout] = struct{}{}
 			}
+			return true
 		}
 	}
 	for _, checkout := range w.byCommon[entry.common] {
