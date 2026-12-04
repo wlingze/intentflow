@@ -89,10 +89,10 @@ async function waitReady(server) {
       await page.locator('[data-file="store.go"] [data-line]').first().waitFor({ state: 'visible', timeout: 60000 });
       assert.ok(await page.locator('[data-file="store.go"] [data-line]').count() >= 3, 'diff 行没有渲染');
       await page.getByRole('button', { name: '提交 Review' }).click();
-      const menu = page.getByRole('dialog', { name: '提交评审' });
+      const menu = page.getByRole('dialog', { name: '完成评审' });
       await menu.waitFor({ state: 'visible', timeout: 60000 });
       assert.equal(await menu.getByRole('button', { name: '提交并关闭' }).count(), 1, '缺少「提交并关闭」按钮');
-      await menu.getByRole('button', { name: '要求修改' }).click();
+      await menu.locator('label').filter({ hasText: '要求修改' }).click();
       await menu.getByLabel('审阅总结').fill('e2e：改成参数化查询');
       if (process.env.SCREENSHOT_DIR) {
         mkdirSync(process.env.SCREENSHOT_DIR, { recursive: true });
