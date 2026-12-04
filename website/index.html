@@ -308,7 +308,7 @@
                 <span class="mono" id="install-unix-label" data-i18n="install.server.unix">Linux / macOS</span>
                 <button class="copy-btn" type="button" data-copy="install-unix" data-i18n="btn.copy">Copy</button>
               </div>
-              <pre tabindex="0" aria-labelledby="install-unix-label"><code id="install-unix">installer=$(curl -fsSL https://wlingze.github.io/intentflow/install.sh) &amp;&amp;
+              <pre class="codeblock__pre--wrap" tabindex="0" aria-labelledby="install-unix-label"><code id="install-unix">installer=$(curl -fsSL https://wlingze.github.io/intentflow/install.sh) &amp;&amp;
   sh -c "$installer"</code></pre>
             </div>
 
@@ -317,7 +317,7 @@
                 <span class="mono" id="install-windows-label" data-i18n="install.server.windows">Windows (PowerShell)</span>
                 <button class="copy-btn" type="button" data-copy="install-windows" data-i18n="btn.copy">Copy</button>
               </div>
-              <pre tabindex="0" aria-labelledby="install-windows-label"><code id="install-windows">&amp; ([scriptblock]::Create((curl.exe -fsSL https://wlingze.github.io/intentflow/install.ps1 | Out-String)))</code></pre>
+              <pre class="codeblock__pre--wrap" tabindex="0" aria-labelledby="install-windows-label"><code id="install-windows">&amp; ([scriptblock]::Create((curl.exe -fsSL https://wlingze.github.io/intentflow/install.ps1 | Out-String)))</code></pre>
             </div>
 
             <p class="panel__note" data-i18n="install.server.note">The installer checks SHA-256 before unpacking and runs `--version` after installation. The binary needs only Git at runtime.</p>
