@@ -93,6 +93,9 @@ jobs:
         working-directory: chrome
         run: pnpm test
 
+      - name: Test release guard
+        run: ./scripts/test-assert-userscript.sh
+
       - name: Build userscript
         working-directory: chrome
         run: pnpm build
