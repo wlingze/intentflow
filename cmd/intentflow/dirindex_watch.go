@@ -32,10 +32,11 @@ type dirIndexWatcher struct {
 	knownCheckout map[string]bool
 	adminCheckout map[string]string
 
-	pending    map[string]struct{}
-	probeDirs  map[string]struct{}
-	probeTries map[string]int
-	rediscover bool
+	pending      map[string]struct{}
+	probeDirs    map[string]struct{}
+	probeTries   map[string]int
+	removedPaths map[string]struct{}
+	rediscover   bool
 }
 
 type dirWatchKind int
@@ -73,6 +74,7 @@ func newDirIndexWatcher(src *dirIndexSource) (*dirIndexWatcher, error) {
 		pending:       map[string]struct{}{},
 		probeDirs:     map[string]struct{}{},
 		probeTries:    map[string]int{},
+		removedPaths:  map[string]struct{}{},
 	}
 	if w.debounce <= 0 {
 		w.debounce = dirWatchDebounce
@@ -194,8 +196,15 @@ func (w *dirIndexWatcher) recordRoot(event fsnotify.Event, path string) bool {
 	}
 	if event.Op&(fsnotify.Remove|fsnotify.Rename) != 0 {
 		if w.knownCheckout[path] {
-			w.rediscover = true
+			w.removedPaths[path] = struct{}{}
 			return true
+		}
+		// 父目录被删时可能带走多个 checkout，交给完整发现兜底。
+		for checkout := range w.knownCheckout {
+			if strings.HasPrefix(checkout, path+string(os.PathSeparator)) {
+				w.rediscover = true
+				return true
+			}
 		}
 		return false
 	}
@@ -205,6 +214,10 @@ func (w *dirIndexWatcher) recordRoot(event fsnotify.Event, path string) bool {
 func (w *dirIndexWatcher) recordCheckout(event fsnotify.Event, path string, entry dirWatchEntry) bool {
 	if event.Op&fsnotify.Chmod != 0 || isGitLockFile(path) {
 		return false
+	}
+	if event.Op&(fsnotify.Remove|fsnotify.Rename) != 0 && filepath.Clean(path) == filepath.Clean(entry.checkout) {
+		w.removedPaths[path] = struct{}{}
+		return true
 	}
 	if skippedDirNames[filepath.Base(path)] {
 		return false
@@ -263,37 +276,45 @@ func (w *dirIndexWatcher) recordAdmin(event fsnotify.Event, path string, entry d
 	}
 	adminRoot := filepath.Clean(filepath.Join(entry.common, "worktrees"))
 	if path == adminRoot {
-		if event.Op&(fsnotify.Create|fsnotify.Remove|fsnotify.Rename) != 0 {
-			w.rediscover = true
-			return true
-		}
+		// 根目录和 .worktree 的监听已经负责新增/删除 worktree；
+		// 这里只处理已有 admin 目录里的元数据。
 		return false
 	}
 	if event.Op&(fsnotify.Remove|fsnotify.Rename) != 0 && filepath.Dir(path) == adminRoot {
-		w.rediscover = true
-		return true
+		return false
 	}
-	if entry.checkout != "" {
-		w.pending[entry.checkout] = struct{}{}
-		return true
+	if entry.checkout == "" {
+		return false
 	}
-	w.rediscover = true
+	w.pending[entry.checkout] = struct{}{}
 	return true
 }
 
 func (w *dirIndexWatcher) flush(ctx context.Context) {
-	rediscover := w.rediscover || w.probeRediscover()
+	newPaths := w.probeNewPaths()
+	removed := w.removedPaths
 	pending := w.pending
+	rediscover := w.rediscover
 	w.pending = map[string]struct{}{}
+	w.removedPaths = map[string]struct{}{}
 	w.rediscover = false
-	if !rediscover && len(pending) == 0 {
+	if !rediscover && len(newPaths) == 0 && len(removed) == 0 && len(pending) == 0 {
 		return
 	}
 	start := time.Now()
 	if rediscover {
 		w.src.refreshPaths(ctx, nil, true)
 	} else {
-		w.src.refreshPaths(ctx, pending, false)
+		only := map[string]struct{}{}
+		for path := range pending {
+			only[path] = struct{}{}
+		}
+		w.src.applyWatchChanges(ctx, newPaths, mapKeys(removed), only)
+		for _, path := range newPaths {
+			if !w.src.hasCheckout(path) {
+				w.probeDirs[path] = struct{}{}
+			}
+		}
 	}
 	// 新 checkout 的 index.lock 还在时先不展示；锁删除后需要再描述一次。
 	// 已有行遇到锁只复用旧值，不在这里反复 refresh。
@@ -302,28 +323,26 @@ func (w *dirIndexWatcher) flush(ctx context.Context) {
 			w.pending[co.path] = struct{}{}
 		}
 	}
-	log.Printf("dirindex：监听刷新 rediscover=%v paths=%d 用时 %s", rediscover, len(pending), time.Since(start).Round(time.Millisecond))
+	log.Printf("dirindex：监听刷新 rediscover=%v new=%d removed=%d paths=%d 用时 %s", rediscover, len(newPaths), len(removed), len(pending), time.Since(start).Round(time.Millisecond))
 }
 
-// probeRediscover 等待新目录里的 .git 写完；确认后触发一次重新发现。
-func (w *dirIndexWatcher) probeRediscover() bool {
+// probeNewPaths 等待新目录里的 .git 写完；确认后只补充这个 checkout。
+func (w *dirIndexWatcher) probeNewPaths() []string {
 	if len(w.probeDirs) == 0 {
-		return false
+		return nil
 	}
-	rediscover := false
+	ready := []string{}
 	next := map[string]struct{}{}
 	for path := range w.probeDirs {
 		info, err := os.Stat(path)
 		if err != nil {
-			// 目录已消失：可能刚建就删，重新发现一次即可收敛。
-			rediscover = true
 			continue
 		}
 		if !info.IsDir() {
 			continue
 		}
 		if _, err := os.Stat(filepath.Join(path, ".git")); err == nil {
-			rediscover = true
+			ready = append(ready, path)
 			continue
 		}
 		if w.probeTries[path] >= dirWatchProbeTries {
@@ -333,7 +352,15 @@ func (w *dirIndexWatcher) probeRediscover() bool {
 		next[path] = struct{}{}
 	}
 	w.probeDirs = next
-	return rediscover
+	return ready
+}
+
+func mapKeys(values map[string]struct{}) []string {
+	keys := make([]string, 0, len(values))
+	for key := range values {
+		keys = append(keys, key)
+	}
+	return keys
 }
 
 // syncWatches 让监听集合与当前 checkout 保持一致。新增/删除仓库和

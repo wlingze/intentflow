@@ -350,19 +350,135 @@ func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 func (s *dirIndexSource) refreshPaths(ctx context.Context, paths map[string]struct{}, rediscover bool) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
-	s.refreshLocked(ctx, paths, rediscover, false, true)
+	if rediscover {
+		s.refreshLocked(ctx, nil, true, false, true)
+		return
+	}
+	s.refreshKnownLocked(ctx, paths)
+}
+
+// refreshKnown 只基于当前 checkout 列表重算，不做仓库发现。
+func (s *dirIndexSource) refreshKnown(ctx context.Context, paths map[string]struct{}) {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	s.refreshKnownLocked(ctx, paths)
+}
+
+func (s *dirIndexSource) refreshKnownLocked(ctx context.Context, paths map[string]struct{}) {
+	s.commitRefresh(ctx, s.checkoutsSnapshot(), paths, false, true)
+}
+
+// applyWatchChanges 在 scanMu 下补/删 checkout 并只重算相关行，避免和轮询
+// 扫描交错导致刚加的行又被旧结果覆盖。
+func (s *dirIndexSource) applyWatchChanges(ctx context.Context, add, remove []string, only map[string]struct{}) []string {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	added := s.addCheckoutsLocked(ctx, add)
+	s.removeCheckoutsLocked(remove)
+	for _, path := range added {
+		only[path] = struct{}{}
+	}
+	if len(added) > 0 || len(remove) > 0 || len(only) > 0 {
+		s.refreshKnownLocked(ctx, only)
+	}
+	return added
+}
+
+// addCheckoutsLocked 把监听事件里的新目录补进 checkout 列表；不重扫整个根目录。
+// 调用方必须持有 scanMu。
+func (s *dirIndexSource) addCheckoutsLocked(ctx context.Context, paths []string) []string {
+	added := make([]string, 0, len(paths))
+	for _, raw := range paths {
+		path := filepath.Clean(raw)
+		if s.hasCheckout(path) {
+			continue
+		}
+		co, ok := s.inspectCheckout(ctx, path)
+		if !ok {
+			continue
+		}
+		s.mu.Lock()
+		duplicate := false
+		for _, existing := range s.checkouts {
+			if existing.path == co.path {
+				duplicate = true
+				break
+			}
+		}
+		if !duplicate {
+			s.checkouts = append(s.checkouts, co)
+		}
+		s.mu.Unlock()
+		if !duplicate {
+			added = append(added, co.path)
+		}
+	}
+	return added
+}
+
+// removeCheckoutsLocked 从列表里删掉监听事件里消失的目录。
+// 调用方必须持有 scanMu。
+func (s *dirIndexSource) removeCheckoutsLocked(paths []string) {
+	if len(paths) == 0 {
+		return
+	}
+	remove := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		remove[filepath.Clean(path)] = true
+	}
+	s.mu.Lock()
+	next := s.checkouts[:0]
+	for _, co := range s.checkouts {
+		if !remove[co.path] {
+			next = append(next, co)
+		}
+	}
+	s.checkouts = next
+	s.mu.Unlock()
+}
+
+func (s *dirIndexSource) hasCheckout(path string) bool {
+	path = filepath.Clean(path)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, co := range s.checkouts {
+		if co.path == path {
+			return true
+		}
+	}
+	return false
+}
+
+// inspectCheckout 只检查一个目录能否作为 checkout 展示。
+func (s *dirIndexSource) inspectCheckout(ctx context.Context, dir string) (dirCheckout, bool) {
+	dir = filepath.Clean(dir)
+	if !underRoot(s.root, dir) {
+		return dirCheckout{}, false
+	}
+	info, err := os.Stat(filepath.Join(dir, ".git"))
+	if err != nil {
+		return dirCheckout{}, false
+	}
+	if !info.IsDir() && !info.Mode().IsRegular() {
+		return dirCheckout{}, false
+	}
+	top, err := s.git(ctx, dir, "rev-parse", "--show-toplevel")
+	if err != nil || filepath.Clean(strings.TrimSpace(top)) != dir {
+		return dirCheckout{}, false
+	}
+	common := filepath.Join(dir, ".git")
+	if value, err := s.git(ctx, dir, "rev-parse", "--path-format=absolute", "--git-common-dir"); err == nil {
+		common = strings.TrimSpace(value)
+	} else if value, err := s.git(ctx, dir, "rev-parse", "--git-common-dir"); err == nil {
+		common = strings.TrimSpace(value)
+		if !filepath.IsAbs(common) {
+			common = filepath.Join(dir, common)
+		}
+	}
+	return dirCheckout{path: dir, common: filepath.Clean(common), gitDir: resolveGitDir(dir)}, true
 }
 
 func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]struct{}, forceDiscovery, updatePRs, reuseExisting bool) {
-	s.mu.Lock()
-	s.scanning = true
-	s.mu.Unlock()
-	defer func() {
-		s.mu.Lock()
-		s.scanning = false
-		s.mu.Unlock()
-	}()
-
 	checkouts, err := s.discoverCached(ctx, forceDiscovery)
 	if err != nil {
 		s.mu.Lock()
@@ -372,6 +488,18 @@ func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]stru
 		s.broadcast(serve.DirDelta{DirState: state})
 		return
 	}
+	s.commitRefresh(ctx, checkouts, only, updatePRs, reuseExisting)
+}
+
+func (s *dirIndexSource) commitRefresh(ctx context.Context, checkouts []dirCheckout, only map[string]struct{}, updatePRs, reuseExisting bool) {
+	s.mu.Lock()
+	s.scanning = true
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.scanning = false
+		s.mu.Unlock()
+	}()
 
 	items, ok := s.describeCheckouts(ctx, checkouts, only, reuseExisting)
 	if !ok {
