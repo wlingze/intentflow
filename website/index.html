@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title data-i18n="page.title">intentflow — local diff workbench</title>
-  <meta name="description" data-i18n-content="page.description" content="Read a local Git diff, write line comments, copy the review to your coding agent in one keystroke. One static binary, no server-side storage.">
+  <title data-i18n="page.title">intentflow — a PR workbench for GitHub</title>
+  <meta name="description" data-i18n-content="page.description" content="Install the userscript, open a GitHub pull request, click intentflow. Read the diff full-screen, comment the exact line, and publish the review without leaving GitHub.">
   <meta name="color-scheme" content="dark light">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23161718'/%3E%3Cpath d='M10 8v16M22 8v16M10 16h12' stroke='%237fd4c4' stroke-width='2.5'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#080b10">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8eef7'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23080b10'%3Eif%3C/text%3E%3C/svg%3E">
+  <link rel="preload" as="image" href="./assets/shots/workbench-hero.png">
   <script src="./assets/theme-init.js"></script>
   <link rel="stylesheet" href="./assets/tokens.css">
   <link rel="stylesheet" href="./assets/base.css">
@@ -18,208 +20,313 @@
   <header class="site-header">
     <div class="container site-header__inner">
       <a class="brand" href="./index.html">
-        <span class="brand__mark" aria-hidden="true">+/</span>
-        <span>intentflow</span>
+        <span class="brand__mark" aria-hidden="true">if</span>
+        <span class="brand__name">intentflow</span>
+        <span class="brand__tag" data-i18n="brand.tag">PR review</span>
       </a>
 
-      <nav class="site-nav" aria-label="Site">
-        <a href="#run" data-i18n="nav.run">Run</a>
-        <a href="#comments" data-i18n="nav.features">Features</a>
+      <nav class="site-nav" aria-label="Site" data-i18n-label="nav.label">
+        <a href="#features" data-i18n="nav.features">Features</a>
+        <a href="#try" data-i18n="nav.try">Try it</a>
+        <a href="#install" data-i18n="nav.install">Install</a>
         <a href="./docs.html" data-i18n="nav.docs">Docs</a>
       </nav>
 
       <div class="header-tools">
-        <a class="header-github" href="https://github.com/wlingze/intentflow" aria-label="GitHub">
-          <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+        <a class="header-github" href="https://github.com/wlingze/intentflow" aria-label="GitHub" data-i18n-label="nav.github">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" focusable="false"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
           <span>GitHub</span>
         </a>
-        <button class="tool-btn" type="button" data-lang-toggle data-i18n-label="tools.lang" aria-label="Switch language">English</button>
+        <button class="tool-btn" type="button" data-lang-toggle data-i18n-label="tools.lang" aria-label="Switch language">中文</button>
         <button class="tool-btn tool-btn--theme" type="button" data-theme-toggle data-i18n-label="tools.themeLight" aria-label="Switch to the light theme">light</button>
-        <a class="btn btn--primary header-download" href="https://github.com/wlingze/intentflow/releases/latest" data-i18n="nav.download">Download</a>
+        <a class="btn btn--primary header-install" href="#install" data-i18n="nav.installCta">Install</a>
       </div>
     </div>
   </header>
 
   <main id="main">
     <section class="hero">
-      <div class="container hero__inner">
-        <div class="hero__main">
-          <h1 class="hero__title" data-i18n="hero.title">Read the diff. Write the note. Hand it to the agent.</h1>
-          <p class="hero__lead" data-i18n="hero.lead">Local diff review for coding agents.</p>
+      <div class="container">
+        <div class="hero__copy">
+          <p class="kicker hero__kicker"><span class="dot" aria-hidden="true"></span><span data-i18n="hero.kicker">GitHub PR</span><span class="sep" aria-hidden="true">/</span><span data-i18n="hero.kicker2">userscript</span><span class="sep" aria-hidden="true">/</span><span class="mono">v0.4.41.17</span></p>
+          <h1 data-i18n="hero.title">Read the PR like a workbench, not a webpage.</h1>
+          <p class="hero__lead" data-i18n="hero.lead">One userscript turns any GitHub pull request into a full-screen review desk: file tree, collapsed hunks, inline comments, whole-file view. Publish the review when you are done.</p>
+
           <div class="hero__actions">
-            <a class="btn btn--primary" href="https://github.com/wlingze/intentflow/releases/latest" data-i18n="hero.download">Download latest release</a>
-            <a class="btn btn--userscript" href="https://wlingze.github.io/intentflow/intentflow.user.js" data-i18n="hero.userscript">Install userscript</a>
-            <a class="btn btn--ghost" href="./docs.html" data-i18n="hero.docs">Read the docs</a>
+            <a class="btn btn--primary" href="https://wlingze.github.io/intentflow/intentflow.user.js" data-i18n="hero.install">Install the userscript</a>
+            <a class="btn" href="#server" data-i18n="hero.server">Download the local server</a>
+            <a class="text-link" href="https://github.com/wlingze/intentflow-review-e2e/pulls" target="_blank" rel="noreferrer" data-i18n="hero.try">Try a test PR</a>
           </div>
-          <p class="hero__userscript" data-i18n="hero.userscriptNote">Requires Tampermonkey or Violentmonkey. Open a GitHub PR and click the intentflow tab.</p>
-        </div>
 
-        <dl class="hero__facts">
-          <div><dt data-i18n="hero.fact1">single static binary</dt></div>
-          <div><dt data-i18n="hero.fact2">runtime needs only git</dt></div>
-          <div><dt data-i18n="hero.fact3">reviews stay in the browser</dt></div>
-        </dl>
+          <p class="hero__note" data-i18n="hero.note">Tampermonkey and Violentmonkey both work. No token, no server, no repository changes.</p>
+
+          <ul class="facts" aria-label="Highlights" data-i18n-label="hero.factsLabel">
+            <li data-i18n="hero.fact1">line comments</li>
+            <li data-i18n="hero.fact2">batch read</li>
+            <li data-i18n="hero.fact3">dark and light</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="container">
+        <figure class="shot shot--hero">
+          <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/workbench-hero.png" aria-label="Enlarge screenshot: the workbench on a 64-file pull request" data-i18n-label="shot.hero.open">
+            <img src="./assets/shots/workbench-hero.png" alt="The intentflow workbench on a 64-file pull request: file tree on the left, diff in the middle, review controls in the top bar." data-i18n-alt="shot.hero.alt" width="1440" height="900" fetchpriority="high" decoding="async">
+            <span class="shot__zoom" aria-hidden="true">+</span>
+          </button>
+          <figcaption>
+            <span class="mono">wlingze/intentflow-review-e2e · PR #10 · 64 files · +3249 −0</span>
+            <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
-    <section class="section" id="run">
+    <section class="section" id="features">
       <div class="container">
-        <h2 class="section__title" data-i18n="run.title">Run it</h2>
-        <div class="run">
-          <div class="run__col">
-            <p class="run__label" data-i18n="run.you">You</p>
-            <pre class="term"><code>$ intentflow
-· 分支 feat/site-and-tests；基线 merge-base(master@15c4cd19)（领先 4 个提交）
-  已包含 master 最新提交
-· 比较 15c4cd19 → 89268602，18 个改动文件
-review 工作台:
-  http://127.0.0.1:8123</code></pre>
-          </div>
-          <div class="run__col">
-            <p class="run__label" data-i18n="run.agent">Agent</p>
-            <p class="run__say">“<span data-i18n="run.say">Install intentflow from github.com/wlingze/intentflow, then review my changes.</span>”</p>
-            <p class="run__note" data-i18n="run.note">The skill installs it, picks the range flags, and gives you the URL.</p>
-          </div>
-        </div>
-      </div>
-    </section>
+        <header class="section__head">
+          <p class="kicker" data-i18n="features.kicker">What it does</p>
+          <h2 data-i18n="features.title">Six moves, one page.</h2>
+          <p class="section__lead" data-i18n="features.lead">The workbench replaces GitHub's Files changed view for reading, not for merging. Everything below runs in the page you already have open.</p>
+        </header>
 
-    <section class="panorama">
-      <div class="container">
-        <figure class="shot shot--band">
-          <div class="frame">
-            <div class="panorama__scroll">
-              <img src="./assets/img/shot-panorama.png" width="2400" height="1500" loading="lazy" data-i18n-alt="panorama.alt" alt="The whole workbench: file tree, the symbol panel and the diff cards in the middle, the review panel on the right.">
+        <article class="feature" id="feature-comments">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">01</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.comments.kicker">Comments</p>
+              <h3 data-i18n="feature.comments.title">Comment the line. Publish the review.</h3>
+              <p data-i18n="feature.comments.body">Write on the exact line, reply to existing GitHub threads, and keep drafts in the browser until you submit. Publishing uses your GitHub session: no token, no second app.</p>
             </div>
-            <figcaption data-i18n="panorama.fig">The whole workbench, one binary.</figcaption>
+            <ul class="tags" aria-label="Comment features" data-i18n-label="feature.comments.tagsLabel">
+              <li data-i18n="feature.comments.tag1">line</li>
+              <li data-i18n="feature.comments.tag2">multi-line</li>
+              <li data-i18n="feature.comments.tag3">resolve</li>
+              <li data-i18n="feature.comments.tag4">approve / request changes</li>
+            </ul>
           </div>
-        </figure>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-comments.png" aria-label="Enlarge screenshot: inline comments and the review panel" data-i18n-label="shot.comments.open">
+              <img src="./assets/shots/feature-comments.png" alt="Two inline drafts and existing GitHub threads in the diff, with the Comments panel listing three unresolved threads on the right." data-i18n-alt="shot.comments.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.comments.caption">Existing threads and two drafts, PR #6</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-tree">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">02</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.tree.kicker">File tree</p>
+              <h3 data-i18n="feature.tree.title">See the shape of the PR first.</h3>
+              <p data-i18n="feature.tree.body">A directory tree with add and remove counts plus comment badges. Mark files read one by one, or mark the whole PR read; viewed files fade and collapse.</p>
+            </div>
+            <ul class="tags" aria-label="File tree features" data-i18n-label="feature.tree.tagsLabel">
+              <li data-i18n="feature.tree.tag1">counts</li>
+              <li data-i18n="feature.tree.tag2">comment badges</li>
+              <li data-i18n="feature.tree.tag3">mark all read</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-tree.png" aria-label="Enlarge screenshot: the file tree with viewed marks" data-i18n-label="shot.tree.open">
+              <img src="./assets/shots/feature-tree.png" alt="The file tree showing four of sixty-four files marked as read, with checks and struck-through names, next to the diff." data-i18n-alt="shot.tree.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.tree.caption">4 of 64 files marked read, PR #10</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-navigate">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">03</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.nav.kicker">Collapse and jump</p>
+              <h3 data-i18n="feature.nav.title">Long diffs do not need a long scroll.</h3>
+              <p data-i18n="feature.nav.body">Every file opens as collapsed hunks. Reveal five lines at a time, or jump between changes with previous and next; the current hunk gets an amber marker and a position count.</p>
+            </div>
+            <ul class="tags" aria-label="Navigation features" data-i18n-label="feature.nav.tagsLabel">
+              <li data-i18n="feature.nav.tag1">collapsed hunks</li>
+              <li data-i18n="feature.nav.tag2">five lines</li>
+              <li data-i18n="feature.nav.tag3">previous / next</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-navigate.png" aria-label="Enlarge screenshot: collapsed hunks and change navigation" data-i18n-label="shot.nav.open">
+              <img src="./assets/shots/feature-navigate.png" alt="A renamed file with a collapsed hunk, the second of four changes selected, and an amber marker on the target line." data-i18n-alt="shot.nav.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.nav.caption">Hunk 2 of 4, PR #8</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-full-file">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">04</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.full.kicker">Whole file</p>
+              <h3 data-i18n="feature.full.title">Expand the diff back into the file.</h3>
+              <p data-i18n="feature.full.body">Switch any card to the full file with the same syntax colors and line numbers. Copy the repository path in one click for a script, an issue, or an agent.</p>
+            </div>
+            <ul class="tags" aria-label="Whole-file features" data-i18n-label="feature.full.tagsLabel">
+              <li data-i18n="feature.full.tag1">full file</li>
+              <li data-i18n="feature.full.tag2">copy path</li>
+              <li data-i18n="feature.full.tag3">unified / split</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-full-file.png" aria-label="Enlarge screenshot: a package.json expanded to the whole file with the path copied" data-i18n-label="shot.full.open">
+              <img src="./assets/shots/feature-full-file.png" alt="The package.json card expanded to the whole file, with the button showing Copied and the surrounding diff above." data-i18n-alt="shot.full.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.full.caption">package.json expanded, path copied, PR #30</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-standalone">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">05</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.standalone.kicker">Standalone page</p>
+              <h3 data-i18n="feature.standalone.title">GitHub gets out of the way.</h3>
+              <p data-i18n="feature.standalone.body">Click the intentflow tab and the workbench fills the viewport. GitHub's header, sidebar, and timeline are gone; one button takes you back. Light and dark use the same tokens.</p>
+            </div>
+            <ul class="tags" aria-label="Standalone page features" data-i18n-label="feature.standalone.tagsLabel">
+              <li data-i18n="feature.standalone.tag1">full viewport</li>
+              <li data-i18n="feature.standalone.tag2">light / dark</li>
+              <li data-i18n="feature.standalone.tag3">return to GitHub</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-standalone.png" aria-label="Enlarge screenshot: the workbench in the light theme, filling the viewport" data-i18n-label="shot.standalone.open">
+              <img src="./assets/shots/feature-standalone.png" alt="The same pull request in the light theme: the workbench fills the whole viewport with no GitHub header or sidebar." data-i18n-alt="shot.standalone.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.standalone.caption">The same PR in the light theme, PR #10</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
+
+        <article class="feature" id="feature-update">
+          <div class="feature__head">
+            <span class="feature__num mono" aria-hidden="true">06</span>
+            <div class="feature__text">
+              <p class="feature__kicker" data-i18n="feature.update.kicker">Updates</p>
+              <h3 data-i18n="feature.update.title">The script updates itself.</h3>
+              <p data-i18n="feature.update.body">New builds ship to one stable URL. When a newer version exists, a badge appears next to the title; open it to see the version, the notes, and the update link. No badge means you are current.</p>
+            </div>
+            <ul class="tags" aria-label="Update features" data-i18n-label="feature.update.tagsLabel">
+              <li data-i18n="feature.update.tag1">version badge</li>
+              <li data-i18n="feature.update.tag2">release notes</li>
+              <li data-i18n="feature.update.tag3">one-click update</li>
+            </ul>
+          </div>
+          <figure class="shot">
+            <button class="shot__open" type="button" data-lightbox data-full="./assets/shots/feature-update.png" aria-label="Enlarge screenshot: the update badge and its panel" data-i18n-label="shot.update.open">
+              <img src="./assets/shots/feature-update.png" alt="The amber 0.4.40.5 update badge next to the intentflow mark, with a panel showing 0.4.40 to 0.4.40.5, release notes link, dismiss, and update buttons." data-i18n-alt="shot.update.alt" width="1440" height="900" loading="lazy" decoding="async">
+              <span class="shot__zoom" aria-hidden="true">+</span>
+            </button>
+            <figcaption>
+              <span data-i18n="shot.update.caption">0.4.40 to 0.4.40.5, the update panel</span>
+              <span class="shot__hint" data-i18n="shot.hint">Click to enlarge</span>
+            </figcaption>
+          </figure>
+        </article>
       </div>
     </section>
 
-    <section class="pillar pillar--wide" id="comments">
+    <section class="section section--try" id="try">
       <div class="container">
-        <div class="wide-head">
-          <p class="pillar__num" aria-hidden="true">01</p>
-          <h2 class="pillar__title" data-i18n="comments.title">Comments</h2>
-          <p class="pillar__claim" data-i18n="comments.claim">Comment the exact line.</p>
-          <ul class="pillar__tags">
-            <li data-i18n="comments.tag1">line</li>
-            <li data-i18n="comments.tag2">range</li>
-            <li data-i18n="comments.tag3">resolve</li>
+        <div class="try-panel">
+          <div class="try-panel__copy">
+            <p class="kicker" data-i18n="try.kicker">Try it</p>
+            <h2 data-i18n="try.title">Open a pull request. Write something.</h2>
+            <p data-i18n="try.lead">These PRs live in a throwaway repository. Open one, click the intentflow tab, and comment anywhere. Comments are posted for real, so treat it as a sandbox.</p>
+            <p class="note note--amber" data-i18n="try.note">Comments go to wlingze/intentflow-review-e2e. Nothing here touches a real project.</p>
+            <a class="btn btn--primary" href="https://github.com/wlingze/intentflow-review-e2e/pulls" target="_blank" rel="noreferrer" data-i18n="try.cta">Open the test PR list</a>
+          </div>
+
+          <ul class="pr-list">
+            <li><a href="https://github.com/wlingze/intentflow-review-e2e/pull/5" target="_blank" rel="noreferrer"><span class="mono pr-list__num">#5</span><span data-i18n="try.pr1">Single file</span><span class="mono pr-list__stat">+38</span><span class="pr-list__arrow" aria-hidden="true">→</span></a></li>
+            <li><a href="https://github.com/wlingze/intentflow-review-e2e/pull/6" target="_blank" rel="noreferrer"><span class="mono pr-list__num">#6</span><span data-i18n="try.pr2">Nine files</span><span class="mono pr-list__stat">+444</span><span class="pr-list__arrow" aria-hidden="true">→</span></a></li>
+            <li><a href="https://github.com/wlingze/intentflow-review-e2e/pull/7" target="_blank" rel="noreferrer"><span class="mono pr-list__num">#7</span><span data-i18n="try.pr3">One 4077-line file</span><span class="mono pr-list__stat">+4077</span><span class="pr-list__arrow" aria-hidden="true">→</span></a></li>
+            <li><a href="https://github.com/wlingze/intentflow-review-e2e/pull/8" target="_blank" rel="noreferrer"><span class="mono pr-list__num">#8</span><span data-i18n="try.pr4">Rename and delete</span><span class="mono pr-list__stat">+6 −20</span><span class="pr-list__arrow" aria-hidden="true">→</span></a></li>
+            <li><a href="https://github.com/wlingze/intentflow-review-e2e/pull/9" target="_blank" rel="noreferrer"><span class="mono pr-list__num">#9</span><span data-i18n="try.pr5">Docs only</span><span class="mono pr-list__stat">+97</span><span class="pr-list__arrow" aria-hidden="true">→</span></a></li>
           </ul>
         </div>
-
-        <figure class="shot shot--band">
-          <div class="frame">
-            <img src="./assets/img/shot-inline.png" width="2140" height="410" loading="lazy" data-i18n-alt="comments.figAlt" alt="A blue plus button on a diff line, and the comment editor it opens right under that line.">
-            <figcaption data-i18n="comments.fig">Comment editor, on the line</figcaption>
-          </div>
-        </figure>
-      </div>
-    </section>
-
-    <section class="pillar pillar--flip" id="copy">
-      <div class="container pillar__grid">
-        <div class="pillar__body">
-          <p class="pillar__num" aria-hidden="true">02</p>
-          <h2 class="pillar__title" data-i18n="copy.title">Copy</h2>
-          <p class="pillar__claim" data-i18n="copy.claim">One keystroke, whole review.</p>
-          <ul class="pillar__tags">
-            <li><kbd>Ctrl</kbd>+<kbd>Enter</kbd></li>
-            <li>Markdown</li>
-            <li>JSON</li>
-          </ul>
-        </div>
-
-        <figure class="shot">
-          <div class="frame">
-            <img src="./assets/img/shot-copy.png" width="760" height="475" loading="lazy" data-i18n-alt="copy.figAlt" alt="The submit menu with a Markdown row and a JSON row, each with copy and save buttons.">
-            <figcaption data-i18n="copy.fig">Submit menu</figcaption>
-          </div>
-        </figure>
-      </div>
-    </section>
-
-    <section class="pillar" id="git">
-      <div class="container pillar__grid">
-        <div class="pillar__body">
-          <p class="pillar__num" aria-hidden="true">03</p>
-          <h2 class="pillar__title" data-i18n="git.title">Git ranges</h2>
-          <p class="pillar__claim" data-i18n="git.claim">From history, not a picker.</p>
-          <ul class="pillar__tags">
-            <li><code>--base</code></li>
-            <li><code>--rebase</code></li>
-            <li><code>--head</code></li>
-            <li><code>WORKTREE</code></li>
-          </ul>
-        </div>
-
-        <figure class="shot">
-          <div class="frame">
-            <img src="./assets/img/shot-git.png" width="700" height="454" loading="lazy" data-i18n-alt="git.figAlt" alt="The file tree with added and removed counts, status badges and comment counts.">
-            <figcaption data-i18n="git.fig">Files and counts</figcaption>
-          </div>
-        </figure>
-      </div>
-    </section>
-
-    <section class="pillar pillar--flip" id="symbols">
-      <div class="container pillar__grid">
-        <div class="pillar__body">
-          <p class="pillar__num" aria-hidden="true">04</p>
-          <h2 class="pillar__title" data-i18n="symbols.title">Symbols</h2>
-          <p class="pillar__claim" data-i18n="symbols.claim">No index, no LSP.</p>
-          <ul class="pillar__tags">
-            <li data-i18n="symbols.tag1">whole word</li>
-            <li data-i18n="symbols.tag2">changed files</li>
-            <li><code>$hit → 1457</code></li>
-          </ul>
-        </div>
-
-        <figure class="shot shot--small">
-          <div class="frame">
-            <img src="./assets/img/shot-symbols.png" width="312" height="292" loading="lazy" data-i18n-alt="symbols.figAlt" alt="The symbol panel listing every reference of $hit, grouped by file with line numbers.">
-            <figcaption data-i18n="symbols.fig">Reference list</figcaption>
-          </div>
-        </figure>
       </div>
     </section>
 
     <section class="section" id="install">
       <div class="container">
-        <h2 class="section__title" data-i18n="install.title">Install</h2>
+        <header class="section__head">
+          <p class="kicker" data-i18n="install.kicker">Install</p>
+          <h2 data-i18n="install.title">Two ways in.</h2>
+          <p class="section__lead" data-i18n="install.lead">Use the userscript for pull requests. Use the local server for uncommitted changes, commits, or folders. Both render the same workbench.</p>
+        </header>
 
-        <div class="install">
-          <div class="install__code">
+        <div class="install-grid">
+          <div class="panel">
+            <div class="panel__head">
+              <p class="mono panel__label" data-i18n="install.userscript.kicker">01 / Userscript</p>
+              <span class="pill pill--green mono">v0.4.41.17</span>
+            </div>
+            <h3 data-i18n="install.userscript.title">For GitHub pull requests</h3>
+            <ol class="steps">
+              <li><span data-i18n="install.userscript.step1">Install a userscript manager:</span> <a class="inline-link" href="https://www.tampermonkey.net/" target="_blank" rel="noreferrer">Tampermonkey</a> <span data-i18n="install.or">or</span> <a class="inline-link" href="https://violentmonkey.github.io/" target="_blank" rel="noreferrer">Violentmonkey</a>.</li>
+              <li><span data-i18n="install.userscript.step2">Install</span> <a class="inline-link mono" href="https://wlingze.github.io/intentflow/intentflow.user.js">intentflow.user.js</a>.</li>
+              <li><span data-i18n="install.userscript.step3">Open any GitHub PR and click the intentflow tab.</span></li>
+            </ol>
+            <a class="btn btn--primary btn--wide" href="https://wlingze.github.io/intentflow/intentflow.user.js" data-i18n="install.userscript.action">Install the userscript</a>
+            <p class="panel__note" data-i18n="install.userscript.note">Publishing a review uses your existing GitHub session. No token, no extra permissions.</p>
+          </div>
+
+          <div class="panel" id="server">
+            <div class="panel__head">
+              <p class="mono panel__label" data-i18n="install.server.kicker">02 / Local server</p>
+              <span class="pill mono" data-i18n="install.server.binary">static binary</span>
+            </div>
+            <h3 data-i18n="install.server.title">For local diffs</h3>
+            <p data-i18n="install.server.lead">The same workbench for uncommitted changes, commits, two folders, or a patch file.</p>
+
             <div class="codeblock">
               <div class="codeblock__head">
-                <span data-i18n="install.unix">Linux / macOS</span>
+                <span class="mono" id="install-unix-label" data-i18n="install.server.unix">Linux / macOS</span>
                 <button class="copy-btn" type="button" data-copy="install-unix" data-i18n="btn.copy">Copy</button>
               </div>
-              <pre><code id="install-unix">installer=$(curl -fsSL https://wlingze.github.io/intentflow/install.sh) &amp;&amp;
+              <pre tabindex="0" aria-labelledby="install-unix-label"><code id="install-unix">installer=$(curl -fsSL https://wlingze.github.io/intentflow/install.sh) &amp;&amp;
   sh -c "$installer"</code></pre>
             </div>
 
             <div class="codeblock">
               <div class="codeblock__head">
-                <span data-i18n="install.windows">Windows (PowerShell)</span>
+                <span class="mono" id="install-windows-label" data-i18n="install.server.windows">Windows (PowerShell)</span>
                 <button class="copy-btn" type="button" data-copy="install-windows" data-i18n="btn.copy">Copy</button>
               </div>
-              <pre><code id="install-windows">&amp; ([scriptblock]::Create((curl.exe -fsSL https://wlingze.github.io/intentflow/install.ps1 | Out-String)))</code></pre>
+              <pre tabindex="0" aria-labelledby="install-windows-label"><code id="install-windows">&amp; ([scriptblock]::Create((curl.exe -fsSL https://wlingze.github.io/intentflow/install.ps1 | Out-String)))</code></pre>
             </div>
-          </div>
 
-          <p class="install__line" data-i18n="install.verify">The installer checks SHA-256 before unpacking and runs `--version` after installation.</p>
-          <p class="fine"><a href="https://github.com/wlingze/intentflow/releases/latest" data-i18n="install.releases">Latest release and checksums</a></p>
-          <div class="install__userscript">
-            <div>
-              <b data-i18n="install.userscript.title">GitHub PR review</b>
-              <p class="install__line" data-i18n="install.userscript.note">Requires Tampermonkey or Violentmonkey. Open a GitHub PR and click the intentflow tab.</p>
-            </div>
-            <a class="btn btn--primary" href="https://wlingze.github.io/intentflow/intentflow.user.js" data-i18n="install.userscript.action">Install userscript</a>
+            <p class="panel__note" data-i18n="install.server.note">The installer checks SHA-256 before unpacking and runs `--version` after installation. The binary needs only Git at runtime.</p>
+            <p class="panel__links">
+              <a class="inline-link" href="https://github.com/wlingze/intentflow/releases/latest" target="_blank" rel="noreferrer" data-i18n="install.server.releases">Latest release and checksums</a>
+              <span class="sep" aria-hidden="true">·</span>
+              <a class="inline-link" href="./docs.html" data-i18n="install.docs">Read the full docs</a>
+            </p>
           </div>
-          <p class="install__try"><span data-i18n="install.try">Want to try it first?</span> <a href="https://github.com/wlingze/intentflow-review-e2e/pulls" data-i18n="install.testPrs">Open a test PR</a><span data-i18n="install.tryRest"> from the list.</span></p>
         </div>
       </div>
     </section>
@@ -227,14 +334,21 @@ review 工作台:
 
   <footer class="site-footer">
     <div class="container site-footer__inner">
-      <p data-i18n="footer.tagline">Local diff workbench. Reviews stay in the browser.</p>
-      <nav aria-label="Footer">
+      <div class="site-footer__brand">
+        <span class="brand__mark" aria-hidden="true">if</span>
+        <div>
+          <p class="site-footer__name">intentflow</p>
+          <p class="site-footer__tagline" data-i18n="footer.tagline">A PR workbench that stays in the browser.</p>
+        </div>
+      </div>
+      <nav class="site-footer__nav" aria-label="Footer" data-i18n-label="footer.label">
         <a href="./docs.html" data-i18n="footer.docs">Docs</a>
-        <a href="https://github.com/wlingze/intentflow" data-i18n="footer.github">GitHub</a>
-        <a href="https://github.com/wlingze/intentflow/releases" data-i18n="footer.releases">Releases</a>
-        <a href="https://github.com/wlingze/intentflow/blob/master/LICENSE" data-i18n="footer.license">Apache-2.0</a>
+        <a href="https://github.com/wlingze/intentflow" target="_blank" rel="noreferrer" data-i18n="footer.github">GitHub</a>
+        <a href="https://github.com/wlingze/intentflow/issues" target="_blank" rel="noreferrer" data-i18n="footer.issues">Issues</a>
+        <a href="https://github.com/wlingze/intentflow/releases" target="_blank" rel="noreferrer" data-i18n="footer.releases">Releases</a>
+        <a href="https://github.com/wlingze/intentflow/blob/master/LICENSE" target="_blank" rel="noreferrer" data-i18n="footer.license">Apache-2.0</a>
       </nav>
-      <p data-i18n="footer.note">No analytics, no third-party requests.</p>
+      <p class="site-footer__note" data-i18n="footer.note">No analytics, no third-party requests.</p>
     </div>
   </footer>
 
