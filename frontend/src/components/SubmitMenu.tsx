@@ -87,6 +87,10 @@ export function SubmitMenu() {
   const pending = useMemo(() => pendingOf(state.comments), [state.comments]);
   const pendingCount = pending.length;
   const canPublish = Boolean(state.publishLabel && source.publishReview);
+  const canShutdown = Boolean(state.payload?.capabilities?.shutdown);
+  // 本地工作台没有 GitHub 目标，也没有 `review --wait` 的接收端：底部
+  // 动作换成复制 Markdown；能关服务时再给一个「复制并关闭」。
+  const copyOnly = !canPublish && !submissionEnabled;
   const allowedEvents = source.allowedEvents;
   const option = DECISIONS.find((item) => item.value === decision) ?? DECISIONS[0];
   // 与 GitHub 原生一致：作者不能通过或要求修改自己的 PR。
@@ -150,6 +154,32 @@ export function SubmitMenu() {
     try {
       saveLocalReview({ ...reviewDocument(state), comments: [], updated_at: new Date().toISOString() });
     } catch { /* 存储不可用时，本次会话仍保持清空 */ }
+  };
+
+  const copyMarkdown = async () => {
+    const ok = await copyText(markdown());
+    toast(ok ? 'Markdown 已复制' : '复制失败', ok ? 'success' : 'error');
+    return ok;
+  };
+
+  // 先复制再关服务：复制失败时保留页面，别把还没导出的意见关掉。
+  const copyAndShutdown = async () => {
+    if (closing) return;
+    if (!window.confirm('复制并关闭服务？页面会停止刷新。')) return;
+    const ok = await copyText(markdown());
+    if (!ok) {
+      toast('复制失败，服务没有关闭', 'error');
+      return;
+    }
+    setClosing(true);
+    try {
+      await shutdownServer();
+      setOpen(false);
+      dispatch({ type: 'service/closed' });
+    } catch (cause) {
+      setClosing(false);
+      toast(`关闭失败：${cause instanceof Error ? cause.message : String(cause)}`, 'error');
+    }
   };
 
   const publish = async () => {
@@ -235,7 +265,9 @@ export function SubmitMenu() {
     }
   };
 
-  const primary = canPublish ? (submitting ? '提交中…' : '提交评审') : (busy ? '提交中…' : '提交并关闭');
+  const primary = canPublish
+    ? (submitting ? '提交中…' : '提交评审')
+    : copyOnly ? '复制' : (busy ? '提交中…' : '提交并关闭');
 
   return <div className={styles.root} ref={rootRef}>
     <button
@@ -260,7 +292,9 @@ export function SubmitMenu() {
         <header className={styles.head}>
           <div>
             <b>完成评审</b>
-            <span>{canPublish ? '提交后会出现在 GitHub 的 Review 里' : '整理意见后提交给 agent'}</span>
+            <span>{canPublish ? '提交后会出现在 GitHub 的 Review 里'
+              : copyOnly ? (canShutdown ? '复制 Markdown，或复制并关闭服务' : '复制 Markdown 到剪贴板')
+              : '整理意见后提交给 agent'}</span>
           </div>
           <button type="button" className={styles.close} aria-label="关闭评审面板" onClick={() => setOpen(false)}>×</button>
         </header>
@@ -274,9 +308,9 @@ export function SubmitMenu() {
                 if (!isSubmitShortcut(event)) return;
                 if (busy || !canSubmit || sending.current) return;
                 event.preventDefault();
-                void (canPublish ? publish() : send());
+                void (canPublish ? publish() : copyOnly ? copyMarkdown() : send());
               }} />
-            <span className={styles.summaryHint}>{submitShortcutLabel('提交评审')}</span>
+            <span className={styles.summaryHint}>{submitShortcutLabel(copyOnly ? '复制' : '提交评审')}</span>
           </label>
 
           <fieldset className={styles.decisions}>
@@ -298,7 +332,7 @@ export function SubmitMenu() {
             <button type="button" className={styles.pendingHead} aria-expanded={showPending} onClick={() => setShowPending((value) => !value)}>
               <span>待提交意见</span>
               <span className={styles.pendingCount}>{pendingCount}</span>
-              <em>{canPublish ? '提交前逐条确认' : '会写进提交文档'}</em>
+              <em>{canPublish ? '提交前逐条确认' : copyOnly ? '会写进复制的 Markdown' : '会写进提交文档'}</em>
               <IconChevronDown className={showPending ? styles.chevronOpen : styles.chevron} width={13} height={13} />
             </button>
             {showPending && (pending.length ? <ul className={styles.pendingList}>
@@ -332,17 +366,27 @@ export function SubmitMenu() {
             {canPublish
               ? <button type="button" className={`${styles.discard} ${confirmDiscard ? styles.discardConfirm : ''}`}
                 disabled={busy || !pendingCount} onClick={discard}>{confirmDiscard ? '确认丢弃' : '丢弃评审'}</button>
-              : <><button type="button" className={styles.link} onClick={() => void shutdown()}>关闭服务</button>
+              : copyOnly ? null : <><button type="button" className={styles.link} onClick={() => void shutdown()}>关闭服务</button>
                 {submissionEnabled && <button type="button" className={styles.link} onClick={() => void cancel()}>取消评审</button>}</>}
-            <span className={styles.hint}>{canPublish ? 'GitHub · 15 秒超时 · 连点只发一次' : '只保存到本地'}</span>
+            <span className={styles.hint}>{canPublish ? 'GitHub · 15 秒超时 · 连点只发一次'
+              : copyOnly ? (canShutdown ? '复制 Markdown；关闭后页面停止刷新' : '复制 Markdown 交给 agent 或文档')
+              : '只保存到本地'}</span>
           </div>
           <div className={styles.footRight}>
-            <button type="button" className="btn btnSmall" disabled={busy} onClick={() => setOpen(false)}>取消</button>
-            <button type="button" className={`btn btnSmall btnPrimary ${styles.primary}`} disabled={!canSubmit} aria-busy={busy}
-              onClick={() => void (canPublish ? publish() : send())}>
-              {busy && <span className={styles.spinner} aria-hidden />}
-              {primary}
-            </button>
+            {copyOnly ? <>
+              {!canShutdown && <button type="button" className="btn btnSmall" disabled={busy} onClick={() => setOpen(false)}>取消</button>}
+              <button type="button" className={`btn btnSmall btnPrimary ${styles.primary}`} disabled={busy}
+                onClick={() => void copyMarkdown()}>复制</button>
+              {canShutdown && <button type="button" className="btn btnSmall" disabled={busy || closing}
+                onClick={() => void copyAndShutdown()}>{closing ? '关闭中…' : '复制并关闭'}</button>}
+            </> : <>
+              <button type="button" className="btn btnSmall" disabled={busy} onClick={() => setOpen(false)}>取消</button>
+              <button type="button" className={`btn btnSmall btnPrimary ${styles.primary}`} disabled={!canSubmit} aria-busy={busy}
+                onClick={() => void (canPublish ? publish() : send())}>
+                {busy && <span className={styles.spinner} aria-hidden />}
+                {primary}
+              </button>
+            </>}
           </div>
         </footer>
       </section>
