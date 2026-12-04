@@ -681,18 +681,6 @@ table {
   text-align: start;
 }
 
-/* The stage table: keep the state column tight and right-aligned. */
-table.stages th:first-child,
-table.stages td:first-child {
-  width: 4.5rem;
-}
-
-table.stages th:last-child,
-table.stages td:last-child {
-  width: 8rem;
-  text-align: end;
-}
-
 caption {
   padding: 5px 10px;
   border-bottom: var(--hairline) solid var(--rule);
@@ -742,25 +730,6 @@ td.mono {
 
 .fine a {
   color: var(--accent);
-}
-
-.tag {
-  display: inline-block;
-  padding: 0 6px;
-  border: var(--hairline) solid var(--rule-strong);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-
-.tag--ok {
-  border-color: var(--add);
-  color: var(--add);
-}
-
-.tag--todo {
-  color: var(--muted);
 }
 
 /* ── Docs layout: permanent sidebar ────────────────────────────── */
