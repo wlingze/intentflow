@@ -49,6 +49,12 @@ type Config struct {
 	Shutdown *Shutdown
 	// Watcher 非空时 /api/events 推送工作区变化，页面据此刷新 diff。
 	Watcher *Watcher
+	// Build 是当前进程的构建信息；写进 capabilities.build，页面在 SSE
+	// 重连后用它判断服务是否已经换了二进制。
+	Build Build
+	// BuildWatcher 非空时 /api/events 推送 server-updated，提示磁盘上的
+	// 可执行文件已被重新构建。
+	BuildWatcher *BuildWatcher
 	// Update 非空时 /api/update 返回最新版本状态；静态导出没有该接口。
 	Update func() updatecheck.Status
 }
@@ -67,7 +73,7 @@ func NewHandler(cfg Config) (http.Handler, error) {
 		// 页面根据 capabilities 决定显不显示「关闭服务」，以及要不要连 SSE。
 		// 静态导出没有这些能力，字段为 nil。
 		if cfg.Shutdown != nil || cfg.Watcher != nil {
-			p.Capabilities = &contract.Capabilities{Shutdown: cfg.Shutdown != nil, Watch: cfg.Watcher != nil}
+			p.Capabilities = &contract.Capabilities{Shutdown: cfg.Shutdown != nil, Watch: cfg.Watcher != nil, Build: cfg.Build.ID}
 		}
 		return p
 	}
@@ -178,7 +184,13 @@ func serveEvents(w http.ResponseWriter, r *http.Request, cfg Config) {
 	w.WriteHeader(200)
 	_, _ = io.WriteString(w, "retry: 1000\n\n")
 	flusher.Flush()
-
+	// 每次连接都先报一次当前构建：页面在断线重连后拿这个 ID 和加载时
+	// 的 ID 比较，不同就说明服务换了二进制，自动重新加载前端产物。
+	if cfg.BuildWatcher != nil {
+		if !writeEvent(w, flusher, "build", cfg.BuildWatcher.Current()) {
+			return
+		}
+	}
 	var submissionDone <-chan struct{}
 	if cfg.Submission != nil {
 		cfg.Submission.ClientConnected()
@@ -189,6 +201,12 @@ func serveEvents(w http.ResponseWriter, r *http.Request, cfg Config) {
 	if cfg.Watcher != nil {
 		var unsubscribe func()
 		changes, unsubscribe = cfg.Watcher.Subscribe()
+		defer unsubscribe()
+	}
+	var builds <-chan Build
+	if cfg.BuildWatcher != nil {
+		var unsubscribe func()
+		builds, unsubscribe = cfg.BuildWatcher.Subscribe()
 		defer unsubscribe()
 	}
 	// net/http only notices a dead SSE client on the next write. CloseNotify
@@ -224,8 +242,25 @@ func serveEvents(w http.ResponseWriter, r *http.Request, cfg Config) {
 				return
 			}
 			flusher.Flush()
+		case build := <-builds:
+			if !writeEvent(w, flusher, "server-updated", build) {
+				return
+			}
 		}
 	}
+}
+
+// writeEvent 写一条 SSE 事件并立即 flush。返回 false 表示连接已断开。
+func writeEvent(w io.Writer, flusher http.Flusher, name string, data any) bool {
+	raw, err := json.Marshal(data)
+	if err != nil {
+		return false
+	}
+	if _, err := fmt.Fprintf(w, "event: %s\ndata: %s\n\n", name, raw); err != nil {
+		return false
+	}
+	flusher.Flush()
+	return true
 }
 
 // 12 MB 的 payload 会拖慢局域网首屏；JSON 与静态文本用 gzip 传输。

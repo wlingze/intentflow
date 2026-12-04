@@ -204,6 +204,9 @@ Review tab 只有两部分：
 - 评论图片内联为 data URL，随文档一起存在浏览器；单张上限 1.5MB。
 - 「其他草稿」列表与恢复也走浏览器存储。
 - 导出入口不变：顶部「提交 Review」复制 Markdown 或保存 JSON 文件。
+- 普通工作台没有提交目标（无 GitHub PR、无 `review --wait` 接收端）时，
+  完成评审面板底部是「复制 / 复制并关闭」；复制复用 Markdown 导出，
+  「复制并关闭」复制成功后调用 `POST /api/shutdown`。
 
 ### 2.15 文件树当前状态
 
@@ -214,13 +217,20 @@ Review tab 只有两部分：
 
 ### 2.16 自动刷新与关闭服务
 
-- 页面连 `GET /api/events`；收到 `repo-changed` 后等 400ms 防抖再刷新。
-- 只有当前范围是「未提交的改动」才重取 payload。读旧提交时只更新 dirty 圆点。
+- 页面连 `GET /api/events`；收到 `repo-changed` 后等 100ms 再刷新。
+- 当前范围是「未提交的改动」时重取该 diff。停在「全部改动」且 HEAD 没变时，
+  新编辑只存在于 worktree，自动切到「未提交的改动」并提示；HEAD 变了说明
+  范围本身有新提交，留在原范围刷新。读取单个提交时只更新 dirty 圆点。
 - 刷新先取 revisions 再取 payload；请求期间用户切走范围就丢弃结果。
 - 评论、已查看、hunk 标记和未保存草稿留在 reducer 里，`payload/refresh` 只换服务端字段。
 - 工作区改动被撤销后，范围回落到服务端 current，再回落到第一项。
-- 自动保存（`saveStatus === 'saving'`）或切换范围中收到事件时，延后 400ms 重试。
-- 刷新成功弹「检测到本地修改，已刷新」；失败弹错误并保留旧 diff。
+- 自动保存（`saveStatus === 'saving'`）或切换范围中收到事件时，延后重试。
+- 刷新成功弹「检测到本地修改，已刷新」或「已切到「未提交的改动」」；失败弹错误并保留旧 diff。
+- 服务端每次 SSE 连接先发 `build`。`id` 与页面加载时的 `capabilities.build` 不同，
+  说明服务已经重启成新二进制，页面 `location.reload()` 拿新的前端产物。
+- 磁盘上的可执行文件被覆盖后，服务端推 `server-updated`；`intentflow serve` 默认
+  校验新文件后 exec 成新版本（保留 pid、端口与终端），页面重连后自动重载。
+  `--no-restart` 只提示不重启。
 - 「提交 Review」菜单底部有「关闭服务」。确认后 `POST /api/shutdown`，页面换成
   「服务已关闭，可以关闭此页面。」，`intentflow serve` 命令退出并返回 shell。
   服务端先完成在途请求，5 秒超时后强制关闭。静态导出没有 `capabilities`，不显示该按钮。

@@ -2,6 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { shutdownServer } from '../lib/api';
 import { SubmitMenu } from './SubmitMenu';
 
 const { submitReview, state, source } = vi.hoisted(() => ({
@@ -15,7 +16,14 @@ vi.mock('../state/AppProvider', () => ({
   useApp: () => state.current,
   useAppDispatch: () => () => {},
   useWorkbenchSource: () => source.current,
-  reviewDocument: (value: Record<string, unknown>) => value,
+  reviewDocument: (value: Record<string, any>) => ({
+    version: 1,
+    context: value.payload.session.context,
+    comments: value.comments,
+    viewed: value.viewed,
+    reviewed_hunks: value.reviewedHunks,
+    updated_at: '',
+  }),
   saveCurrentReview: vi.fn(),
 }));
 
@@ -142,5 +150,67 @@ describe('提审总结的提交快捷键', () => {
     await act(async () => press(kept, { ctrlKey: true }));
     await act(async () => { await Promise.resolve(); });
     expect(submitReview).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('没有 GitHub 目标时的复制动作', () => {
+  const localState = () => ({
+    payload: {
+      submission: { enabled: false },
+      capabilities: { shutdown: true, watch: true, build: 'build-1' },
+      session: {
+        version: 1,
+        context: { comparison_id: 'cmp-local', repository: '/repo/local', branch: 'main', revision: 'worktree', base: 'a'.repeat(40), head: 'WORKTREE' },
+        comments: [], viewed: [], reviewed_hunks: [], updated_at: '',
+      },
+      review: { before: 'HEAD', after: '工作区', notes: [] },
+    },
+    comments: [],
+    revisionLoading: null,
+    publishLabel: '',
+    viewed: [],
+    reviewedHunks: [],
+  });
+
+  it('底部换成复制 / 复制并关闭，复制复用 Markdown 导出', async () => {
+    state.current = localState();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await openMenu();
+
+    const buttons = [...container!.querySelectorAll('button')];
+    const copy = buttons.find((button) => button.textContent === '复制')!;
+    const close = buttons.find((button) => button.textContent === '复制并关闭')!;
+    expect(copy).toBeTruthy();
+    expect(close).toBeTruthy();
+    expect(container!.textContent).not.toContain('提交并关闭');
+
+    await act(async () => copy.click());
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(writeText.mock.calls[0][0]).toContain('# Review: HEAD → 工作区');
+  });
+
+  it('复制并关闭先复制再关闭服务', async () => {
+    state.current = localState();
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    const confirm = vi.fn().mockReturnValue(true);
+    vi.stubGlobal('confirm', confirm);
+    await openMenu();
+
+    const close = [...container!.querySelectorAll('button')].find((button) => button.textContent === '复制并关闭')!;
+    await act(async () => { close.click(); await Promise.resolve(); });
+    expect(confirm).toHaveBeenCalled();
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(shutdownServer).toHaveBeenCalledTimes(1);
+    expect(container!.textContent).not.toContain('复制并关闭');
+  });
+
+  it('review --wait 仍提交并关闭，不给复制按钮', async () => {
+    state.current = { ...localState(), payload: { ...localState().payload, submission: { enabled: true } } };
+    await openMenu();
+    const names = [...container!.querySelectorAll('button')].map((button) => button.textContent);
+    expect(names).toContain('提交并关闭');
+    expect(names).not.toContain('复制并关闭');
   });
 });

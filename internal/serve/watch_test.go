@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"testing/fstest"
@@ -162,6 +163,7 @@ func TestPayloadCapabilities(t *testing.T) {
 		Payload:  func() contract.Payload { return contract.Payload{} },
 		Shutdown: shutdown,
 		Watcher:  watcher,
+		Build:    Build{ID: "build-1"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -174,6 +176,9 @@ func TestPayloadCapabilities(t *testing.T) {
 	}
 	if payload.Capabilities == nil || !payload.Capabilities.Shutdown || !payload.Capabilities.Watch {
 		t.Fatalf("capabilities = %+v", payload.Capabilities)
+	}
+	if payload.Capabilities.Build != "build-1" {
+		t.Fatalf("build = %q", payload.Capabilities.Build)
 	}
 
 	// 静态导出没有服务端能力，字段必须缺省。
@@ -272,4 +277,64 @@ func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("tracked edit did not emit an event")
 	}
+}
+
+func TestEventsStreamAnnouncesBuilds(t *testing.T) {
+	source := &fakeBuildSource{value: Build{ID: "old", BuiltAt: "2026-12-04T01:02:03Z"}}
+	builds := testBuildWatcher(source, source.value)
+	defer builds.Stop()
+	h, err := NewHandler(Config{
+		DistFS:       fstest.MapFS{"index.html": {Data: []byte("frontend")}},
+		Payload:      func() contract.Payload { return contract.Payload{} },
+		Shutdown:     NewShutdown(),
+		Build:        source.value,
+		BuildWatcher: builds,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv := httptest.NewServer(h)
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/api/events")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer resp.Body.Close()
+	lines := make(chan string, 32)
+	go func() {
+		scanner := bufio.NewScanner(resp.Body)
+		for scanner.Scan() {
+			lines <- scanner.Text()
+		}
+		close(lines)
+	}()
+	waitLine := func(want, contains string) {
+		t.Helper()
+		deadline := time.After(3 * time.Second)
+		named := false
+		for {
+			select {
+			case line, ok := <-lines:
+				if !ok {
+					t.Fatalf("stream closed before %q", want)
+				}
+				if line == "event: "+want {
+					named = true
+					continue
+				}
+				if named && strings.HasPrefix(line, "data: ") {
+					if !strings.Contains(line, contains) {
+						t.Fatalf("%s data = %q, want %q", want, line, contains)
+					}
+					return
+				}
+			case <-deadline:
+				t.Fatalf("timeout waiting for %q", want)
+			}
+		}
+	}
+	waitLine("build", `"old"`)
+	source.set(Build{ID: "new", BuiltAt: "2026-12-04T02:03:04Z"})
+	waitLine("server-updated", `"new"`)
 }

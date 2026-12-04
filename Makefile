@@ -11,7 +11,7 @@ TREE_BIN ?= bin/intentflow
 # e2e 需要 Playwright。NODE_PATH 指向全局安装的包，没有就退回本地解析。
 PLAYWRIGHT_PATH ?= $(HOME)/.local/lib/node_modules/@playwright/cli/node_modules
 
-.PHONY: tools schema frontend build check e2e e2e-tree e2e-ui e2e-update e2e-review demo serve release-check site site-check clean
+.PHONY: tools schema frontend build check e2e e2e-tree e2e-ui e2e-update e2e-review e2e-copy e2e-refresh demo serve release-check site site-check clean
 
 # 一次性安装生成器。oapi-codegen 固定在 v2.4.1，避免生成物漂移。
 tools:
@@ -60,6 +60,14 @@ e2e-review:
 # 关闭服务后 CLI 必须返回 0；脚本自己起工作台并保持一条 SSE 连接。
 e2e-shutdown:
 	INTENTFLOW_NO_UPDATE_CHECK=1 node scripts/e2e/shutdown.mjs $(TREE_BIN)
+
+# 本地工作台：底部为复制 / 复制并关闭，剪贴板内容与 Markdown 导出一致。
+e2e-copy:
+	INTENTFLOW_NO_UPDATE_CHECK=1 NODE_PATH=$(PLAYWRIGHT_PATH) node scripts/e2e/local-copy.mjs $(TREE_BIN)
+
+# 实时刷新：worktree 改动自动出现；覆盖二进制后服务重启、页面重载。
+e2e-refresh:
+	INTENTFLOW_NO_UPDATE_CHECK=1 NODE_PATH=$(PLAYWRIGHT_PATH) node scripts/e2e/live-refresh.mjs $(TREE_BIN)
 
 # 生成 demo 的 review.json。
 demo:
