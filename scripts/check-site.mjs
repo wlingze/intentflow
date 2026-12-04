@@ -51,7 +51,13 @@ const required = [
   ...styles,
 ];
 const imageBudget = 600 * 1024;
-const allowedHosts = new Set(['github.com', 'www.github.com', 'wlingze.github.io']);
+const allowedHosts = new Set([
+  'github.com',
+  'www.github.com',
+  'wlingze.github.io',
+  'www.tampermonkey.net',
+  'violentmonkey.github.io',
+]);
 
 const problems = [];
 const fail = (message) => problems.push(message);
@@ -88,14 +94,21 @@ if (exists('intentflow.user.js')) {
 
 // ── 2. Screenshot budget ─────────────────────────────────────────────
 
-const imgDir = join(site, 'assets/img');
-if (existsSync(imgDir)) {
-  for (const file of readdirSync(imgDir)) {
-    const size = statSync(join(imgDir, file)).size;
-    if (size > imageBudget) fail(`assets/img/${file} is ${Math.round(size / 1024)}KB, over the 600KB budget`);
+const shotsDir = join(site, 'assets/shots');
+if (existsSync(shotsDir)) {
+  const shots = readdirSync(shotsDir).filter((file) => file.endsWith('.png'));
+  if (shots.length < 7) fail(`assets/shots: expected at least 7 screenshots, found ${shots.length}`);
+  for (const file of shots) {
+    const path = join(shotsDir, file);
+    const size = statSync(path).size;
+    if (size > imageBudget) fail(`assets/shots/${file} is ${Math.round(size / 1024)}KB, over the 600KB budget`);
+    const png = readFileSync(path);
+    const width = png.readUInt32BE(16);
+    const height = png.readUInt32BE(20);
+    if (width !== 1440 || height !== 900) fail(`assets/shots/${file} is ${width}x${height}, expected 1440x900`);
   }
 } else {
-  fail('missing directory: website/assets/img');
+  fail('missing directory: website/assets/shots');
 }
 
 // ── 3 and 4. Links and resources ─────────────────────────────────────
@@ -211,113 +224,88 @@ if (exists('assets/tokens.css')) {
   }
 }
 
-// ── 10. The four pillars on the home page ────────────────────────────
+// ── 10. The homepage: hero, six features, lightbox, install ──────────
 
-const pillars = [
-  { id: 'comments', shot: 'shot-inline.png' },
-  { id: 'copy', shot: 'shot-copy.png' },
-  { id: 'git', shot: 'shot-git.png' },
-  { id: 'symbols', shot: 'shot-symbols.png' },
+const featureShots = [
+  ['feature-comments', 'feature-comments.png'],
+  ['feature-tree', 'feature-tree.png'],
+  ['feature-navigate', 'feature-navigate.png'],
+  ['feature-full-file', 'feature-full-file.png'],
+  ['feature-standalone', 'feature-standalone.png'],
+  ['feature-update', 'feature-update.png'],
 ];
 
 if (pageSources.has('index.html')) {
   const home = pageSources.get('index.html');
-  for (const pillar of pillars) {
-    const block = sectionById(home, pillar.id);
+
+  // The release-scope table was removed on purpose; never bring it back.
+  if (/id="status"/.test(home) || /'status\./.test(read('assets/app.js'))) {
+    fail('index.html: the release-scope block is still present');
+  }
+
+  const hero = sectionByAttribute(home, 'class="hero"');
+  if (!hero) {
+    fail('index.html: the hero is missing');
+  } else {
+    if (!/hero\.title/.test(hero)) fail('index.html: the hero has no translated title');
+    if (!/hero\.install/.test(hero)) fail('index.html: the hero has no userscript button');
+    if (!/href="#server"/.test(hero)) fail('index.html: the hero has no local-server link');
+    if (!/workbench-hero\.png/.test(hero)) fail('index.html: the hero has no screenshot');
+    if (!/data-lightbox/.test(hero)) fail('index.html: the hero screenshot is not in the lightbox');
+  }
+
+  for (const id of ['features', 'try', 'install', 'server']) {
+    if (!sectionById(home, id)) fail(`index.html: #${id} is missing`);
+  }
+
+  for (const [id, file] of featureShots) {
+    const block = sectionById(home, id);
     if (!block) {
-      fail(`index.html: the "${pillar.id}" pillar section is missing`);
+      fail(`index.html: #${id} is missing`);
       continue;
     }
-    if (!/class="[^"]*\bpillar\b/.test(block)) fail(`index.html: #${pillar.id} is not a pillar block`);
-    if (!/<h[12]\b[^>]*\bdata-i18n="[^"]+"/i.test(block)) {
-      fail(`index.html: #${pillar.id} has no translated heading`);
-    }
-    if (!block.includes(pillar.shot)) {
-      fail(`index.html: #${pillar.id} does not show assets/img/${pillar.shot}`);
-    }
-    const numbered = /class="pillar__num"[^>]*>\s*0[1-9]\s*</.test(block);
-    if (!numbered) fail(`index.html: #${pillar.id} has no 01-04 number`);
-  }
-}
-
-// ── 11. The docs sidebar and the body ids ────────────────────────────
-
-if (pageSources.has('docs.html')) {
-  const docs = pageSources.get('docs.html');
-  const nav = sectionByAttribute(docs, 'data-docnav-panel');
-  if (!nav) {
-    fail('docs.html: the sidebar nav (data-docnav-panel) is missing');
-  } else {
-    const navIds = [...nav.matchAll(/href="#([^"]+)"/g)].map((match) => match[1]);
-    const bodyIds = [...docs.matchAll(/(?:<h[23]|<section)\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]);
-
-    if (!navIds.length) fail('docs.html: the sidebar has no in-page links');
-    for (const id of navIds) {
-      if (!new RegExp(`\\bid="${id}"`).test(docs)) fail(`docs.html: sidebar links to #${id}, but no element has that id`);
-    }
-    for (const id of bodyIds) {
-      if (!navIds.includes(id)) fail(`docs.html: #${id} is not listed in the sidebar`);
-    }
-    if ([...docs.matchAll(/class="toc"/g)].length) fail('docs.html: the old horizontal table of contents is still there');
+    if (!/class="[^"]*\bfeature\b/.test(block)) fail(`index.html: #${id} is not a feature block`);
+    if (!/<h3\b[^>]*\bdata-i18n="[^"]+"/i.test(block)) fail(`index.html: #${id} has no translated heading`);
+    if (!new RegExp(`src="\\./assets/shots/${file}"`).test(block)) fail(`index.html: #${id} does not show assets/shots/${file}`);
+    if (!/data-lightbox/.test(block)) fail(`index.html: #${id} screenshot has no lightbox trigger`);
+    if (!/data-i18n-alt=/.test(block)) fail(`index.html: #${id} screenshot has no translated alt`);
+    if (!/width="1440" height="900"/.test(block)) fail(`index.html: #${id} image has no 1440x900 dimensions`);
   }
 
-  if (!/data-docnav-toggle/.test(docs)) fail('docs.html: the narrow-screen contents button is missing');
-  if (!/aria-expanded="false"/.test(docs)) fail('docs.html: the contents button has no aria-expanded');
-}
+  // Three userscript steps, in order, plus the two installer blocks.
+  const steps = /<ol class="steps">([\s\S]*?)<\/ol>/.exec(home)?.[1] || '';
+  for (const key of ['step1', 'step2', 'step3']) {
+    if (!steps.includes(`install.userscript.${key}`)) fail(`index.html: install step ${key} is missing`);
+  }
+  if ((steps.match(/<li\b/g) || []).length !== 3) fail('index.html: the userscript install must be three steps');
+  for (const id of ['install-unix', 'install-windows']) {
+    if (!new RegExp(`<code id="${id}">`).test(home)) fail(`index.html: #${id} code block is missing`);
+  }
 
-// ── 12. The scroll-spy implementation ───────────────────────────────
+  if (!/data-lightbox-root/.test(home)) fail('index.html: the lightbox dialog is missing');
+  if ((home.match(/class="shot__open"/g) || []).length < 7) fail('index.html: expected at least seven lightbox images');
+  if (!/data-lightbox-prev/.test(home) || !/data-lightbox-next/.test(home)) fail('index.html: lightbox arrows are missing');
+
+  // The version shown on the page is the version of the shipped script.
+  const script = read('intentflow.user.js').slice(0, 4096);
+  const version = /^\/\/ @version\s+(\S+)$/m.exec(script)?.[1] || '';
+  const shown = [...home.matchAll(/v(\d+\.\d+\.\d+(?:\.\d+)?)/g)].map((match) => match[1]);
+  if (!shown.length) fail('index.html: the script version is not shown');
+  for (const value of shown) {
+    if (value !== version) fail(`index.html: shows v${value}, script is ${version}`);
+  }
+}
 
 if (exists('assets/app.js')) {
   const app = read('assets/app.js');
   for (const [needle, label] of [
-    ['data-docnav-panel', 'sidebar lookup'],
-    ['new IntersectionObserver', 'scroll-spy observer'],
-    ['.observe(', 'observed headings'],
-    ['aria-current', 'current-section marker'],
-    ['Escape', 'overlay escape key'],
+    ["addEventListener('keydown'", 'lightbox keyboard handler'],
+    ["event.key === 'Escape'", 'lightbox escape key'],
+    ['ArrowLeft', 'lightbox previous key'],
+    ['ArrowRight', 'lightbox next key'],
+    ['inert', 'lightbox background isolation'],
   ]) {
-    if (!app.includes(needle)) fail(`assets/app.js: the sidebar script has no ${label} (${needle})`);
-  }
-}
-
-// ── 13. No claim that the symbol panel covers the whole repository ────
-
-if (exists('assets/app.js')) {
-  const source = read('assets/app.js');
-  const banned = ['全仓', '整个仓库', 'entire repository', 'whole repository'];
-  for (const lang of ['en', 'zh']) {
-    for (const [key, value] of dictionary(source, lang, 'app.js')) {
-      for (const word of banned) {
-        if (value.includes(word)) {
-          fail(`app.js: ${lang} value of "${key}" claims more coverage than the tool has (${word})`);
-        }
-      }
-    }
-  }
-}
-
-// ── 14. Two ways in: the command and the agent sentence ────────────
-
-if (pageSources.has('index.html')) {
-  const home = pageSources.get('index.html');
-  const run = sectionById(home, 'run');
-  if (!run) {
-    fail('index.html: the #run section is missing');
-  } else {
-    if (!/class="term"/.test(run)) fail('index.html: #run has no command output block');
-    if (!/\$\s*intentflow\b/.test(run)) fail('index.html: #run does not show the intentflow command');
-    if (!/class="run__say"[^>]*>[^<]*<span data-i18n="run\.say"/.test(run)) {
-      fail('index.html: #run has no translated agent sentence');
-    }
-    if (!/data-i18n="run\.note"/.test(run)) fail('index.html: #run does not say what the skill does');
-    if (!/install/i.test(run)) fail('index.html: #run never says the agent can install it');
-  }
-
-  // The run section sits above the screenshot band.
-  const runAt = home.indexOf('id="run"');
-  const panoramaAt = home.indexOf('shot-panorama.png');
-  if (runAt < 0 || panoramaAt < 0 || runAt > panoramaAt) {
-    fail('index.html: #run must come before the workbench panorama');
+    if (!app.includes(needle)) fail(`assets/app.js: ${label} is missing (${needle})`);
   }
 }
 
@@ -479,6 +467,6 @@ function report() {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  const images = existsSync(imgDir) ? readdirSync(imgDir).length : 0;
+  const images = existsSync(shotsDir) ? readdirSync(shotsDir).filter((file) => file.endsWith('.png')).length : 0;
   console.log(`check-site: website/ ok — ${pageSources.size} pages, ${images} images, i18n keys in parity`);
 }

@@ -352,6 +352,26 @@
     </div>
   </footer>
 
+  <div class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" data-lightbox-root hidden>
+    <div class="lightbox__bar">
+      <span class="lightbox__count mono" data-lightbox-count>1 / 7</span>
+      <p class="lightbox__caption" id="lightbox-caption" data-lightbox-caption></p>
+      <button class="lightbox__close" type="button" data-lightbox-close aria-label="Close" data-i18n-label="lightbox.close">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="lightbox__stage">
+      <button class="lightbox__nav lightbox__nav--prev" type="button" data-lightbox-prev aria-label="Previous screenshot" data-i18n-label="lightbox.prev">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+      </button>
+      <img class="lightbox__img" data-lightbox-img alt="">
+      <button class="lightbox__nav lightbox__nav--next" type="button" data-lightbox-next aria-label="Next screenshot" data-i18n-label="lightbox.next">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+      </button>
+    </div>
+    <p class="lightbox__hint mono" data-i18n="lightbox.hint">Esc to close · arrow keys to switch</p>
+  </div>
+
   <script src="./assets/app.js"></script>
 </body>
 </html>
