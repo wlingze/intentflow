@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/wlingze/intentflow/frontend"
 	"github.com/wlingze/intentflow/internal/monitor"
@@ -23,12 +24,14 @@ const (
 )
 
 type dirIndexFlags struct {
-	dir    string
-	host   string
-	port   int
-	dist   string
-	state  string
-	noOpen bool
+	dir          string
+	host         string
+	port         int
+	dist         string
+	state        string
+	noOpen       bool
+	watch        bool
+	pollInterval time.Duration
 }
 
 func dirIndexUsageTo(w io.Writer) {
@@ -45,6 +48,8 @@ func dirIndexUsageTo(w io.Writer) {
   --no-open       不自动打开浏览器
   --dist <目录>   覆盖内嵌前端，仅调试用
   --state <文件>  置顶/备注的持久化文件；默认放在用户配置目录
+  --watch         监听 Git 元数据并即时刷新；默认开启
+  --poll-interval 轮询兜底间隔；默认 10s；--watch=false 时只轮询
 
   --log-level     显式开启诊断并设置 debug|info|warn；默认关闭
   --debug         显式开启 debug 级诊断
@@ -71,6 +76,8 @@ func parseDirIndex(args []string) (dirIndexFlags, error) {
 	fs.StringVar(&cfg.dist, "dist", "", "覆盖内嵌前端，仅调试用")
 	fs.StringVar(&cfg.state, "state", os.Getenv("INTENTFLOW_MONITOR_STATE"), "置顶/备注状态文件；默认用户配置目录")
 	fs.BoolVar(&cfg.noOpen, "no-open", false, "不自动打开浏览器")
+	fs.BoolVar(&cfg.watch, "watch", true, "监听 Git 元数据并即时刷新")
+	fs.DurationVar(&cfg.pollInterval, "poll-interval", dirScanInterval, "轮询兜底间隔")
 	registerLogging(fs)
 	if err := fs.Parse(args); err != nil {
 		return dirIndexFlags{}, err
@@ -80,6 +87,9 @@ func parseDirIndex(args []string) (dirIndexFlags, error) {
 	}
 	if strings.TrimSpace(cfg.dir) == "" {
 		return dirIndexFlags{}, errors.New("dirindex 需要 --dir <目录>；例如：intentflow dirindex --dir ~/Developer/yaklang-workspace")
+	}
+	if cfg.pollInterval < time.Second {
+		return dirIndexFlags{}, errors.New("--poll-interval 不能小于 1s")
 	}
 	return cfg, nil
 }
@@ -97,6 +107,8 @@ func runDirIndex(args []string) error {
 	if err != nil {
 		return err
 	}
+	source.pollInterval = cfg.pollInterval
+	source.watchEnabled = cfg.watch
 	shutdown := serve.NewShutdown()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -116,8 +128,10 @@ func runDirIndex(args []string) error {
 		return fmt.Errorf("监控状态不可用: %w", err)
 	}
 	// 先监听再后台扫描：首屏立刻返回骨架，扫描完成后 SSE 推增量。
-	go source.Warm(ctx)
-	go source.Start(ctx)
+	go func() {
+		source.Warm(ctx)
+		source.Start(ctx)
+	}()
 	return serve.ListenDir(serve.DirConfig{
 		Host: cfg.host, Port: cfg.port, DistDir: cfg.dist, DistFS: frontend.Dist(),
 		Source: source, OpenBrowser: !cfg.noOpen && isTerminal(os.Stdout),

@@ -141,12 +141,18 @@ func TestDirIndexAndWorkbenchRouting(t *testing.T) {
 	var decoded struct {
 		Root     string      `json:"root"`
 		Branches []DirBranch `json:"branches"`
+		Version  string      `json:"version"`
+		Commit   string      `json:"commit"`
+		BuiltAt  string      `json:"built_at"`
 	}
 	if err := json.Unmarshal(repos.Body.Bytes(), &decoded); err != nil {
 		t.Fatal(err)
 	}
 	if decoded.Root != "/src" || len(decoded.Branches) != 1 || decoded.Branches[0].ID != "abcd1234" {
 		t.Fatalf("repos = %+v", decoded)
+	}
+	if decoded.Version == "" || decoded.Commit == "" || decoded.BuiltAt == "" {
+		t.Fatalf("build identity = %q %q %q", decoded.Version, decoded.Commit, decoded.BuiltAt)
 	}
 	if strings.Contains(repos.Body.String(), "repo_key") {
 		t.Fatalf("repo key leaked: %s", repos.Body)
