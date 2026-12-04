@@ -21,6 +21,7 @@ const (
 // Status 是页面只读接口返回的版本状态。
 type Status struct {
 	Current   string `json:"current"`
+	Channel   string `json:"channel,omitempty"`
 	Latest    string `json:"latest,omitempty"`
 	Available bool   `json:"available"`
 	URL       string `json:"url,omitempty"`
@@ -30,6 +31,7 @@ type Status struct {
 type Options struct {
 	Current   string
 	Repo      string
+	Channel   string // auto / stable / nightly；空值等同 auto
 	CachePath string
 	Interval  time.Duration
 	Timeout   time.Duration
@@ -39,6 +41,7 @@ type Options struct {
 
 type Checker struct {
 	repo     string
+	channel  selfupdate.Channel
 	cache    selfupdate.VersionCache
 	timeout  time.Duration
 	releases selfupdate.Releases
@@ -61,10 +64,15 @@ func New(opts Options) *Checker {
 	if opts.Releases == nil {
 		opts.Releases = selfupdate.NewReleases(opts.Repo, opts.Current)
 	}
+	// 渠道决定「最新版本」来自哪个集合；无法解析时按 stable 处理。
+	channel, err := selfupdate.ResolveChannel(opts.Current, opts.Channel)
+	if err != nil {
+		channel = selfupdate.ChannelStable
+	}
 	return &Checker{
-		repo: opts.Repo, timeout: opts.Timeout, releases: opts.Releases,
-		cache:  selfupdate.VersionCache{Path: opts.CachePath, Interval: opts.Interval, Now: opts.Now},
-		status: Status{Current: opts.Current},
+		repo: opts.Repo, channel: channel, timeout: opts.Timeout, releases: opts.Releases,
+		cache:  selfupdate.VersionCache{Path: opts.CachePath, Channel: channel, Interval: opts.Interval, Now: opts.Now},
+		status: Status{Current: opts.Current, Channel: channel.String()},
 	}
 }
 
@@ -78,7 +86,18 @@ func (c *Checker) Run(ctx context.Context) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
-	info, _ := c.cache.Latest(ctx, c.repo, c.releases.Lookup, true)
+	lookup := c.releases.Lookup
+	if c.channel == selfupdate.ChannelNightly {
+		if nightly, ok := c.releases.(selfupdate.NightlyReleases); ok {
+			lookup = func(ctx context.Context, tag string) (selfupdate.Release, error) {
+				if tag != "" {
+					return c.releases.Lookup(ctx, tag)
+				}
+				return nightly.Nightly(ctx)
+			}
+		}
+	}
+	info, _ := c.cache.Latest(ctx, c.repo, lookup, true)
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.status.Latest = info.Latest
