@@ -32,11 +32,12 @@ const (
 
 // Result 是一次运行的结果：看到了哪些版本，是否下载并替换了文件。
 type Result struct {
-	Current   string // 当前版本，可能来自 ldflags 注入
-	Latest    string // release tag，例如 v0.2.0
-	Asset     string // 选中的资产名
-	Available bool   // 是否存在比当前更新的版本
-	Updated   bool   // 是否已经替换磁盘上的可执行文件
+	Current   string  // 当前版本，可能来自 ldflags 注入
+	Channel   Channel // 本次使用的更新渠道
+	Latest    string  // release tag，例如 v0.2.0
+	Asset     string  // 选中的资产名
+	Available bool    // 是否存在比当前更新的版本
+	Updated   bool    // 是否已经替换磁盘上的可执行文件
 }
 
 // Updater 执行一次更新。零值不可用，先用 New 或显式填好字段。
@@ -46,6 +47,7 @@ type Updater struct {
 	Token     string
 	Current   string
 	Requested string // --version；为空表示最新发布
+	Channel   string // --channel；空或 auto 时按当前版本判断
 	Check     bool
 	Force     bool
 	GOOS      string
@@ -121,11 +123,32 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 		}
 		tag = t
 	}
+	channel, err := ResolveChannel(u.Current, u.Channel)
+	if err != nil {
+		return Result{}, err
+	}
+	u.Channel = channel.String()
+	u.Cache.Channel = channel
+	// nightly 与 stable 的版本集合不同：nightly 只能看到 prerelease，
+	// 否则稳定版会把 nightly 降级。
+	lookup := u.Releases.Lookup
+	if channel == ChannelNightly {
+		nightly, ok := u.Releases.(NightlyReleases)
+		if !ok {
+			return Result{}, fmt.Errorf("更新源不支持 nightly 渠道")
+		}
+		lookup = func(ctx context.Context, tag string) (Release, error) {
+			if tag != "" {
+				return u.Releases.Lookup(ctx, tag)
+			}
+			return nightly.Nightly(ctx)
+		}
+	}
 	// 指定 tag 的安装已确定版本；资产响应会再核对一次。
 	rel := Release{Tag: tag}
 	var warning error
 	if tag == "" {
-		info, err := u.Cache.Latest(ctx, u.Repo, u.Releases.Lookup, false)
+		info, err := u.Cache.Latest(ctx, u.Repo, lookup, false)
 		if err != nil {
 			return Result{}, err
 		}
@@ -137,10 +160,10 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 			return Result{}, err
 		}
 	}
-	res := Result{Current: u.Current, Latest: rel.Tag}
+	res := Result{Current: u.Current, Channel: channel, Latest: rel.Tag}
 
-	cur, curErr := parseVersion(u.Current)
-	next, nextErr := parseVersion(rel.Tag)
+	cur, curErr := parseVersion(ReleaseVersion(u.Current))
+	next, nextErr := parseVersion(ReleaseVersion(rel.Tag))
 	res.Available = nextErr == nil && (curErr != nil || next.Compare(cur) > 0)
 	if warning != nil {
 		// 不按过期的 latest 指针替换程序。
@@ -174,7 +197,7 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 		}
 	}
 
-	rel, err := u.Releases.Release(ctx, rel.Tag)
+	rel, err = u.Releases.Release(ctx, rel.Tag)
 	if err != nil {
 		return res, err
 	}
@@ -233,6 +256,7 @@ func (u *Updater) Run(ctx context.Context) (Result, error) {
 
 func (u *Updater) reportCheck(res Result) {
 	fmt.Fprintf(u.Out, "当前版本 %s\n", res.Current)
+	fmt.Fprintf(u.Out, "更新渠道 %s\n", res.Channel)
 	fmt.Fprintf(u.Out, "最新版本 %s\n", res.Latest)
 	if res.Available {
 		fmt.Fprintln(u.Out, "有新版本可用：运行 intentflow update")

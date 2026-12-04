@@ -54,6 +54,8 @@ export type CodeMode = 'diff' | 'search';
 /** 服务端只读的版本状态；静态导出没有该接口。 */
 export interface UpdateStatus {
   current: string;
+  /** 更新渠道：stable 或 nightly。 */
+  channel?: string;
   latest?: string;
   available: boolean;
   url?: string;

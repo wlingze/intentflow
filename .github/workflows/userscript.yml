@@ -62,12 +62,20 @@ jobs:
         working-directory: chrome
         env:
           INTENTFLOW_VERSION: ${{ steps.v.outputs.version }}
+          UPDATE_URL: https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
         run: |
           set -euo pipefail
           pnpm install --frozen-lockfile
           pnpm test
           pnpm build
-          ../scripts/assert-userscript.sh dist/intentflow.user.js "$INTENTFLOW_VERSION"
+          # 已发布的脚本决定版本下限：没有更新版本，已安装的副本永远收不到更新。
+          published=''
+          if curl -fsSL --max-time 20 "$UPDATE_URL" -o /tmp/published.user.js; then
+            published=/tmp/published.user.js
+          else
+            echo "no published userscript yet"
+          fi
+          ../scripts/assert-userscript.sh dist/intentflow.user.js "$INTENTFLOW_VERSION" "$published"
 
       # 固定 tag 的滚动 release：先删同名 release 与 tag，再重建，下载地址保持不变。
       - name: Publish rolling release
@@ -100,7 +108,9 @@ jobs:
           - SHA-256：\`${sha}\`"
 
       # 官网的安装文件与 release 资产保持同一份字节；提交后显式部署 Pages。
+      # 只在 master 上提交：手动在分支上发布时不能把分支推到 master。
       - name: Sync website copy
+        if: github.ref == 'refs/heads/master'
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.v.outputs.version }}

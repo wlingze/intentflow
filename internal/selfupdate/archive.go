@@ -13,8 +13,10 @@ import (
 
 // assetName 按 release.yml 的命名拼出平台资产名：
 // intentflow_<版本>_<os>_<arch>.tar.gz，Windows 用 .zip。
+// 版本用 ReleaseVersion 规范：nightly 的资产名是 0.4.41.20261204，
+// 不是 tag 里的 0.4.41-nightly.20261204。
 func assetName(tag, goos, goarch string) (string, error) {
-	version := strings.TrimPrefix(tag, "v")
+	version := ReleaseVersion(tag)
 	switch goos + "/" + goarch {
 	case "linux/amd64", "linux/arm64", "darwin/amd64", "darwin/arm64":
 		return "intentflow_" + version + "_" + goos + "_" + goarch + ".tar.gz", nil
