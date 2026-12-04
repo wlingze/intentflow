@@ -100,8 +100,12 @@ intentflow update --check          # 只看当前与最新版本，不下载
 intentflow update --version v0.2.0 # 装指定版本
 intentflow update --force          # 同版本也重装
 intentflow update --repo me/fork   # 从 fork 的 release 升级
+intentflow update --channel stable # 强制走正式版（nightly 构建默认走 nightly）
 ```
 
+- 渠道按当前版本判断：`0.4.0.20261204` 这种 4 段版本是 nightly，其余是 stable。
+  `--channel auto|stable|nightly` 可覆盖。nightly 只读 prerelease，stable 只读
+  `releases/latest`，两者互不降级。
 - 按 `runtime.GOOS` / `GOARCH` 选资产，只认 release.yml 产出的六个平台压缩包。
 - 下载 `checksums.txt` 并校验 sha256；不匹配立即中止，磁盘不改动。
 - 先写同目录临时文件、`chmod 0755`，再 `rename` 覆盖。Windows 先把旧文件改名，失败回滚。

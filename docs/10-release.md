@@ -71,6 +71,24 @@ gh workflow run release.yml -f tag=v0.1.0
 `scripts/release-version.sh` 把 tag 解析成二进制里的版本：`v0.1.0` → `0.1.0`，
 nightly 形式 → `0.1.0.20261203`。
 
+### 更新渠道
+
+`intentflow update` 按当前版本判断渠道：4 段版本（`0.1.0.20261203`）是
+nightly，其余是 stable。`--channel auto|stable|nightly` 可覆盖。
+
+- stable 读 `releases/latest`，只拿正式版。
+- nightly 读 `repos/<owner>/<repo>/releases?per_page=100`，只留
+  `prerelease` 且 tag 形如 `v<版本>-nightly.<日期>` 的项，按版本取最新；
+  限流（403/429）时退回公开的 `/releases` 页面。
+- 比较前先用 `ReleaseVersion` 把 tag 规范成二进制版本：
+  `v0.4.0-nightly.20261203` → `0.4.0.20261203`。不规范的比较会把
+  nightly 当成比 `0.4.0` 旧，从而降级。
+- 版本缓存按渠道分目录（`intentflow/nightly/update-check.json`），两个渠道
+  不会互相覆盖「最新版本」。
+
+nightly 用户永远看不到稳定版，因此不会被降级；想看正式版要显式加
+`--channel stable`。
+
 ## 油猴脚本
 
 脚本走 `.github/workflows/userscript.yml`，与 CLI 的 tag 无关。

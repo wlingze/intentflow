@@ -14,6 +14,7 @@ import (
 // VersionCache 由命令行与启动横幅共用。零值使用用户缓存目录与 6 小时 TTL。
 type VersionCache struct {
 	Path     string
+	Channel  Channel
 	Interval time.Duration
 	Now      func() time.Time
 }
@@ -32,23 +33,39 @@ type versionEntry struct {
 }
 
 func repoCacheDir(repo string) string {
+	return repoCacheDirFor(repo, "")
+}
+
+// repoCacheDirFor 按渠道隔离缓存：nightly 与 stable 的「最新版本」
+// 来自不同集合，共用一份会让对方读到过期的 tag。
+func repoCacheDirFor(repo string, channel Channel) string {
 	dir, err := os.UserCacheDir()
 	if err != nil || validateRepo(repo) != nil {
 		return ""
 	}
 	dir = filepath.Join(dir, "intentflow")
 	if repo != DefaultRepo {
-		return filepath.Join(dir, "repos", filepath.FromSlash(repo))
+		return filepath.Join(dir, "repos", filepath.FromSlash(repo), channelDirName(channel))
 	}
 	// 官方仓库继续用 intentflow/，这样已有的启动横幅缓存还能命中。
+	if channel == ChannelNightly {
+		return filepath.Join(dir, "nightly")
+	}
 	return dir
+}
+
+func channelDirName(channel Channel) string {
+	if channel == ChannelNightly {
+		return "nightly"
+	}
+	return "stable"
 }
 
 // Latest 出错时保留上次成功的版本。普通网络错误只让后台检查进入退避；
 // 限流对两者都生效，因为重试会继续消耗配额。
 func (c VersionCache) Latest(ctx context.Context, repo string, lookup func(context.Context, string) (Release, error), background bool) (VersionInfo, error) {
 	if c.Path == "" {
-		if dir := repoCacheDir(repo); dir != "" {
+		if dir := repoCacheDirFor(repo, c.Channel); dir != "" {
 			c.Path = filepath.Join(dir, "update-check.json")
 		}
 	}
