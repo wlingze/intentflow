@@ -109,6 +109,13 @@
   white-space: nowrap;
 }
 
+.build {
+  color: var(--faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .banner {
   margin: 0 0 12px;
   color: var(--red);

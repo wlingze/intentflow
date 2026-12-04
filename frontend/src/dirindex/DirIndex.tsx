@@ -526,6 +526,9 @@ export function DirIndex() {
         {data?.scanned_at && timeValue(data.scanned_at) > 0 && <> · {relativeTime(data.scanned_at, now)}更新</>}
         {loading && data && <> · 同步中…</>}
       </span>
+      {snapshot?.version && <span className={styles.build} title={snapshot.built_at ? `构建时间 ${snapshot.built_at}` : undefined}>
+        {snapshot.version}{snapshot.commit && snapshot.commit !== 'none' ? ` · ${snapshot.commit}` : ''}{snapshot.built_at && snapshot.built_at !== 'unknown' ? ` · ${snapshot.built_at.slice(0, 10)}` : ''}
+      </span>}
     </Toolbar>
 
     {data?.error && <p className={styles.banner} role="alert">{data.error}</p>}

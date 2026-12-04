@@ -338,9 +338,15 @@ intentflow dirindex --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 18
 - 每行可复制 worktree 路径、打开工作台。页面通过 SSE 触发当前页刷新；
   每页 40 行、服务端分页，几百个项目也不会一次性渲染全部 DOM。
   页面隐藏时暂停定时器并断开 SSE。
-- 后台每 10 秒刷新，仓库发现 60 秒一次；单分支 git 命令 2 秒超时，
+- 文件监听覆盖 Git 元数据（refs/HEAD/index/`worktrees`）与根目录、
+  `.worktree` 的新建/删除：新建 worktree、提交、切分支、删除 worktree
+  在 1 秒内推送。监听不可用时自动回退到轮询。
+- 工作区深层文件的未提交改动由 `--poll-interval`（默认 10 秒）兜底；
+  `--watch=false` 可完全关闭文件监听，只用轮询。
+- 仓库发现 60 秒一次；单分支 git 命令 2 秒超时，
   超时、permission denied、非工作区目录都会显示为错误行，不影响其它行。
-- 主页结果缓存 10 秒；`?refresh=1` 或 `api/repos.json?refresh=1` 立即重扫。
+- `?refresh=1` 或 `api/repos.json?refresh=1` 立即全量重扫。
+- 页面工具栏显示二进制版本、提交与构建日期，便于确认部署的是哪个构建。
 - 没有 Git 仓库时主页显示空态，不会报错。
 
 已合并的分支（或 PR 已合并）不再进入「待 review」与日报，但保留置顶和备注。
@@ -420,6 +426,8 @@ intentflow review --wait --json --base HEAD --head WORKTREE \
 | `--pr-dir` | PR 目录，按 `/pr/<owner>/<repo>/<number>` 路由 |
 | `--dir` | `dirindex` 必填：扫描 Git 仓库与 worktree，主页按 `/wt/<id>/` 进入 |
 | `--state` | `dirindex` 的置顶/关注/备注状态文件；默认用户配置目录 |
+| `--watch` | `dirindex` 监听 Git 元数据并即时刷新，默认开启 |
+| `--poll-interval` | `dirindex` 轮询兜底间隔，默认 `10s`；`--watch=false` 时只用轮询 |
 | `--root` | 同 `--dir`；`serve` 模式已废弃 |
 | `--no-github` | 只读本地 PR 目录，不回退抓取 GitHub |
 | `--no-restart` | 二进制被重新构建时不自动重启；页面仍提示新构建 |

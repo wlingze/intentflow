@@ -17,6 +17,7 @@ import (
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/monitor"
 	"github.com/wlingze/intentflow/internal/updatecheck"
+	"github.com/wlingze/intentflow/internal/version"
 )
 
 // ErrWorkbenchNotFound 表示目录索引里没有这个 worktree。
@@ -78,6 +79,10 @@ type DirSnapshot struct {
 	Root     string      `json:"root"`
 	Title    string      `json:"title,omitempty"`
 	Branches []DirBranch `json:"branches"`
+	// 构建身份：用于确认页面确实由新二进制提供。
+	Version string `json:"version,omitempty"`
+	Commit  string `json:"commit,omitempty"`
+	BuiltAt string `json:"built_at,omitempty"`
 	DirState
 }
 
@@ -218,6 +223,9 @@ func (h *dirHandler) snapshot(ctx context.Context, refresh bool) DirSnapshot {
 		Root:     h.cfg.Source.Root(),
 		Title:    h.cfg.IndexTitle,
 		Branches: items,
+		Version:  version.Version,
+		Commit:   version.Commit,
+		BuiltAt:  version.Date,
 		DirState: h.cfg.Source.State(),
 	}
 	if data.Title == "" {

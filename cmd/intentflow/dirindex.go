@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/url"
 	"os"
 	"os/exec"
@@ -27,14 +28,15 @@ import (
 )
 
 const (
-	dirScanInterval = 10 * time.Second
-	dirDiscoveryTTL = 60 * time.Second
-	dirBaseTTL      = 30 * time.Second
-	dirFullTTL      = 60 * time.Second
-	dirGitTimeout   = 2 * time.Second
-	dirPRTimeout    = 8 * time.Second
-	dirScanWorkers  = 8
-	dirScanDepth    = 4
+	dirScanInterval  = 10 * time.Second
+	dirWatchDebounce = 300 * time.Millisecond
+	dirDiscoveryTTL  = 60 * time.Second
+	dirBaseTTL       = 30 * time.Second
+	dirFullTTL       = 60 * time.Second
+	dirGitTimeout    = 2 * time.Second
+	dirPRTimeout     = 8 * time.Second
+	dirScanWorkers   = 8
+	dirScanDepth     = 4
 )
 
 // skippedDirNames 是扫描时整棵跳过的目录：它们几乎不会放独立仓库，
@@ -112,6 +114,12 @@ type dirIndexSource struct {
 
 	scanMu sync.Mutex
 
+	// 文件监听只负责元数据（refs/HEAD/index/worktree 管理目录）；
+	// 工作区脏文件仍按 pollInterval 轮询，避免递归 inotify 数量超限。
+	pollInterval  time.Duration
+	watchEnabled  bool
+	watchDebounce time.Duration
+
 	apps  map[string]*dirApp
 	locks map[string]*sync.Mutex
 }
@@ -142,7 +150,8 @@ func newDirIndexSource(root string) (*dirIndexSource, error) {
 		now: time.Now, cache: map[string]*dirBranchCache{},
 		prCache: map[string]dirPRCache{}, subs: map[chan serve.DirDelta]struct{}{},
 		apps: map[string]*dirApp{}, locks: map[string]*sync.Mutex{},
-		scanning: true,
+		scanning:     true,
+		pollInterval: dirScanInterval, watchEnabled: true, watchDebounce: dirWatchDebounce,
 	}
 	s.git = s.gitOutput
 	s.agentProbe = probeAgents
@@ -156,14 +165,33 @@ func newDirIndexSource(root string) (*dirIndexSource, error) {
 
 func (s *dirIndexSource) Root() string { return s.root }
 
+func (s *dirIndexSource) checkoutsSnapshot() []dirCheckout {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]dirCheckout(nil), s.checkouts...)
+}
+
 // Warm 同步扫描一次。服务启动时调用，保证第一个页面请求能直接命中缓存。
 func (s *dirIndexSource) Warm(ctx context.Context) {
 	s.scan(ctx, true)
 }
 
-// Start 每 10 秒后台刷新。forceDiscovery=false 时复用仓库发现结果。
+// Start 启动文件监听，并按 pollInterval 轮询兜底。
+// 监听不可用时只轮询；forceDiscovery=false 时复用仓库发现结果。
 func (s *dirIndexSource) Start(ctx context.Context) {
-	ticker := time.NewTicker(dirScanInterval)
+	if s.watchEnabled {
+		watcher, err := newDirIndexWatcher(s)
+		if err != nil {
+			log.Printf("dirindex：文件监听不可用，回退到轮询：%v", err)
+		} else {
+			go watcher.Run(ctx)
+		}
+	}
+	interval := s.pollInterval
+	if interval <= 0 {
+		interval = dirScanInterval
+	}
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 	for {
 		select {
@@ -292,10 +320,22 @@ func (d *dirApp) Revisions() (contract.RevisionList, error) { return d.app.revis
 
 func (d *dirApp) Fingerprint() (string, error) { return d.app.worktreeFingerprint() }
 
+// scan 全量刷新：用于启动预热、手动刷新和轮询兜底。
 func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
+	s.refreshLocked(ctx, nil, forceDiscovery, true)
+}
 
+// refreshPaths 只重算监听事件涉及的 checkout。rediscover 为 true 时先
+// 重新发现仓库和 worktree；其它行直接复用缓存。
+func (s *dirIndexSource) refreshPaths(ctx context.Context, paths map[string]struct{}, rediscover bool) {
+	s.scanMu.Lock()
+	defer s.scanMu.Unlock()
+	s.refreshLocked(ctx, paths, rediscover, rediscover)
+}
+
+func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]struct{}, forceDiscovery, updatePRs bool) {
 	s.mu.Lock()
 	s.scanning = true
 	s.mu.Unlock()
@@ -315,22 +355,76 @@ func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 		return
 	}
 
-	paths := make([]string, 0, len(checkouts))
-	for _, co := range checkouts {
-		paths = append(paths, co.path)
+	items, ok := s.describeCheckouts(ctx, checkouts, only)
+	if !ok {
+		return
 	}
-	hits := s.agentProbe(paths)
+	items = assignRepoNames(items, s.root)
+	sort.SliceStable(items, func(i, j int) bool {
+		if items[i].Repo != items[j].Repo {
+			return items[i].Repo < items[j].Repo
+		}
+		return items[i].Branch < items[j].Branch
+	})
+	if updatePRs {
+		s.applyPRs(ctx, items)
+	}
+
 	s.mu.Lock()
+	previous := s.branches
+	s.branches = items
+	s.scannedAt = s.now()
+	s.scanErr = ""
+	state := serve.DirState{ScannedAt: s.scannedAt}
+	s.mu.Unlock()
+
+	delta := diffBranches(previous, items)
+	delta.DirState = state
+	// 没有行变化也要推一次状态，页面才能结束「扫描中」。
+	s.broadcast(delta)
+}
+
+// describeCheckouts 并发读取 checkout 状态。only 非 nil 时只重算这些路径，
+// 其余行直接复用上一次的结果。
+func (s *dirIndexSource) describeCheckouts(ctx context.Context, checkouts []dirCheckout, only map[string]struct{}) ([]serve.DirBranch, bool) {
+	s.mu.Lock()
+	previous := append([]serve.DirBranch(nil), s.branches...)
 	previousCPU := s.agentCPU
 	s.mu.Unlock()
-	agents := make(map[string]string, len(hits))
-	agentStates := make(map[string]string, len(hits))
-	nextCPU := make(map[string]uint64, len(hits))
-	for path, hit := range hits {
+
+	prevByID := make(map[string]serve.DirBranch, len(previous))
+	for _, row := range previous {
+		prevByID[row.ID] = row
+	}
+
+	probePaths := make([]string, 0, len(checkouts))
+	if only == nil {
+		for _, co := range checkouts {
+			probePaths = append(probePaths, co.path)
+		}
+	} else {
+		for path := range only {
+			probePaths = append(probePaths, path)
+		}
+	}
+	hits := s.agentProbe(probePaths)
+
+	agents := make(map[string]string, len(probePaths))
+	agentStates := make(map[string]string, len(probePaths))
+	nextCPU := make(map[string]uint64, len(previousCPU)+len(hits))
+	for path, cpu := range previousCPU {
+		nextCPU[path] = cpu
+	}
+	for _, path := range probePaths {
+		hit, ok := hits[path]
+		if !ok {
+			delete(nextCPU, path)
+			continue
+		}
 		state := "idle"
 		if previousCPU == nil {
 			// 首次采样没有基线，先按空闲显示；下一轮用 CPU 增量判断。
-		} else if previous, ok := previousCPU[path]; (ok && hit.cpu > previous+3) || !ok {
+		} else if previous, exists := previousCPU[path]; !exists || hit.cpu > previous+3 {
 			state = "working"
 		}
 		agents[path] = hit.name
@@ -345,6 +439,14 @@ func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 	sem := make(chan struct{}, dirScanWorkers)
 	var wg sync.WaitGroup
 	for i, co := range checkouts {
+		if only != nil {
+			if _, want := only[co.path]; !want {
+				if prev, ok := prevByID[branchID(co.path)]; ok {
+					items[i] = prev
+					continue
+				}
+			}
+		}
 		wg.Add(1)
 		go func(i int, co dirCheckout) {
 			defer wg.Done()
@@ -358,30 +460,9 @@ func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 	}
 	wg.Wait()
 	if err := ctx.Err(); err != nil {
-		return
+		return nil, false
 	}
-
-	items = assignRepoNames(items, s.root)
-	sort.SliceStable(items, func(i, j int) bool {
-		if items[i].Repo != items[j].Repo {
-			return items[i].Repo < items[j].Repo
-		}
-		return items[i].Branch < items[j].Branch
-	})
-	s.applyPRs(ctx, items)
-
-	s.mu.Lock()
-	previous := s.branches
-	s.branches = items
-	s.scannedAt = s.now()
-	s.scanErr = ""
-	state := serve.DirState{ScannedAt: s.scannedAt}
-	s.mu.Unlock()
-
-	delta := diffBranches(previous, items)
-	delta.DirState = state
-	// 没有行变化也要推一次状态，页面才能结束「扫描中」。
-	s.broadcast(delta)
+	return items, true
 }
 
 func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, agent, agentState string) serve.DirBranch {

@@ -5,6 +5,7 @@ import (
 	"flag"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDirIndexCommandDefaults(t *testing.T) {
@@ -17,6 +18,22 @@ func TestDirIndexCommandDefaults(t *testing.T) {
 	}
 	if cfg.noOpen || cfg.dist != "" {
 		t.Fatalf("defaults = %+v", cfg)
+	}
+	if !cfg.watch || cfg.pollInterval != dirScanInterval {
+		t.Fatalf("watch defaults = %+v", cfg)
+	}
+}
+
+func TestDirIndexPollOptions(t *testing.T) {
+	cfg, err := parseDirIndex([]string{"--dir", "/tmp/repo", "--watch=false", "--poll-interval", "3s"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.watch || cfg.pollInterval != 3*time.Second {
+		t.Fatalf("cfg = %+v", cfg)
+	}
+	if _, err := parseDirIndex([]string{"--dir", "/tmp/repo", "--poll-interval", "0s"}); err == nil || !strings.Contains(err.Error(), "poll-interval") {
+		t.Fatalf("zero poll interval error = %v", err)
 	}
 }
 
