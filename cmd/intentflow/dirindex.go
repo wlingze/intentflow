@@ -171,6 +171,24 @@ func (s *dirIndexSource) checkoutsSnapshot() []dirCheckout {
 	return append([]dirCheckout(nil), s.checkouts...)
 }
 
+func (s *dirIndexSource) branchesSnapshot() []serve.DirBranch {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]serve.DirBranch(nil), s.branches...)
+}
+
+func (s *dirIndexSource) hasRow(path string) bool {
+	id := branchID(path)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, row := range s.branches {
+		if row.ID == id {
+			return true
+		}
+	}
+	return false
+}
+
 // Warm 同步扫描一次。服务启动时调用，保证第一个页面请求能直接命中缓存。
 func (s *dirIndexSource) Warm(ctx context.Context) {
 	s.scan(ctx, true)
@@ -324,18 +342,18 @@ func (d *dirApp) Fingerprint() (string, error) { return d.app.worktreeFingerprin
 func (s *dirIndexSource) scan(ctx context.Context, forceDiscovery bool) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
-	s.refreshLocked(ctx, nil, forceDiscovery, true)
+	s.refreshLocked(ctx, nil, forceDiscovery, true, false)
 }
 
 // refreshPaths 只重算监听事件涉及的 checkout。rediscover 为 true 时先
-// 重新发现仓库和 worktree；其它行直接复用缓存。
+// 重新发现仓库和 worktree；已有的行直接复用列表，不再跑 git。
 func (s *dirIndexSource) refreshPaths(ctx context.Context, paths map[string]struct{}, rediscover bool) {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
-	s.refreshLocked(ctx, paths, rediscover, rediscover)
+	s.refreshLocked(ctx, paths, rediscover, false, true)
 }
 
-func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]struct{}, forceDiscovery, updatePRs bool) {
+func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]struct{}, forceDiscovery, updatePRs, reuseExisting bool) {
 	s.mu.Lock()
 	s.scanning = true
 	s.mu.Unlock()
@@ -355,7 +373,7 @@ func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]stru
 		return
 	}
 
-	items, ok := s.describeCheckouts(ctx, checkouts, only)
+	items, ok := s.describeCheckouts(ctx, checkouts, only, reuseExisting)
 	if !ok {
 		return
 	}
@@ -384,9 +402,9 @@ func (s *dirIndexSource) refreshLocked(ctx context.Context, only map[string]stru
 	s.broadcast(delta)
 }
 
-// describeCheckouts 并发读取 checkout 状态。only 非 nil 时只重算这些路径，
-// 其余行直接复用上一次的结果。
-func (s *dirIndexSource) describeCheckouts(ctx context.Context, checkouts []dirCheckout, only map[string]struct{}) ([]serve.DirBranch, bool) {
+// describeCheckouts 并发读取 checkout 状态。only 非 nil 时只重算这些路径；
+// reuseExisting 为 true 时，已有行直接复用，只描述新增的 checkout。
+func (s *dirIndexSource) describeCheckouts(ctx context.Context, checkouts []dirCheckout, only map[string]struct{}, reuseExisting bool) ([]serve.DirBranch, bool) {
 	s.mu.Lock()
 	previous := append([]serve.DirBranch(nil), s.branches...)
 	previousCPU := s.agentCPU
@@ -439,12 +457,25 @@ func (s *dirIndexSource) describeCheckouts(ctx context.Context, checkouts []dirC
 	sem := make(chan struct{}, dirScanWorkers)
 	var wg sync.WaitGroup
 	for i, co := range checkouts {
+		if co.err == "" && checkoutBusy(co) {
+			// git worktree add 还在写 index；此时 status 会把正在检出的文件
+			// 当成未跟踪，先复用旧行，等 index.lock 删除事件再刷新。
+			if prev, ok := prevByID[branchID(co.path)]; ok {
+				items[i] = prev
+			}
+			continue
+		}
+		reuse := false
 		if only != nil {
-			if _, want := only[co.path]; !want {
-				if prev, ok := prevByID[branchID(co.path)]; ok {
-					items[i] = prev
-					continue
-				}
+			_, want := only[co.path]
+			reuse = !want
+		} else if reuseExisting {
+			reuse = true
+		}
+		if reuse {
+			if prev, ok := prevByID[branchID(co.path)]; ok {
+				items[i] = prev
+				continue
 			}
 		}
 		wg.Add(1)
@@ -462,7 +493,15 @@ func (s *dirIndexSource) describeCheckouts(ctx context.Context, checkouts []dirC
 	if err := ctx.Err(); err != nil {
 		return nil, false
 	}
-	return items, true
+	// 正在 checkout 且没有旧行的分支先不展示，等 index.lock 消失后再补。
+	compacted := items[:0]
+	for _, item := range items {
+		if item.ID == "" && item.Path == "" {
+			continue
+		}
+		compacted = append(compacted, item)
+	}
+	return compacted, true
 }
 
 func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, agent, agentState string) serve.DirBranch {
@@ -614,6 +653,16 @@ func (s *dirIndexSource) mergedIntoBase(ctx context.Context, dir, head, baseRef 
 		return false
 	}
 	_, err = s.git(runCtx, dir, "merge-base", "--is-ancestor", head, tip)
+	return err == nil
+}
+
+// checkoutBusy 表示 Git 正在写 index（checkout / rebase 进行中）；
+// 此时读数会拿到瞬时状态，watcher 需要等它结束。
+func checkoutBusy(co dirCheckout) bool {
+	if co.gitDir == "" {
+		return false
+	}
+	_, err := os.Stat(filepath.Join(co.gitDir, "index.lock"))
 	return err == nil
 }
 

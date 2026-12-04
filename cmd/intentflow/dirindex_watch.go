@@ -7,6 +7,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -26,6 +27,8 @@ type dirIndexWatcher struct {
 
 	// 下面这些状态只在 Run goroutine 里读写。
 	byCommon      map[string][]string
+	byBranch      map[string][]string
+	mainCheckout  map[string]string
 	knownCheckout map[string]bool
 	adminCheckout map[string]string
 
@@ -63,6 +66,8 @@ func newDirIndexWatcher(src *dirIndexSource) (*dirIndexWatcher, error) {
 		debounce:      src.watchDebounce,
 		watched:       map[string]dirWatchEntry{},
 		byCommon:      map[string][]string{},
+		byBranch:      map[string][]string{},
+		mainCheckout:  map[string]string{},
 		knownCheckout: map[string]bool{},
 		adminCheckout: map[string]string{},
 		pending:       map[string]struct{}{},
@@ -76,6 +81,7 @@ func newDirIndexWatcher(src *dirIndexSource) (*dirIndexWatcher, error) {
 		_ = watcher.Close()
 		return nil, err
 	}
+	log.Printf("dirindex：文件监听已启动，共 %d 个目录", len(w.watched))
 	return w, nil
 }
 
@@ -117,8 +123,8 @@ func (w *dirIndexWatcher) Run(ctx context.Context) {
 				log.Printf("dirindex：更新监听失败，回退到轮询：%v", err)
 				return
 			}
-			if len(w.probeDirs) > 0 {
-				resetTimer(timer, time.Second)
+			if len(w.pending) > 0 || len(w.probeDirs) > 0 {
+				resetTimer(timer, 300*time.Millisecond)
 			}
 		case <-syncTicker.C:
 			if err := w.syncWatches(); err != nil {
@@ -197,7 +203,7 @@ func (w *dirIndexWatcher) recordRoot(event fsnotify.Event, path string) bool {
 }
 
 func (w *dirIndexWatcher) recordCheckout(event fsnotify.Event, path string, entry dirWatchEntry) bool {
-	if event.Op&fsnotify.Chmod != 0 {
+	if event.Op&fsnotify.Chmod != 0 || isGitLockFile(path) {
 		return false
 	}
 	if skippedDirNames[filepath.Base(path)] {
@@ -208,8 +214,38 @@ func (w *dirIndexWatcher) recordCheckout(event fsnotify.Event, path string, entr
 }
 
 func (w *dirIndexWatcher) recordGit(event fsnotify.Event, path string, entry dirWatchEntry) bool {
-	if event.Op&fsnotify.Chmod != 0 {
+	// .lock 是 git 的临时锁；真正的写入会落到同名文件上，
+	// 监听锁文件只会被并发 git 操作刷屏。
+	if event.Op&fsnotify.Chmod != 0 || isGitLockFile(path) {
 		return false
+	}
+	switch filepath.Base(path) {
+	case "index", "COMMIT_EDITMSG", "ORIG_HEAD", "MERGE_MSG":
+		// 这些只在主 worktree 的 .git 根下，变化不影响其它 worktree。
+		if main := w.mainCheckout[entry.common]; main != "" {
+			w.pending[main] = struct{}{}
+			return true
+		}
+	}
+	if rel, err := filepath.Rel(entry.common, path); err == nil {
+		rel = filepath.ToSlash(rel)
+		if rel == "logs/HEAD" {
+			if main := w.mainCheckout[entry.common]; main != "" {
+				w.pending[main] = struct{}{}
+				return true
+			}
+		}
+		for _, prefix := range []string{"refs/heads/", "logs/refs/heads/"} {
+			if !strings.HasPrefix(rel, prefix) {
+				continue
+			}
+			if checkouts := w.byBranch[strings.TrimPrefix(rel, prefix)]; len(checkouts) > 0 {
+				for _, checkout := range checkouts {
+					w.pending[checkout] = struct{}{}
+				}
+				return true
+			}
+		}
 	}
 	for _, checkout := range w.byCommon[entry.common] {
 		w.pending[checkout] = struct{}{}
@@ -217,7 +253,14 @@ func (w *dirIndexWatcher) recordGit(event fsnotify.Event, path string, entry dir
 	return true
 }
 
+func isGitLockFile(path string) bool {
+	return strings.HasSuffix(filepath.Base(path), ".lock")
+}
+
 func (w *dirIndexWatcher) recordAdmin(event fsnotify.Event, path string, entry dirWatchEntry) bool {
+	if event.Op&fsnotify.Chmod != 0 || isGitLockFile(path) {
+		return false
+	}
 	adminRoot := filepath.Clean(filepath.Join(entry.common, "worktrees"))
 	if path == adminRoot {
 		if event.Op&(fsnotify.Create|fsnotify.Remove|fsnotify.Rename) != 0 {
@@ -251,6 +294,13 @@ func (w *dirIndexWatcher) flush(ctx context.Context) {
 		w.src.refreshPaths(ctx, nil, true)
 	} else {
 		w.src.refreshPaths(ctx, pending, false)
+	}
+	// 新 checkout 的 index.lock 还在时先不展示；锁删除后需要再描述一次。
+	// 已有行遇到锁只复用旧值，不在这里反复 refresh。
+	for _, co := range w.src.checkoutsSnapshot() {
+		if checkoutBusy(co) && !w.src.hasRow(co.path) {
+			w.pending[co.path] = struct{}{}
+		}
 	}
 	log.Printf("dirindex：监听刷新 rediscover=%v paths=%d 用时 %s", rediscover, len(pending), time.Since(start).Round(time.Millisecond))
 }
@@ -324,6 +374,18 @@ func (w *dirIndexWatcher) syncWatches() error {
 		}
 	}
 	w.byCommon = byCommon
+	w.byBranch = map[string][]string{}
+	for _, row := range w.src.branchesSnapshot() {
+		if row.Branch != "" && row.Path != "" {
+			w.byBranch[row.Branch] = append(w.byBranch[row.Branch], row.Path)
+		}
+	}
+	w.mainCheckout = map[string]string{}
+	for _, co := range checkouts {
+		if co.common != "" && filepath.Clean(co.gitDir) == filepath.Clean(co.common) {
+			w.mainCheckout[co.common] = co.path
+		}
+	}
 
 	for common := range byCommon {
 		commonEntry := dirWatchEntry{kind: dirWatchGit, common: common}
