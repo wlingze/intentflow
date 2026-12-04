@@ -114,18 +114,20 @@ intentflow update --repo me/fork   # 从 fork 的 release 升级
 
 ## 发布链路
 
-CLI 与油猴脚本是两条独立链路，互不发布对方的资产。
+CLI 与油猴脚本是两条独立链路：各自构建、各自版本。CLI 的 tag release 里
+额外附一份 `intentflow.user.js`，供 `releases/latest` 兼容旧安装。
 
 | 产物 | 工作流 | 触发 | 版本号 | 下载地址 |
 | --- | --- | --- | --- | --- |
-| CLI | `release.yml` | tag `v<版本>` | tag | `releases/latest` |
+| CLI | `release.yml` | tag `v<版本>` | tag | `releases/latest`（含 `intentflow.user.js`） |
 | 油猴脚本 | `userscript.yml` | master 上 `chrome/**`、`frontend/**` 等变更 | `chrome/package.json` + CI run number | `releases/download/userscript/intentflow.user.js` |
 
 - CLI：`git tag v0.4.0 && git push origin v0.4.0`。日期后缀的 nightly tag
   （如 `v0.4.1-nightly.20261203`）发布为 prerelease，不占 Latest。
 - 脚本：合并到 master 后自动发布，也可手动 `gh workflow run userscript.yml`。
   每次删除并重建固定 tag `userscript` 的 release，再把同一份文件提交到
-  `website/` 并部署 Pages。版本形如 `0.4.37.123`。
+  `website/` 并部署 Pages。版本形如 `0.4.37.123`。发布前和线上资产比较：
+  版本不能回退，同版本不能改字节，否则 workflow 失败。
 
 细节见 [docs/10-release.md](docs/10-release.md)。
 

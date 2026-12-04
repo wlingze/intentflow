@@ -93,14 +93,20 @@ pnpm test
 产物：`chrome/dist/intentflow.user.js`。
 
 本地构建的 `@version` 来自 `chrome/package.json`。合并到 master 后，
-`.github/workflows/userscript.yml` 自动发布 `0.4.37.<run number>`，替换固定 tag
+`.github/workflows/userscript.yml` 自动发布 `0.4.41.<run number>`，替换固定 tag
 `userscript` 的 release，并把同一份文件同步到 `website/`。脚本头的稳定地址是：
 
 ```text
 https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
 ```
 
-脚本发布与 CLI 的 `release.yml` 无关，不占用 `releases/latest`。
+脚本发布与 CLI 的 `release.yml` 相互独立：各自构建、各自版本。CLI 的每个 tag
+release 也附带一份 `intentflow.user.js`（`@version` 取 `chrome/package.json`），
+给 `releases/latest/download/intentflow.user.js` 这个旧地址用。
+
+发布前 `scripts/assert-userscript.sh` 会下载线上资产：新版本不能低于线上版本，
+版本相同时字节必须一致，否则 workflow 失败。版本回退会让已安装的副本永远
+收不到更新。
 
 `src/patch.js`、`src/payload.js`、`src/github.js`、`src/prSource.js` 是纯
 JavaScript。`src/main.js` 只负责挂载点、地址、Shadow DOM 和数据源；Vite
