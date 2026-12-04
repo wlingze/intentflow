@@ -7,7 +7,7 @@
   <meta name="description" content="This path has no page. The intentflow index and the docs are one click away.">
   <meta name="color-scheme" content="dark light">
   <meta name="robots" content="noindex">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1a19'/%3E%3Cpath d='M10 8v16M22 8v16M10 16h12' stroke='%2384d7c7' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e8eef7'/%3E%3Ctext x='16' y='21' font-family='monospace' font-size='14' font-weight='700' text-anchor='middle' fill='%23080b10'%3Eif%3C/text%3E%3C/svg%3E">
   <!-- Self-contained on purpose: GitHub Pages answers any missing path with
        this file while the address bar keeps the deep URL, so ./assets/... would
        resolve against the wrong depth. Styles and the two strings are inline;
@@ -15,20 +15,32 @@
   <style>
     :root {
       color-scheme: dark;
-      --paper: #191a1b;
-      --ink: #f2f4f5;
-      --ink-2: #b6bcc0;
-      --accent: #84d7c7;
-      --rule: #3a3f43;
+      --bg: #080b10;
+      --panel: #0f141c;
+      --panel-2: #0b1017;
+      --line: #1c2532;
+      --line-strong: #2a3646;
+      --ink: #e8eef7;
+      --dim: #8a99ad;
+      --faint: #5a687b;
+      --accent: #5eead4;
+      --green: #3ddc97;
+      --radius: 11px;
+      --radius-sm: 7px;
     }
     @media (prefers-color-scheme: light) {
       :root {
         color-scheme: light;
-        --paper: #fbfaf7;
-        --ink: #2a2c30;
-        --ink-2: #4c5258;
-        --accent: #1f6f7d;
-        --rule: #d8d4cb;
+        --bg: #ffffff;
+        --panel: #ffffff;
+        --panel-2: #f6f8fa;
+        --line: #d8dee4;
+        --line-strong: #afb8c1;
+        --ink: #1f2328;
+        --dim: #59636e;
+        --faint: #818b98;
+        --accent: #0969da;
+        --green: #1a7f37;
       }
     }
     * { box-sizing: border-box; }
@@ -37,57 +49,72 @@
       min-height: 100vh;
       display: grid;
       place-content: center;
-      justify-items: center;
-      gap: 14px;
       padding: 24px;
       text-align: center;
-      background: var(--paper);
+      background:
+        radial-gradient(700px 420px at 50% -20%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%),
+        var(--bg);
       color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
-        "PingFang SC", system-ui, sans-serif;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
       line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+    main {
+      display: grid;
+      justify-items: center;
+      gap: 14px;
     }
     .mark {
       display: grid;
       place-items: center;
-      width: 44px;
-      height: 44px;
-      border: 1px solid var(--rule);
-      border-radius: 4px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: 15px;
-      color: var(--accent);
+      width: 40px;
+      height: 40px;
+      border-radius: var(--radius-sm);
+      background: var(--ink);
+      color: var(--panel);
+      font: 700 13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
     .code {
-      margin: 0;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      font-size: clamp(3rem, 8vw, 6rem);
-      line-height: 1;
+      margin: 8px 0 0;
       color: var(--accent);
+      font: 600 clamp(64px, 12vw, 112px)/1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      letter-spacing: -0.06em;
     }
-    h1 { margin: 0; font-size: 1.375rem; letter-spacing: -0.01em; }
-    p { margin: 0; max-width: 44ch; color: var(--ink-2); }
-    nav { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 6px; }
+    h1 { margin: 0; font-size: 22px; letter-spacing: -0.02em; }
+    p { margin: 0; max-width: 46ch; color: var(--dim); font-size: 14px; }
+    nav { display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; margin-top: 8px; }
     a {
-      padding: 9px 16px;
-      border: 1px solid var(--ink);
-      border-radius: 4px;
-      color: inherit;
-      font-size: 0.9375rem;
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
+      padding: 0 16px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius-sm);
+      background: var(--panel-2);
+      color: var(--ink);
+      font-size: 13px;
       text-decoration: none;
     }
-    a:hover, a:focus-visible { border-color: var(--accent); color: var(--accent); }
+    a:hover { border-color: var(--line-strong); background: var(--panel); }
+    a.primary { border-color: var(--green); background: var(--green); color: #04120c; font-weight: 600; }
+    @media (prefers-color-scheme: light) {
+      a.primary { color: #fff; }
+    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   </style>
 </head>
 <body>
-  <span class="mark" aria-hidden="true">+/</span>
+  <main>
+  <span class="mark" aria-hidden="true">if</span>
   <p class="code">404</p>
   <h1 data-i18n="notfound.title">Page not found</h1>
   <p data-i18n="notfound.lead">This path has no page. The index and the docs are one click away.</p>
   <nav>
-    <a href="https://wlingze.github.io/intentflow/" data-i18n="notfound.home">Index</a>
+    <a class="primary" href="https://wlingze.github.io/intentflow/" data-i18n="notfound.home">Index</a>
+    <a href="https://wlingze.github.io/intentflow/docs.html" data-i18n="notfound.docs">Docs</a>
     <a href="https://github.com/wlingze/intentflow">GitHub</a>
   </nav>
+  </main>
 
   <script>
     /* Kept inline and local: this file has no shared assets to load from.
@@ -99,12 +126,14 @@
         'notfound.title': 'Page not found',
         'notfound.lead': 'This path has no page. The index and the docs are one click away.',
         'notfound.home': 'Index',
+        'notfound.docs': 'Docs',
       },
       zh: {
         'notfound.pageTitle': '页面不存在 — intentflow',
         'notfound.title': '页面不存在',
         'notfound.lead': '这个路径没有对应页面。首页与文档就在旁边。',
         'notfound.home': '首页',
+        'notfound.docs': '文档',
       },
     };
 

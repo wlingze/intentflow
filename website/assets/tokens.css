@@ -1,81 +1,87 @@
-/* Design tokens. Every colour, size and space used by the site lives here.
-   The scale is deliberately tight: a reference tool, not a landing page. */
+/* Design tokens mirror frontend/src/styles/tokens.css: same palette, radii,
+   fonts and 64px top bar as the workbench. The site is a page about the app,
+   so it should read as the same product, not as a separate marketing skin. */
 
 :root {
   color-scheme: dark;
 
-  /* Type */
-  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
-    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+  --bg: #080b10;
+  --bg-soft: #0b1017;
+  --panel: #0f141c;
+  --panel-2: #0b1017;
+  --panel-3: #131a24;
+  --line: #1c2532;
+  --line-strong: #2a3646;
+  --ink: #e8eef7;
+  --dim: #8a99ad;
+  --faint: #73808f;
+
+  --green: #3ddc97;
+  --green-soft: rgba(61, 220, 151, 0.12);
+  --green-line: rgba(61, 220, 151, 0.38);
+  --red: #ff6b81;
+  --red-soft: rgba(255, 107, 129, 0.12);
+  --red-line: rgba(255, 107, 129, 0.38);
+  --amber: #f5c451;
+  --amber-soft: rgba(245, 196, 81, 0.12);
+  --amber-line: rgba(245, 196, 81, 0.36);
+  --blue: #6cb6ff;
+  --blue-soft: rgba(108, 182, 255, 0.12);
+  --purple: #b899ff;
+
+  --accent: #5eead4;
+  --accent-soft: rgba(94, 234, 212, 0.12);
+
+  --grid: rgba(255, 255, 255, 0.022);
+  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);
+  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);
+  --overlay: rgba(4, 7, 11, 0.94);
+
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas,
     "Liberation Mono", monospace;
 
-  --text-2xs: 0.75rem;
-  --text-xs: 0.8125rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.0625rem;
-  --text-xl: 1.3125rem;
-  --text-2xl: clamp(1.5rem, 1.1vw + 1.15rem, 1.875rem);
-  --text-display: clamp(2.125rem, 3.4vw + 1rem, 3.25rem);
-
-  --leading-tight: 1.08;
-  --leading-snug: 1.3;
-  --leading-body: 1.55;
-
-  /* Space: 60-70% of the first pass, so blocks read as one dense page. */
-  --space-3xs: 3px;
-  --space-2xs: 6px;
-  --space-xs: 10px;
-  --space-sm: 14px;
-  --space-md: 20px;
-  --space-lg: 28px;
-  --space-xl: 40px;
-  --space-2xl: 48px;
-  --space-3xl: 72px;
-
-  /* Layout */
-  --container: 1140px;
-  --gutter: clamp(18px, 3.4vw, 44px);
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --hairline: 1px;
-  --header-h: 56px;
-  --sidebar-w: 236px;
-
-  /* Dark palette (default). Contrast against --paper: ink 16.4:1,
-     ink-2 10.5:1, muted 5.8:1, accent 10.9:1. */
-  --paper: oklch(15.5% 0.006 260);
-  --paper-2: oklch(19.5% 0.008 260);
-  --paper-3: oklch(23.5% 0.01 260);
-  --ink: oklch(94% 0.004 260);
-  --ink-2: oklch(80% 0.006 260);
-  --muted: oklch(64% 0.008 260);
-  --rule: oklch(29% 0.008 260);
-  --rule-strong: oklch(40% 0.01 260);
-  --accent: oklch(80% 0.105 192);
-  --accent-ink: oklch(18% 0.02 200);
-  --wash: oklch(24% 0.024 200);
-  --add: oklch(80% 0.09 152);
-  --del: oklch(74% 0.12 28);
-  --code-bg: oklch(12.5% 0.008 260);
+  --top-h: 64px;
+  --radius: 11px;
+  --radius-sm: 7px;
+  --container: 1160px;
+  --gutter: clamp(20px, 4vw, 40px);
+  --gutter-page: clamp(20px, 4vw, 40px);
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
 
-  --paper: oklch(98.6% 0.004 95);
-  --paper-2: oklch(96.4% 0.006 100);
-  --paper-3: oklch(93.2% 0.008 100);
-  --ink: oklch(24% 0.012 250);
-  --ink-2: oklch(36% 0.012 250);
-  --muted: oklch(52% 0.012 250);
-  --rule: oklch(88% 0.006 100);
-  --rule-strong: oklch(72% 0.008 100);
-  --accent: oklch(46% 0.085 205);
-  --accent-ink: oklch(99% 0 0);
-  --wash: oklch(94% 0.018 200);
-  --add: oklch(46% 0.09 152);
-  --del: oklch(50% 0.15 28);
-  --code-bg: oklch(96.4% 0.006 100);
+  --bg: #ffffff;
+  --bg-soft: #f6f8fa;
+  --panel: #ffffff;
+  --panel-2: #f6f8fa;
+  --panel-3: #eef1f4;
+  --line: #d8dee4;
+  --line-strong: #afb8c1;
+  --ink: #1f2328;
+  --dim: #59636e;
+  --faint: #66707c;
+
+  --green: #1a7f37;
+  --green-soft: #e6ffec;
+  --green-line: rgba(26, 127, 55, 0.3);
+  --red: #cf222e;
+  --red-soft: #ffebe9;
+  --red-line: rgba(207, 34, 46, 0.3);
+  --amber: #9a6700;
+  --amber-soft: #fff8c5;
+  --amber-line: rgba(154, 103, 0, 0.3);
+  --blue: #0969da;
+  --blue-soft: #ddf4ff;
+  --purple: #8250df;
+
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
+
+  --grid: rgba(31, 35, 40, 0.02);
+  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);
+  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);
+  --overlay: rgba(250, 251, 252, 0.96);
 }
