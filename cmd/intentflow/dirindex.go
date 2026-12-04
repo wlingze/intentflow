@@ -238,7 +238,7 @@ func (s *dirIndexSource) State() serve.DirState {
 }
 
 func (s *dirIndexSource) Subscribe(ctx context.Context) (<-chan serve.DirDelta, func()) {
-	ch := make(chan serve.DirDelta, 4)
+	ch := make(chan serve.DirDelta, 32)
 	s.mu.Lock()
 	s.subs[ch] = struct{}{}
 	s.mu.Unlock()

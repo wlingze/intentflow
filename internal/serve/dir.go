@@ -266,6 +266,10 @@ func (h *dirHandler) serveEvents(w http.ResponseWriter, r *http.Request) {
 
 	ticker := time.NewTicker(15 * time.Second)
 	defer ticker.Stop()
+	// 增量帧可能被丢弃（慢客户端或瞬时断线）；定期补发完整快照，
+	// 页面无需刷新即可回到一致状态。
+	snapshotTicker := time.NewTicker(10 * time.Second)
+	defer snapshotTicker.Stop()
 	for {
 		select {
 		case delta, ok := <-events:
@@ -274,6 +278,11 @@ func (h *dirHandler) serveEvents(w http.ResponseWriter, r *http.Request) {
 			}
 			delta.Updated = h.enrichRows(delta.Updated)
 			if err := writeSSE(w, "delta", delta); err != nil {
+				return
+			}
+			flusher.Flush()
+		case <-snapshotTicker.C:
+			if err := writeSSE(w, "snapshot", h.snapshot(r.Context(), false)); err != nil {
 				return
 			}
 			flusher.Flush()
