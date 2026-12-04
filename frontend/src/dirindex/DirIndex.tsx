@@ -296,7 +296,8 @@ export function DirIndex() {
     const connect = () => {
       events?.close();
       events = new EventSource('api/events');
-      events.onopen = () => setConnected(true);
+      // SSE 重连后主动拉一次快照，避免断线期间的增量永久丢失。
+      events.onopen = () => { setConnected(true); load(); };
       events.onerror = () => setConnected(false);
       events.addEventListener('snapshot', () => { setConnected(true); schedule(); });
       events.addEventListener('delta', () => {

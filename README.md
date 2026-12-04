@@ -336,8 +336,9 @@ intentflow dirindex --dir ~/Developer/yaklang-workspace --host 0.0.0.0 --port 18
   GitHub PR / 分支链接，可置顶、关注、写备注；数据写在服务端 JSON 状态文件，
   刷新与重启都保留。
 - 每行可复制 worktree 路径、打开工作台。页面通过 SSE 触发当前页刷新；
-  每页 40 行、服务端分页，几百个项目也不会一次性渲染全部 DOM。
-  页面隐藏时暂停定时器并断开 SSE。
+  服务端每 10 秒补发一次完整快照，页面断线重连后主动拉一次当前页，
+  断线期间的增量不会永久丢失。每页 40 行、服务端分页，几百个项目也不会
+  一次性渲染全部 DOM。页面隐藏时暂停定时器并断开 SSE。
 - 文件监听覆盖 Git 元数据（refs/HEAD/index/`worktrees`）与根目录、
   `.worktree` 的新建/删除：新建 worktree、提交、切分支、删除 worktree
   在 1 秒内推送。监听不可用时自动回退到轮询。
