@@ -420,6 +420,8 @@ export interface components {
         Capabilities: {
             shutdown: boolean;
             watch: boolean;
+            /** @description 运行中可执行文件的构建 ID；前端在 SSE 重连后用它判断产物是否换了。 */
+            build: string;
         };
         ShutdownResponse: {
             status: string;

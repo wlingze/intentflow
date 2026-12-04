@@ -10,6 +10,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -108,6 +109,7 @@ func usageTo(w io.Writer) {
   --patch        补丁文件；- 表示 stdin
   --pr-dir       PR 目录；按 /pr/<owner>/<repo>/<number> 路由
   --no-github    只读本地 PR 目录，不回退抓取 GitHub
+  --no-restart   二进制被重新构建时不自动重启（页面仍会提示）
   --repo         GitHub 仓库，owner/name
   --pr           GitHub PR 编号
   --log-level    显式开启诊断并设置 debug|info|warn；默认关闭
@@ -183,6 +185,7 @@ func runServe(args []string) error {
 	noOpen := fs.Bool("no-open", false, "不自动打开浏览器")
 	prDir := fs.String("pr-dir", "", "PR 目录；按 /pr/<owner>/<repo>/<number> 路由")
 	noGitHub := fs.Bool("no-github", false, "只读本地 PR 目录，不回退抓取 GitHub")
+	noRestart := fs.Bool("no-restart", false, "二进制被重新构建时不自动重启")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
@@ -192,7 +195,18 @@ func runServe(args []string) error {
 	if *prDir != "" && opt.patch != "" {
 		return fmt.Errorf("--pr-dir 与 --patch 不能同时使用")
 	}
-	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*noOpen && isTerminal(os.Stdout)}
+	// 重启时内核分配的端口写在环境里；不沿用的话 `--port 0` 会换 URL，
+	// 已打开的页面就重连不上了。
+	if *port == 0 {
+		if raw := os.Getenv("INTENTFLOW_RESTART_PORT"); raw != "" {
+			if value, err := strconv.Atoi(raw); err == nil && value > 0 {
+				*port = value
+			}
+		}
+	}
+	// 重启后不再重复打开浏览器；自动重启不打扰已经开着的页面。
+	restarted := os.Getenv("INTENTFLOW_RESTARTED") != ""
+	run := serveRunOptions{host: *host, port: *port, dist: *dist, open: !*noOpen && !restarted && isTerminal(os.Stdout)}
 	if *prDir != "" {
 		source, err := serve.NewPRSource(serve.PRSourceConfig{Dir: *prDir, GitHub: !*noGitHub})
 		if err != nil {
@@ -218,8 +232,46 @@ func runServe(args []string) error {
 	}
 	if !a.folder {
 		cfg.Watcher = serve.NewWatcher(a.worktreeFingerprint)
+		// 本地开发时 scripts/build.sh 会覆盖正在运行的二进制；页面通过
+		// server-updated 提示，进程自己 exec 成新版本，URL 不变。
+		if exe, err := os.Executable(); err == nil {
+			builds := serve.NewBuildWatcher(exe)
+			cfg.Build, cfg.BuildWatcher = builds.Current(), builds
+			if !*noRestart {
+				ports := make(chan int, 1)
+				cfg.Ready = func(_ []string, port int) {
+					select {
+					case ports <- port:
+					default:
+					}
+				}
+				go autoRestart(builds, exe, ports)
+			}
+		}
 	}
 	return serve.Listen(cfg)
+}
+
+// autoRestart 等端口就绪后订阅构建变化。先让已连上的页面收到
+// server-updated，再 exec 成新进程；新进程重新监听同一个端口，页面
+// 重连后比较 build id 并自动刷新。
+func autoRestart(builds *serve.BuildWatcher, exe string, ports <-chan int) {
+	changes, unsubscribe := builds.Subscribe()
+	defer unsubscribe()
+	port := 0
+	select {
+	case port = <-ports:
+	case <-time.After(30 * time.Second):
+	}
+	for next := range changes {
+		time.Sleep(200 * time.Millisecond)
+		fmt.Fprintf(os.Stdout, "· 检测到新构建 %s，正在重启\n", next.BuiltAt)
+		if err := serve.Restart(exe, port); err != nil {
+			fmt.Fprintf(os.Stderr, "intentflow: 自动重启失败: %v\n", err)
+			continue
+		}
+		return
+	}
 }
 
 func runDiff(args []string) error {

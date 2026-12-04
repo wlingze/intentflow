@@ -256,8 +256,10 @@ type BehaviorStats struct {
 
 // Capabilities What this page can do. Missing means a read-only static export.
 type Capabilities struct {
-	Shutdown bool `json:"shutdown"`
-	Watch    bool `json:"watch"`
+	// Build 运行中可执行文件的构建 ID；前端在 SSE 重连后用它判断产物是否换了。
+	Build    string `json:"build"`
+	Shutdown bool   `json:"shutdown"`
+	Watch    bool   `json:"watch"`
 }
 
 // CodeBundle defines model for CodeBundle.
