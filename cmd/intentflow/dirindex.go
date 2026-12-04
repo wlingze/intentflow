@@ -351,7 +351,7 @@ func (s *dirIndexSource) refreshPaths(ctx context.Context, paths map[string]stru
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
 	if rediscover {
-		s.refreshLocked(ctx, nil, true, false, true)
+		s.refreshLocked(ctx, paths, true, false, true)
 		return
 	}
 	s.refreshKnownLocked(ctx, paths)

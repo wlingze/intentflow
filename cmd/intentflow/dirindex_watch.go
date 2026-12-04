@@ -303,7 +303,11 @@ func (w *dirIndexWatcher) flush(ctx context.Context) {
 	}
 	start := time.Now()
 	if rediscover {
-		w.src.refreshPaths(ctx, nil, true)
+		only := map[string]struct{}{}
+		for path := range pending {
+			only[path] = struct{}{}
+		}
+		w.src.refreshPaths(ctx, only, true)
 	} else {
 		only := map[string]struct{}{}
 		for path := range pending {
