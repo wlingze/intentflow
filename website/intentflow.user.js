@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.41
+// @version      0.4.41.7
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -15776,6 +15776,8 @@
     const pending2 = reactExports.useMemo(() => pendingOf(state.comments), [state.comments]);
     const pendingCount2 = pending2.length;
     const canPublish = Boolean(state.publishLabel && source2.publishReview);
+    const canShutdown = Boolean(state.payload?.capabilities?.shutdown);
+    const copyOnly = !canPublish && !submissionEnabled;
     const allowedEvents = source2.allowedEvents;
     const option2 = DECISIONS.find((item2) => item2.value === decision2) ?? DECISIONS[0];
     const selfAuthored = Boolean(source2.allowedEvents && !source2.allowedEvents.includes("APPROVE") && !source2.allowedEvents.includes("REQUEST_CHANGES")) || Boolean(state.threads?.viewer && state.threads?.author && state.threads.viewer === state.threads.author);
@@ -15840,6 +15842,29 @@
       try {
         saveLocalReview({ ...reviewDocument(state), comments: [], updated_at: (/* @__PURE__ */ new Date()).toISOString() });
       } catch {
+      }
+    };
+    const copyMarkdown = async () => {
+      const ok = await copyText(markdown2());
+      toast2(ok ? "Markdown 已复制" : "复制失败", ok ? "success" : "error");
+      return ok;
+    };
+    const copyAndShutdown = async () => {
+      if (closing) return;
+      if (!window.confirm("复制并关闭服务？页面会停止刷新。")) return;
+      const ok = await copyText(markdown2());
+      if (!ok) {
+        toast2("复制失败，服务没有关闭", "error");
+        return;
+      }
+      setClosing(true);
+      try {
+        await shutdownServer();
+        setOpen(false);
+        dispatch({ type: "service/closed" });
+      } catch (cause) {
+        setClosing(false);
+        toast2(`关闭失败：${cause instanceof Error ? cause.message : String(cause)}`, "error");
       }
     };
     const publish = async () => {
@@ -15922,7 +15947,7 @@
         toast2(`关闭失败：${cause instanceof Error ? cause.message : String(cause)}`, "error");
       }
     };
-    const primary2 = canPublish ? submitting ? "提交中…" : "提交评审" : busy2 ? "提交中…" : "提交并关闭";
+    const primary2 = canPublish ? submitting ? "提交中…" : "提交评审" : copyOnly ? "复制" : busy2 ? "提交中…" : "提交并关闭";
     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.root, ref: rootRef, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
@@ -15959,7 +15984,7 @@
             /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$g.head, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "完成评审" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: canPublish ? "提交后会出现在 GitHub 的 Review 里" : "整理意见后提交给 agent" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: canPublish ? "提交后会出现在 GitHub 的 Review 里" : copyOnly ? canShutdown ? "复制 Markdown，或复制并关闭服务" : "复制 Markdown 到剪贴板" : "整理意见后提交给 agent" })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.close, "aria-label": "关闭评审面板", onClick: () => setOpen(false), children: "×" })
             ] }),
@@ -15979,11 +16004,11 @@
                       if (!isSubmitShortcut(event)) return;
                       if (busy2 || !canSubmit || sending.current) return;
                       event.preventDefault();
-                      void (canPublish ? publish() : send());
+                      void (canPublish ? publish() : copyOnly ? copyMarkdown() : send());
                     }
                   }
                 ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.summaryHint, children: submitShortcutLabel("提交评审") })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.summaryHint, children: submitShortcutLabel(copyOnly ? "复制" : "提交评审") })
               ] }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: styles$g.decisions, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { children: "结论" }),
@@ -16026,7 +16051,7 @@
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$g.pendingHead, "aria-expanded": showPending, onClick: () => setShowPending((value2) => !value2), children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "待提交意见" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.pendingCount, children: pendingCount2 }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: canPublish ? "提交前逐条确认" : "会写进提交文档" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: canPublish ? "提交前逐条确认" : copyOnly ? "会写进复制的 Markdown" : "会写进提交文档" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { className: showPending ? styles$g.chevronOpen : styles$g.chevron, width: 13, height: 13 })
                 ] }),
                 showPending && (pending2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$g.pendingList, children: pending2.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
@@ -16072,13 +16097,35 @@
                     onClick: discard2,
                     children: confirmDiscard ? "确认丢弃" : "丢弃评审"
                   }
-                ) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                ) : copyOnly ? null : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.link, onClick: () => void shutdown(), children: "关闭服务" }),
                   submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$g.link, onClick: () => void cancel(), children: "取消评审" })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.hint, children: canPublish ? "GitHub · 15 秒超时 · 连点只发一次" : "只保存到本地" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.hint, children: canPublish ? "GitHub · 15 秒超时 · 连点只发一次" : copyOnly ? canShutdown ? "复制 Markdown；关闭后页面停止刷新" : "复制 Markdown 交给 agent 或文档" : "只保存到本地" })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$g.footRight, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.footRight, children: copyOnly ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+                !canShutdown && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", disabled: busy2, onClick: () => setOpen(false), children: "取消" }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: `btn btnSmall btnPrimary ${styles$g.primary}`,
+                    disabled: busy2,
+                    onClick: () => void copyMarkdown(),
+                    children: "复制"
+                  }
+                ),
+                canShutdown && /* @__PURE__ */ jsxRuntimeExports.jsx(
+                  "button",
+                  {
+                    type: "button",
+                    className: "btn btnSmall",
+                    disabled: busy2 || closing,
+                    onClick: () => void copyAndShutdown(),
+                    children: closing ? "关闭中…" : "复制并关闭"
+                  }
+                )
+              ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", disabled: busy2, onClick: () => setOpen(false), children: "取消" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs(
                   "button",
@@ -16094,7 +16141,7 @@
                     ]
                   }
                 )
-              ] })
+              ] }) })
             ] })
           ] })
         }
@@ -36279,14 +36326,41 @@
     if (list2.revisions.some((revision) => revision.id === list2.current)) return list2.current;
     return list2.revisions[0]?.id ?? id;
   }
+  function planRefresh(currentId, payload, list2) {
+    const ids = new Set(list2.revisions.map((revision) => revision.id));
+    const hasWorktree = ids.has("worktree");
+    if (currentId === "worktree") {
+      return { kind: "payload", id: pickRevision(currentId, list2), switched: false };
+    }
+    if (currentId === "range") {
+      const range2 = list2.revisions.find((revision) => revision.id === "range");
+      const moved = Boolean(range2?.sha && payload?.session.context.head !== range2.sha);
+      if (hasWorktree && !moved) {
+        return { kind: "payload", id: "worktree", switched: true };
+      }
+      return { kind: "payload", id: pickRevision(currentId, list2), switched: false };
+    }
+    return { kind: "revisions" };
+  }
   const DEBOUNCE_MS = 100;
+  function buildIdFrom(event) {
+    try {
+      const data = JSON.parse(event.data);
+      return typeof data.id === "string" ? data.id : "";
+    } catch {
+      return "";
+    }
+  }
   function useAutoRefresh() {
     const state = useApp();
     const dispatch = useAppDispatch();
     const source2 = useWorkbenchSource();
     const latest2 = reactExports.useRef(state);
+    const build = reactExports.useRef("");
     reactExports.useLayoutEffect(() => {
       latest2.current = state;
+      const id = state.payload?.capabilities?.build;
+      if (id) build.current = id;
     }, [state]);
     const watch = Boolean(state.payload?.capabilities?.watch);
     const closed = state.closed;
@@ -36317,21 +36391,25 @@
           return;
         }
         const startId = start.revisionId || start.payload.session.context.revision;
-        const worktree = startId === "worktree" || start.payload.session.context.revision === "worktree";
         running = true;
         try {
           const revisions = await source2.fetchRevisions();
-          if (!worktree) {
+          const plan = planRefresh(startId, start.payload, revisions);
+          if (plan.kind === "revisions") {
             if (!disposed) dispatch({ type: "revisions/loaded", revisions });
             return;
           }
-          const payload = await source2.fetchPayload(pickRevision(startId, revisions));
+          const payload = await source2.fetchPayload(plan.id);
           if (disposed) return;
           const live = latest2.current;
           if (live.revisionLoading || (live.revisionId || live.payload?.session.context.revision) !== startId) return;
           dispatch({ type: "payload/refresh", id: payload.session.context.revision, payload });
           dispatch({ type: "revisions/loaded", revisions });
-          dispatch({ type: "toast/show", message: "检测到本地修改，已刷新", kind: "info" });
+          dispatch({
+            type: "toast/show",
+            message: plan.switched ? "检测到本地修改，已切到「未提交的改动」" : "检测到本地修改，已刷新",
+            kind: "info"
+          });
         } catch (error2) {
           if (disposed) return;
           const message = error2 instanceof Error ? error2.message : String(error2);
@@ -36346,6 +36424,22 @@
       };
       const events = new EventSource(apiPath("events"));
       events.addEventListener("repo-changed", schedule);
+      events.addEventListener("build", (event) => {
+        const id = buildIdFrom(event);
+        if (!id) return;
+        if (build.current && build.current !== id) {
+          window.location.reload();
+          return;
+        }
+        build.current = id;
+      });
+      events.addEventListener("server-updated", () => {
+        dispatch({
+          type: "toast/show",
+          message: "检测到新构建；服务重启后本页会自动刷新",
+          kind: "info"
+        });
+      });
       return () => {
         disposed = true;
         if (timer !== void 0) window.clearTimeout(timer);
@@ -39588,7 +39682,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.41",
+      version: "0.4.41.7",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
