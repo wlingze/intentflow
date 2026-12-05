@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.41.8
+// @version      0.4.41.9
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -1990,15 +1990,15 @@
       children === defaultValue && "" !== children && null !== children && (element.value = children);
       track(element);
     }
-    function setTextContent(node, text2) {
-      if (text2) {
+    function setTextContent(node, text) {
+      if (text) {
         var firstChild = node.firstChild;
         if (firstChild && firstChild === node.lastChild && 3 === firstChild.nodeType) {
-          firstChild.nodeValue = text2;
+          firstChild.nodeValue = text;
           return;
         }
       }
-      node.textContent = text2;
+      node.textContent = text;
     }
     var unitlessNumbers = new Set(
       "animationIterationCount aspectRatio borderImageOutset borderImageSlice borderImageWidth boxFlex boxFlexGroup boxOrdinalGroup columnCount columns flex flexGrow flexPositive flexShrink flexNegative flexOrder gridArea gridRow gridRowEnd gridRowSpan gridRowStart gridColumn gridColumnEnd gridColumnSpan gridColumnStart fontWeight lineClamp lineHeight opacity order orphans scale tabSize widows zIndex zoom fillOpacity floodOpacity stopOpacity strokeDasharray strokeDashoffset strokeMiterlimit strokeOpacity strokeWidth MozAnimationIterationCount MozBoxFlex MozBoxFlexGroup MozLineClamp msAnimationIterationCount msFlex msZoom msFlexGrow msFlexNegative msFlexOrder msFlexPositive msFlexShrink msGridColumn msGridColumnSpan msGridRow msGridRowSpan WebkitAnimationIterationCount WebkitBoxFlex WebKitBoxFlexGroup WebkitBoxOrdinalGroup WebkitColumnCount WebkitColumns WebkitFlex WebkitFlexGrow WebkitFlexPositive WebkitFlexShrink WebkitLineClamp".split(
@@ -3326,10 +3326,10 @@
         refCount: 0
       };
     }
-    function releaseCache(cache2) {
-      cache2.refCount--;
-      0 === cache2.refCount && scheduleCallback$2(NormalPriority, function() {
-        cache2.controller.abort();
+    function releaseCache(cache3) {
+      cache3.refCount--;
+      0 === cache3.refCount && scheduleCallback$2(NormalPriority, function() {
+        cache3.controller.abort();
       });
     }
     function queueTransitionTypes(root3, transitionTypes) {
@@ -9463,21 +9463,21 @@
           case 23:
           case 22:
             if (null !== fiber.memoizedState && null !== fiber.memoizedState.cachePool) {
-              var cache2 = fiber.memoizedState.cachePool.pool;
-              null != cache2 && cache2.refCount++;
+              var cache3 = fiber.memoizedState.cachePool.pool;
+              null != cache3 && cache3.refCount++;
             }
             break;
           case 24:
             releaseCache(fiber.memoizedState.cache);
         }
-        cache2 = fiber.child;
-        if (null !== cache2) cache2.return = fiber, nextEffect = cache2;
+        cache3 = fiber.child;
+        if (null !== cache3) cache3.return = fiber, nextEffect = cache3;
         else
           a: for (fiber = deletedSubtreeRoot; null !== nextEffect; ) {
-            cache2 = nextEffect;
-            var sibling = cache2.sibling, returnFiber = cache2.return;
-            detachFiberAfterEffects(cache2);
-            if (cache2 === fiber) {
+            cache3 = nextEffect;
+            var sibling = cache3.sibling, returnFiber = cache3.return;
+            detachFiberAfterEffects(cache3);
+            if (cache3 === fiber) {
               nextEffect = null;
               break a;
             }
@@ -9492,8 +9492,8 @@
     }
     var DefaultAsyncDispatcher = {
       getCacheForType: function(resourceType) {
-        var cache2 = readContext(CacheContext), cacheForType = cache2.data.get(resourceType);
-        void 0 === cacheForType && (cacheForType = resourceType(), cache2.data.set(resourceType, cacheForType));
+        var cache3 = readContext(CacheContext), cacheForType = cache3.data.get(resourceType);
+        void 0 === cacheForType && (cacheForType = resourceType(), cache3.data.set(resourceType, cacheForType));
         return cacheForType;
       },
       cacheSignal: function() {
@@ -12839,8 +12839,8 @@
       }
       return null;
     }
-    function canHydrateTextInstance(instance, text2, inRootOrSingleton) {
-      if ("" === text2) return null;
+    function canHydrateTextInstance(instance, text, inRootOrSingleton) {
+      if ("" === text) return null;
       for (; 3 !== instance.nodeType; ) {
         if ((1 !== instance.nodeType || "INPUT" !== instance.nodeName || "hidden" !== instance.type) && !inRootOrSingleton)
           return null;
@@ -13350,24 +13350,24 @@
     var tagCaches = null;
     function getHydratableHoistableCache(type, keyAttribute, ownerDocument) {
       if (null === tagCaches) {
-        var cache2 = /* @__PURE__ */ new Map();
+        var cache3 = /* @__PURE__ */ new Map();
         var caches = tagCaches = /* @__PURE__ */ new Map();
-        caches.set(ownerDocument, cache2);
+        caches.set(ownerDocument, cache3);
       } else
-        caches = tagCaches, cache2 = caches.get(ownerDocument), cache2 || (cache2 = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache2));
-      if (cache2.has(type)) return cache2;
-      cache2.set(type, null);
+        caches = tagCaches, cache3 = caches.get(ownerDocument), cache3 || (cache3 = /* @__PURE__ */ new Map(), caches.set(ownerDocument, cache3));
+      if (cache3.has(type)) return cache3;
+      cache3.set(type, null);
       ownerDocument = ownerDocument.getElementsByTagName(type);
       for (caches = 0; caches < ownerDocument.length; caches++) {
         var node = ownerDocument[caches];
         if (!(node[internalHoistableMarker] || node[internalInstanceKey] || "link" === type && "stylesheet" === node.getAttribute("rel")) && "http://www.w3.org/2000/svg" !== node.namespaceURI) {
           var nodeKey = node.getAttribute(keyAttribute) || "";
           nodeKey = type + nodeKey;
-          var existing = cache2.get(nodeKey);
-          existing ? existing.push(node) : cache2.set(nodeKey, [node]);
+          var existing = cache3.get(nodeKey);
+          existing ? existing.push(node) : cache3.set(nodeKey, [node]);
         }
       }
-      return cache2;
+      return cache3;
     }
     function mountHoistable(hoistableRoot, type, instance) {
       hoistableRoot = hoistableRoot.ownerDocument || hoistableRoot;
@@ -14261,13 +14261,324 @@
   function cx$1(...parts) {
     return parts.filter(Boolean).join(" ");
   }
-  const BUTTON_VARIANTS = {
+  function timeLabel(timestamp) {
+    const date = new Date(timestamp);
+    return date.toLocaleString("zh-CN", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit"
+    });
+  }
+  function relativeTime(timestamp, now = Date.now()) {
+    if (!timestamp) return "";
+    const seconds = Math.max(0, Math.round((now - timestamp) / 1e3));
+    if (seconds < 45) return "刚刚";
+    if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} 分钟前`;
+    if (seconds < 86400) return `${Math.round(seconds / 3600)} 小时前`;
+    if (seconds < 30 * 86400) return `${Math.round(seconds / 86400)} 天前`;
+    return new Date(timestamp).toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" });
+  }
+  var KEY$2 = "intentflow.theme";
+  function loadThemeMode() {
+    try {
+      const raw = localStorage.getItem(KEY$2);
+      if (raw === "light" || raw === "dark" || raw === "system") return raw;
+    } catch {
+    }
+    return "system";
+  }
+  function saveThemeMode(mode) {
+    try {
+      localStorage.setItem(KEY$2, mode);
+    } catch {
+    }
+  }
+  function resolveTheme(mode) {
+    if (mode !== "system") return mode;
+    return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+  }
+  function themeLabel(mode) {
+    return mode === "system" ? "跟随系统" : mode === "light" ? "浅色" : "深色";
+  }
+  function themeTarget() {
+    const host = document.getElementById("intentflow-userscript-root");
+    return host ?? document.documentElement;
+  }
+  function paint$1(element, resolved2) {
+    element.dataset.theme = resolved2;
+    element.style.colorScheme = resolved2;
+  }
+  function applyTheme(target2 = themeTarget(), mode = loadThemeMode()) {
+    const resolved2 = resolveTheme(mode);
+    if (target2) {
+      paint$1(target2, resolved2);
+      const appRoot2 = target2.shadowRoot?.querySelector("#root");
+      if (appRoot2) paint$1(appRoot2, resolved2);
+    }
+    return resolved2;
+  }
+  function watchSystemTheme(mode, apply) {
+    if (mode !== "system" || typeof window.matchMedia !== "function") return () => void 0;
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const onChange = () => apply();
+    media.addEventListener?.("change", onChange);
+    return () => media.removeEventListener?.("change", onChange);
+  }
+  var DEFAULT_ROW_HEIGHT = 20;
+  function findRowAtOffset(offsets, offset) {
+    const count2 = offsets.length - 1;
+    if (count2 <= 0) return 0;
+    if (!Number.isFinite(offset) || offset <= 0) return 0;
+    if (offset >= offsets[count2]) return count2 - 1;
+    let lo = 0;
+    let hi = count2 - 1;
+    while (lo < hi) {
+      const mid = lo + hi + 1 >> 1;
+      if (offsets[mid] <= offset) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo;
+  }
+  function computeWindow(offsets, scrollTop, viewportHeight, overscan = 12) {
+    const count2 = offsets.length - 1;
+    if (count2 <= 0) return { start: 0, end: 0, top: 0, totalHeight: 0 };
+    const totalHeight = offsets[count2];
+    const top2 = Math.min(Math.max(scrollTop, 0), totalHeight);
+    const height = Math.max(0, viewportHeight);
+    const first = findRowAtOffset(offsets, top2);
+    const bottom = Math.min(totalHeight, top2 + height);
+    const last = height > 0 ? findRowAtOffset(offsets, Math.max(top2, bottom - 1e-3)) : first;
+    const padding = Math.max(0, Math.floor(overscan));
+    const start = Math.max(0, first - padding);
+    const end = Math.min(count2, last + 1 + padding);
+    return { start, end, top: offsets[start], totalHeight };
+  }
+  var RowVirtualizer = class {
+    constructor(count2, estimate = DEFAULT_ROW_HEIGHT, estimateAt) {
+      this.estimateAt = estimateAt;
+      this.count = Math.max(0, Math.floor(count2));
+      this.estimate = estimate > 0 ? estimate : DEFAULT_ROW_HEIGHT;
+      this.heights = new Float64Array(this.count);
+      this.offsets = new Float64Array(this.count + 1);
+    }
+    estimateAt;
+    count;
+    estimate;
+    heights;
+    /** 每行的估算高度只算一次；否则每次重建都要再走一遍 estimateAt。 */
+    estimates = null;
+    offsets;
+    dirty = true;
+    /** 返回行高是否真的变化；重复测量同一高度不会触发重建。 */
+    setHeight(index, height) {
+      if (index < 0 || index >= this.count || !Number.isFinite(height)) return false;
+      const next = Math.max(1, height);
+      const previous = this.heights[index];
+      const effective = previous > 0 ? previous : this.estimateCached(index);
+      this.heights[index] = next;
+      if (Math.abs(effective - next) < 0.5) return false;
+      this.dirty = true;
+      return true;
+    }
+    offsetOf(index) {
+      this.build();
+      const clamped = Math.min(Math.max(index, 0), this.count);
+      return this.offsets[clamped];
+    }
+    /** Unmeasured rows fall back to a caller-provided estimate when available. */
+    estimateOf(index) {
+      const value2 = this.estimateAt?.(index);
+      return value2 && value2 > 0 ? value2 : this.estimate;
+    }
+    /** estimateAt 是闭包调用；同一行只求一次，避免每次重建都重复计算。 */
+    estimateCached(index) {
+      let cache3 = this.estimates;
+      if (!cache3) {
+        cache3 = new Float64Array(this.count);
+        cache3.fill(-1);
+        this.estimates = cache3;
+      }
+      const hit2 = cache3[index];
+      if (hit2 > 0) return hit2;
+      const value2 = this.estimateOf(index);
+      cache3[index] = value2;
+      return value2;
+    }
+    heightOf(index) {
+      if (index < 0 || index >= this.count) return this.estimate;
+      this.build();
+      return this.offsets[index + 1] - this.offsets[index];
+    }
+    get totalHeight() {
+      this.build();
+      return this.offsets[this.count];
+    }
+    get cumulativeOffsets() {
+      this.build();
+      return this.offsets;
+    }
+    window(scrollTop, viewportHeight, overscan = 12) {
+      this.build();
+      return computeWindow(this.offsets, scrollTop, viewportHeight, overscan);
+    }
+    build() {
+      if (!this.dirty) return;
+      let total = 0;
+      this.offsets[0] = 0;
+      for (let index = 0; index < this.count; index++) {
+        const height = this.heights[index] || this.estimateCached(index);
+        total += height;
+        this.offsets[index + 1] = total;
+      }
+      this.dirty = false;
+    }
+  };
+  function useDiffWindow(count2, identity2, active2, estimatedHeight = 22, estimateAt, contentTop, overscan = 12) {
+    const ref = reactExports.useRef(null);
+    const virtual = reactExports.useMemo(() => new RowVirtualizer(count2, estimatedHeight, estimateAt), [count2, identity2, estimatedHeight]);
+    const [revision, setRevision] = reactExports.useState(0);
+    const [measured, setMeasured] = reactExports.useState(null);
+    const range2 = measured?.virtual === virtual ? measured.range : virtual.window(0, 0);
+    const refresh2 = reactExports.useRef(() => {
+    });
+    reactExports.useLayoutEffect(() => {
+      const element = ref.current;
+      const scroller = element?.closest("[data-review-scroll]");
+      if (!active2 || !element || !scroller) return;
+      let frame = 0;
+      const top2 = contentTop;
+      let viewport = 0;
+      let viewportDirty = true;
+      const sync2 = () => {
+        frame = 0;
+        if (viewportDirty || !viewport) {
+          viewport = scroller.clientHeight;
+          viewportDirty = false;
+        }
+        let offset;
+        if (top2 === void 0) {
+          const parent = scroller.getBoundingClientRect();
+          const rect = element.getBoundingClientRect();
+          offset = Math.max(0, parent.top - rect.top);
+        } else {
+          offset = Math.max(0, scroller.scrollTop - top2);
+        }
+        const next = virtual.window(offset, viewport, overscan);
+        setMeasured((previous) => {
+          const old = previous?.virtual === virtual ? previous.range : null;
+          return old && old.start === next.start && old.end === next.end && old.top === next.top && old.totalHeight === next.totalHeight ? previous : { virtual, range: next };
+        });
+      };
+      const schedule = () => {
+        if (!frame) frame = requestAnimationFrame(sync2);
+      };
+      refresh2.current = schedule;
+      scroller.addEventListener("scroll", schedule, { passive: true });
+      const resize = new ResizeObserver(() => {
+        viewportDirty = true;
+        schedule();
+      });
+      resize.observe(scroller);
+      schedule();
+      return () => {
+        scroller.removeEventListener("scroll", schedule);
+        resize.disconnect();
+        cancelAnimationFrame(frame);
+      };
+    }, [virtual, active2, contentTop, overscan]);
+    reactExports.useEffect(() => {
+      const element = ref.current;
+      if (!element) return;
+      let frame = 0;
+      const pending2 = /* @__PURE__ */ new Map();
+      const observer = new ResizeObserver((entries) => {
+        for (const entry of entries) {
+          const index = Number(entry.target.dataset.virtualRow);
+          pending2.set(index, entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height);
+        }
+        if (!frame) frame = requestAnimationFrame(() => {
+          let changed = false;
+          for (const [index, height] of pending2) changed = virtual.setHeight(index, height) || changed;
+          pending2.clear();
+          frame = 0;
+          if (changed) {
+            setRevision((value2) => value2 + 1);
+            refresh2.current();
+          }
+        });
+      });
+      element.querySelectorAll("[data-virtual-row]").forEach((row2) => observer.observe(row2));
+      return () => {
+        observer.disconnect();
+        cancelAnimationFrame(frame);
+      };
+    }, [virtual, range2.start, range2.end]);
+    return { ref, virtual, range: range2 };
+  }
+  var TYPES$2 = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
+  var MAX_BYTES$1 = 1.5 * 1024 * 1024;
+  function readAsDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result ?? ""));
+      reader.onerror = () => reject(reader.error ?? new Error("图片读取失败"));
+      reader.readAsDataURL(file);
+    });
+  }
+  function useImagePaste(value2, onChange) {
+    const [uploading, setUploading] = reactExports.useState(false);
+    const [error2, setError] = reactExports.useState("");
+    const onPaste = async (event) => {
+      const files = Array.from(event.clipboardData.items).filter((item2) => item2.kind === "file" && TYPES$2.has(item2.type)).map((item2) => item2.getAsFile()).filter((file) => file !== null);
+      if (!files.length) return;
+      event.preventDefault();
+      const element = event.currentTarget;
+      const start = element.selectionStart;
+      const end = element.selectionEnd;
+      setUploading(true);
+      setError("");
+      try {
+        let token = "";
+        for (const file of files) {
+          if (file.size > MAX_BYTES$1) throw new Error("单张图片不能超过 1.5MB（图片存在浏览器里）");
+          token += `![图片](${await readAsDataUrl(file)})`;
+        }
+        onChange(`${value2.slice(0, start)}${token}${value2.slice(end)}`);
+        requestAnimationFrame(() => {
+          element.focus();
+          const caret = start + token.length;
+          element.setSelectionRange(caret, caret);
+        });
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : String(reason));
+      } finally {
+        setUploading(false);
+      }
+    };
+    return { onPaste, uploading, error: error2 };
+  }
+  var IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
+  function CommentBody({ text }) {
+    const nodes = [];
+    let cursor = 0;
+    for (const match of text.matchAll(IMAGE)) {
+      const index = match.index ?? 0;
+      if (index > cursor) nodes.push(text.slice(cursor, index));
+      const src = match[1];
+      nodes.push({ src });
+      cursor = index + match[0].length;
+    }
+    if (cursor < text.length) nodes.push(text.slice(cursor));
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "ui-comment-body", children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "ui-comment-body-text", children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: "ui-comment-body-image", children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
+  }
+  var BUTTON_VARIANTS = {
     default: "",
     primary: "btnPrimary",
     ghost: "btnGhost",
     danger: "btnDanger"
   };
-  const Button = reactExports.forwardRef(function Button2({ variant = "default", size = "default", className, type, ...rest }, ref) {
+  var Button = reactExports.forwardRef(function Button2({ variant = "default", size = "default", className, type, ...rest }, ref) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "button",
       {
@@ -14278,7 +14589,7 @@
       }
     );
   });
-  const IconButton = reactExports.forwardRef(function IconButton2({ label, className, title: title2, ...rest }, ref) {
+  var IconButton = reactExports.forwardRef(function IconButton2({ label, className, title: title2, ...rest }, ref) {
     return /* @__PURE__ */ jsxRuntimeExports.jsx(
       "button",
       {
@@ -14367,17 +14678,17 @@
     }));
   }
   const PREFIX$1 = "intentflow.review.";
-  const KEY$2 = (id) => `${PREFIX$1}${id}`;
+  const KEY$1 = (id) => `${PREFIX$1}${id}`;
   function saveLocalReview(doc) {
     try {
       const stored = JSON.stringify({ ...doc, updated_at: (/* @__PURE__ */ new Date()).toISOString() });
-      localStorage.setItem(KEY$2(doc.context.comparison_id), stored);
+      localStorage.setItem(KEY$1(doc.context.comparison_id), stored);
     } catch {
     }
   }
   function loadLocalReview(context) {
     try {
-      const raw = localStorage.getItem(KEY$2(context.comparison_id));
+      const raw = localStorage.getItem(KEY$1(context.comparison_id));
       if (!raw) return null;
       const doc = JSON.parse(raw);
       if (doc?.version !== 1 || doc.context?.comparison_id !== context.comparison_id) return null;
@@ -14397,7 +14708,25 @@
   function sameList(a, b) {
     return a.length === b.length && a.every((entry, index) => entry === b[index]);
   }
-  const KEY$1 = "intentflow.prefs-2";
+  function collapseAnchor(files, path2) {
+    const index = files.findIndex((file) => file.path === path2);
+    if (index < 0) return { path: null, index: -1, bottom: false };
+    return { path: path2, index, bottom: index === files.length - 1 };
+  }
+  function anchorScrollTop(offsets, index, offset, max = Number.POSITIVE_INFINITY) {
+    if (index < 0 || index >= offsets.length) return 0;
+    return Math.max(0, Math.min(max, offsets[index] - offset));
+  }
+  function onUserScroll(root2, stop) {
+    if (!root2) return () => {
+    };
+    const events = ["wheel", "touchstart", "pointerdown", "keydown"];
+    for (const name of events) root2.addEventListener(name, stop, { passive: true, once: true });
+    return () => {
+      for (const name of events) root2.removeEventListener(name, stop);
+    };
+  }
+  const KEY = "intentflow.prefs-2";
   const LEGACY_KEY = "intentflow.prefs";
   const DEFAULTS$1 = { files: true, right: false, wrap: false };
   function parse(raw) {
@@ -14410,7 +14739,7 @@
   }
   function loadPrefs() {
     try {
-      const current2 = localStorage.getItem(KEY$1);
+      const current2 = localStorage.getItem(KEY);
       if (current2) {
         const parsed = parse(current2);
         return {
@@ -14431,7 +14760,7 @@
   }
   function savePrefs(prefs) {
     try {
-      localStorage.setItem(KEY$1, JSON.stringify(prefs));
+      localStorage.setItem(KEY, JSON.stringify(prefs));
     } catch {
     }
   }
@@ -14861,7 +15190,7 @@
   const select = "_select_q13bw_8";
   const busy = "_busy_q13bw_30";
   const dirty = "_dirty_q13bw_36";
-  const styles$h = {
+  const styles$f = {
     root: root$5,
     select,
     busy,
@@ -14896,11 +15225,11 @@
         dispatch({ type: "toast/show", message: `切换失败：${message}`, kind: "error" });
       }
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$h.root, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         "select",
         {
-          className: styles$h.select,
+          className: styles$f.select,
           "aria-label": "比较范围",
           value: current2,
           disabled: !!revisionLoading,
@@ -14908,11 +15237,11 @@
           children: revisions.revisions.map((revision) => /* @__PURE__ */ jsxRuntimeExports.jsx("option", { value: revision.id, children: labelOf(revision) }, revision.id))
         }
       ),
-      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.busy, children: "读取中…" }),
-      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$h.dirty, title: "工作区有未提交改动", children: "●" })
+      revisionLoading && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.busy, children: "读取中…" }),
+      !revisionLoading && revisions.dirty && !current2.startsWith("worktree") && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.dirty, title: "工作区有未提交改动", children: "●" })
     ] });
   }
-  const MAX_EDIT_DISTANCE = 2e3;
+  var MAX_EDIT_DISTANCE = 2e3;
   function diffLines(before, after) {
     const a = before === "" ? [] : before.split("\n");
     const b = after === "" ? [] : after.split("\n");
@@ -14988,9 +15317,9 @@
     const aIndexes = [];
     const bIndexes = [];
     for (let i = aLo; i < aHi; i++) {
-      const text2 = a[i];
-      if (aCounts.get(text2)?.count !== 1) continue;
-      const other = bCounts.get(text2);
+      const text = a[i];
+      if (aCounts.get(text)?.count !== 1) continue;
+      const other = bCounts.get(text);
       if (other?.count !== 1) continue;
       aIndexes.push(i);
       bIndexes.push(other.index);
@@ -15005,10 +15334,10 @@
   function countOccurrences(lines, lo, hi) {
     const counts = /* @__PURE__ */ new Map();
     for (let i = lo; i < hi; i++) {
-      const text2 = lines[i];
-      const found = counts.get(text2);
+      const text = lines[i];
+      const found = counts.get(text);
       if (found) found.count++;
-      else counts.set(text2, { count: 1, index: i });
+      else counts.set(text, { count: 1, index: i });
     }
     return counts;
   }
@@ -15119,8 +15448,8 @@
     }
     return { adds, dels };
   }
-  const DEFAULT_CONTEXT = 3;
-  const DEFAULT_MAX_LINES = 400;
+  var DEFAULT_CONTEXT = 3;
+  var DEFAULT_MAX_LINES = 400;
   function buildHunks(rows, options = {}) {
     const context = Math.max(0, options.context ?? DEFAULT_CONTEXT);
     const maxLines = Math.max(1, options.maxLines ?? DEFAULT_MAX_LINES);
@@ -15196,18 +15525,471 @@
     }
     return 0;
   }
-  const cache$3 = /* @__PURE__ */ new WeakMap();
+  var WORD$1 = /[\p{L}\p{N}_$]+/gu;
+  var PAIR = 1;
+  var MAX_CELLS = 4e4;
+  function tokens(text) {
+    return new Set(text.toLowerCase().match(WORD$1) ?? []);
+  }
+  function dice(a, b) {
+    if (!a.size || !b.size) return 0;
+    let shared = 0;
+    for (const token of a) if (b.has(token)) shared++;
+    return 2 * shared / (a.size + b.size);
+  }
+  function pairBlock(left2, right2) {
+    if (!left2.length) return right2.map((line2) => ({ right: line2 }));
+    if (!right2.length) return left2.map((line2) => ({ left: line2 }));
+    if (left2.length * right2.length > MAX_CELLS) {
+      return Array.from({ length: Math.max(left2.length, right2.length) }, (_, index) => ({ left: left2[index], right: right2[index] }));
+    }
+    const leftTokens = left2.map((line2) => tokens(line2.text));
+    const rightTokens = right2.map((line2) => tokens(line2.text));
+    const width = right2.length + 1;
+    const best = new Float64Array((left2.length + 1) * width);
+    for (let i2 = left2.length - 1; i2 >= 0; i2--) {
+      for (let j2 = right2.length - 1; j2 >= 0; j2--) {
+        const take = PAIR + dice(leftTokens[i2], rightTokens[j2]) + best[(i2 + 1) * width + j2 + 1];
+        best[i2 * width + j2] = Math.max(best[(i2 + 1) * width + j2], best[i2 * width + j2 + 1], take);
+      }
+    }
+    const out = [];
+    let i = 0;
+    let j = 0;
+    while (i < left2.length && j < right2.length) {
+      const take = PAIR + dice(leftTokens[i], rightTokens[j]) + best[(i + 1) * width + j + 1];
+      if (take >= best[(i + 1) * width + j] && take >= best[i * width + j + 1]) {
+        out.push({ left: left2[i++], right: right2[j++] });
+      } else if (best[(i + 1) * width + j] >= best[i * width + j + 1]) {
+        out.push({ left: left2[i++] });
+      } else {
+        out.push({ right: right2[j++] });
+      }
+    }
+    while (i < left2.length) out.push({ left: left2[i++] });
+    while (j < right2.length) out.push({ right: right2[j++] });
+    return out;
+  }
+  function pairChangedBlock(left2, right2) {
+    return pairBlock(left2, right2).map((pair) => ({ ...pair, changed: true }));
+  }
+  function diffSections(rows, hunks, expanded) {
+    if (!hunks.length) return rows.length ? [{ type: "code", start: 0, end: rows.length, key: 0 }] : [];
+    const result = [];
+    let cursor = 0;
+    const gap2 = (start, end) => {
+      if (start >= end) return;
+      const extra = expanded[start] ?? { top: 0, bottom: 0 };
+      const top2 = Math.min(end, start + extra.top);
+      const bottom = Math.max(top2, end - extra.bottom);
+      if (start < top2) result.push({ type: "code", start, end: top2, key: start });
+      if (top2 < bottom) result.push({ type: "gap", start: top2, end: bottom, key: start, leading: start === 0, trailing: end === rows.length });
+      if (bottom < end) result.push({ type: "code", start: bottom, end, key: bottom });
+    };
+    for (const hunk of hunks) {
+      gap2(cursor, hunk.start);
+      result.push({ type: "code", start: hunk.start, end: hunk.start + hunk.rows.length, key: hunk.start });
+      cursor = hunk.start + hunk.rows.length;
+    }
+    gap2(cursor, rows.length);
+    return result.reduce((out, item2) => {
+      const previous = out.at(-1);
+      if (previous?.type === "code" && item2.type === "code" && previous.end === item2.start) previous.end = item2.end;
+      else out.push({ ...item2 });
+      return out;
+    }, []);
+  }
+  function growExpansion(section, previous, end, step = 5) {
+    const room = section.end - section.start;
+    if (room <= 0) return null;
+    return { ...previous, [end]: previous[end] + Math.min(step, room) };
+  }
+  function splitPairs(rows) {
+    const pairs = [];
+    let index = 0;
+    while (index < rows.length) {
+      const row2 = rows[index];
+      if (row2.type === "equal") {
+        pairs.push({ left: row2.a, right: row2.b, changed: false });
+        index++;
+        continue;
+      }
+      const left2 = [];
+      const right2 = [];
+      while (index < rows.length && rows[index].type !== "equal") {
+        const next = rows[index++];
+        if (next.type === "del") left2.push(next.a);
+        else if (next.type === "add") right2.push(next.b);
+      }
+      pairs.push(...pairChangedBlock(left2, right2));
+    }
+    return pairs;
+  }
+  var TOKEN = /([\p{L}\p{N}_]+|\s+|[^\s\p{L}\p{N}_]+)/gu;
+  var MAX_TOKENS = 320;
+  var MAX_CHARS = 4e3;
+  var MAX_TOKEN = 40;
+  function tokenize(text) {
+    const tokens2 = [];
+    for (const match of text.matchAll(TOKEN)) {
+      const start = match.index ?? 0;
+      tokens2.push({ text: match[0], start, end: start + match[0].length });
+    }
+    return tokens2;
+  }
+  function lcsPairs(a, b) {
+    const n = a.length;
+    const m = b.length;
+    const width = m + 1;
+    const dp = new Int32Array((n + 1) * width);
+    for (let i2 = n - 1; i2 >= 0; i2--) {
+      for (let j2 = m - 1; j2 >= 0; j2--) {
+        dp[i2 * width + j2] = a[i2] === b[j2] ? dp[(i2 + 1) * width + j2 + 1] + 1 : Math.max(dp[(i2 + 1) * width + j2], dp[i2 * width + j2 + 1]);
+      }
+    }
+    const pairs = [];
+    let i = 0;
+    let j = 0;
+    while (i < n && j < m) {
+      if (a[i] === b[j]) {
+        pairs.push([i, j]);
+        i++;
+        j++;
+        continue;
+      }
+      if (dp[(i + 1) * width + j] >= dp[i * width + j + 1]) i++;
+      else j++;
+    }
+    return pairs;
+  }
+  function merge(ranges2, text) {
+    const out = [];
+    for (const range2 of ranges2) {
+      if (range2.end <= range2.start) continue;
+      if (!text.slice(range2.start, range2.end).trim()) continue;
+      const last = out.at(-1);
+      if (last && range2.start <= last.end) last.end = Math.max(last.end, range2.end);
+      else out.push({ ...range2 });
+    }
+    return out;
+  }
+  function unmatched(tokens2, matched) {
+    return tokens2.filter((_, index) => !matched.has(index)).map((token) => ({ start: token.start, end: token.end }));
+  }
+  function trimMiddle(before, after) {
+    let prefix = 0;
+    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
+    let suffix = 0;
+    while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
+    return {
+      before: prefix < before.length - suffix ? [{ start: prefix, end: before.length - suffix }] : [],
+      after: prefix < after.length - suffix ? [{ start: prefix, end: after.length - suffix }] : []
+    };
+  }
+  function inlineDiff(before, after) {
+    if (before === after) return { before: [], after: [] };
+    const left2 = tokenize(before);
+    const right2 = tokenize(after);
+    if (!left2.length || !right2.length) return trimMiddle(before, after);
+    if (before.length > MAX_CHARS || after.length > MAX_CHARS) return trimMiddle(before, after);
+    if (left2.length > MAX_TOKENS || right2.length > MAX_TOKENS) return trimMiddle(before, after);
+    const pairs = lcsPairs(left2.map((token) => token.text), right2.map((token) => token.text));
+    const leftMatched = new Set(pairs.map(([i]) => i));
+    const rightMatched = new Set(pairs.map(([, j]) => j));
+    const beforeRanges = merge(unmatched(left2, leftMatched), before);
+    const afterRanges = merge(unmatched(right2, rightMatched), after);
+    const tooWide = [...beforeRanges, ...afterRanges].some((range2) => range2.end - range2.start > MAX_TOKEN);
+    if (tooWide) return trimMiddle(before, after);
+    return { before: beforeRanges, after: afterRanges };
+  }
+  function inlineMarks(pairs) {
+    const marks = { before: /* @__PURE__ */ new Map(), after: /* @__PURE__ */ new Map() };
+    for (const pair of pairs) {
+      if (!pair.changed || !pair.left || !pair.right) continue;
+      const ranges2 = inlineDiff(pair.left.text, pair.right.text);
+      if (ranges2.before.length) marks.before.set(pair.left.n, ranges2.before);
+      if (ranges2.after.length) marks.after.set(pair.right.n, ranges2.after);
+    }
+    return marks;
+  }
+  var cache$2 = /* @__PURE__ */ new WeakMap();
   function compute(file) {
     const rows = diffLines(file.before ?? "", file.after ?? "");
     return { rows, stats: diffStats(rows), hunks: buildHunks(rows, { maxLines: Number.MAX_SAFE_INTEGER }) };
   }
   function fileDiff(file) {
-    let value2 = cache$3.get(file);
+    let value2 = cache$2.get(file);
     if (!value2) {
       value2 = compute(file);
-      cache$3.set(file, value2);
+      cache$2.set(file, value2);
     }
     return value2;
+  }
+  var cache2 = /* @__PURE__ */ new WeakMap();
+  function navModel(files) {
+    const hit2 = cache2.get(files);
+    if (hit2) return hit2;
+    const targets = [];
+    const spans = /* @__PURE__ */ new Map();
+    for (const file of files) {
+      const { hunks } = fileDiff(file);
+      if (!hunks.length) continue;
+      const first = targets.length;
+      for (const hunk of hunks) {
+        const change = firstChange(hunk.rows);
+        if (!change) continue;
+        targets.push({
+          index: targets.length,
+          path: file.path,
+          hunk: hunk.index,
+          rowStart: hunk.start,
+          rowEnd: hunk.start + hunk.rows.length,
+          line: change.line,
+          side: change.side,
+          adds: hunk.adds,
+          dels: hunk.dels
+        });
+      }
+      if (targets.length > first) spans.set(file.path, [first, targets.length]);
+    }
+    const model = { targets, spans };
+    cache2.set(files, model);
+    return model;
+  }
+  function firstChange(rows) {
+    for (const row2 of rows) {
+      if (row2.type === "del") return { line: row2.a.n, side: "before" };
+      if (row2.type === "add") return { line: row2.b.n, side: "after" };
+    }
+    return null;
+  }
+  function targetAfter(model, anchor) {
+    const span = model.spans.get(anchor.path);
+    if (!span) return model.targets.length ? 0 : -1;
+    for (let index = span[0]; index < span[1]; index++) {
+      if (model.targets[index].rowStart >= anchor.row) return index;
+    }
+    return span[1] < model.targets.length ? span[1] : -1;
+  }
+  function targetBefore(model, anchor) {
+    const span = model.spans.get(anchor.path);
+    if (!span) return model.targets.length ? model.targets.length - 1 : -1;
+    for (let index = span[1] - 1; index >= span[0]; index--) {
+      if (model.targets[index].rowStart < anchor.row) return index;
+    }
+    return span[0] > 0 ? span[0] - 1 : -1;
+  }
+  function targetInRange(model, path2, start, end) {
+    const span = model.spans.get(path2);
+    if (!span) return -1;
+    for (let index = span[0]; index < span[1]; index++) {
+      const target2 = model.targets[index];
+      if (target2.rowStart >= start && target2.rowStart < end) return index;
+    }
+    return -1;
+  }
+  function viewportTarget(model, heads, limit, direction) {
+    if (!model.targets.length) return -1;
+    if (!heads.length) return direction > 0 ? 0 : model.targets.length - 1;
+    if (direction > 0) {
+      for (const head2 of heads) {
+        if (head2.top <= limit) continue;
+        const index = targetInRange(model, head2.path, head2.row, head2.end);
+        if (index >= 0) return index;
+      }
+      const last = heads[heads.length - 1];
+      return targetInRange(model, last.path, last.row, last.end) + 1;
+    }
+    for (let index = heads.length - 1; index >= 0; index--) {
+      if (heads[index].top >= limit) continue;
+      const target2 = targetInRange(model, heads[index].path, heads[index].row, heads[index].end);
+      if (target2 >= 0) return target2;
+    }
+    return -1;
+  }
+  var WORD2 = /[\p{L}\p{N}_$]/u;
+  function isWordChar$1(char) {
+    return !!char && WORD2.test(char);
+  }
+  function matchAt(text, needle, wholeWord, caseSensitive) {
+    const haystack = caseSensitive ? text : text.toLocaleLowerCase();
+    const query = caseSensitive ? needle : needle.toLocaleLowerCase();
+    if (!wholeWord) return haystack.indexOf(query);
+    let from = 0;
+    while (from <= haystack.length) {
+      const index = haystack.indexOf(query, from);
+      if (index < 0) return -1;
+      if (!isWordChar$1(haystack[index - 1]) && !isWordChar$1(haystack[index + query.length])) return index;
+      from = index + 1;
+    }
+    return -1;
+  }
+  var bodies = /* @__PURE__ */ new WeakMap();
+  function body$4(file, caseSensitive) {
+    const joined = `${file.before ?? ""}\0${file.after ?? ""}`;
+    if (caseSensitive) return joined;
+    const cached = bodies.get(file);
+    if (cached) return cached;
+    const lower = joined.toLocaleLowerCase();
+    bodies.set(file, lower);
+    return lower;
+  }
+  function searchDiff(files, query, options = {}) {
+    const wholeWord = !!options.wholeWord;
+    const caseSensitive = !!options.caseSensitive;
+    if (!query.trim()) return [];
+    const needle = caseSensitive ? query : query.toLocaleLowerCase();
+    const hits = [];
+    for (const file of files) {
+      if (!body$4(file, caseSensitive).includes(needle)) continue;
+      for (const row2 of fileDiff(file).rows) {
+        if (row2.type === "del") {
+          const start2 = matchAt(row2.a.text, query, wholeWord, caseSensitive);
+          if (start2 >= 0) hits.push({ path: file.path, side: "before", line: row2.a.n, text: row2.a.text, start: start2, end: start2 + query.length, kind: row2.type });
+          continue;
+        }
+        const text = row2.b.text;
+        const start = matchAt(text, query, wholeWord, caseSensitive);
+        if (start >= 0) hits.push({ path: file.path, side: "after", line: row2.b.n, text, start, end: start + query.length, kind: row2.type });
+      }
+    }
+    return hits;
+  }
+  function fillFullRows(rows, lines) {
+    if (!lines) return rows;
+    const next = rows.map((row2) => {
+      if (row2.type !== "equal") return row2;
+      const text = lines[row2.b.n - 1];
+      if (text === void 0 || text === row2.b.text) return row2;
+      return { ...row2, a: { ...row2.a, text }, b: { ...row2.b, text } };
+    });
+    let delta = 0;
+    let lastHead = 0;
+    for (const row2 of rows) {
+      if (row2.type === "add") delta += 1;
+      else if (row2.type === "del") delta -= 1;
+      if (row2.type !== "del") lastHead = Math.max(lastHead, row2.b.n);
+    }
+    for (let n = lastHead + 1; n <= lines.length; n++) {
+      const text = lines[n - 1];
+      next.push({ type: "equal", a: { n: n - delta, text }, b: { n, text } });
+    }
+    return next;
+  }
+  var LINE_HEIGHT = 22;
+  var HUNK_HEIGHT = 26;
+  var GAP_HEIGHT = 32;
+  var CHARS_PER_EM = 0.6;
+  function estimateItem(item2, wrap2, widthPx, text = "") {
+    if (item2.type === "gap") return GAP_HEIGHT;
+    if (item2.type === "header") return HUNK_HEIGHT;
+    if (!wrap2) return LINE_HEIGHT;
+    const charactersPerLine = Math.max(20, Math.floor(widthPx / (12 * CHARS_PER_EM)));
+    const visualLines = Math.max(1, Math.ceil(text.replaceAll("	", "    ").length / charactersPerLine));
+    return LINE_HEIGHT * visualLines;
+  }
+  var FILE_GAP = 14;
+  var LIST_PAD_TOP = 16;
+  var FILE_CHROME = 45;
+  var RAIL_HEIGHT = 16;
+  var EMPTY_BODY = 38;
+  var EMPTY_EXPANSION = {};
+  var estimates = /* @__PURE__ */ new WeakMap();
+  function estimateBodyHeight(file, options = {}) {
+    const layout = options.layout ?? "unified";
+    const wrap2 = options.wrap ?? false;
+    const key = `${layout}:${wrap2 ? "wrap" : "plain"}`;
+    let cached = estimates.get(file);
+    if (!cached) {
+      cached = /* @__PURE__ */ new Map();
+      estimates.set(file, cached);
+    }
+    const hit2 = cached.get(key);
+    if (hit2 !== void 0) return hit2;
+    const diff = fileDiff(file);
+    const sections = diffSections(diff.rows, diff.hunks, EMPTY_EXPANSION);
+    let items = 0;
+    let height = 0;
+    for (const section of sections) {
+      if (section.type === "gap") {
+        items += 1;
+        height += GAP_HEIGHT;
+        continue;
+      }
+      items += 1;
+      height += HUNK_HEIGHT;
+      const slice = diff.rows.slice(section.start, section.end);
+      if (layout === "split") {
+        for (const pair of splitPairs(slice)) {
+          items += 1;
+          height += wrap2 ? Math.max(
+            estimateItem({ type: "line" }, true, 900, pair.left?.text ?? ""),
+            estimateItem({ type: "line" }, true, 900, pair.right?.text ?? "")
+          ) : LINE_HEIGHT;
+        }
+        continue;
+      }
+      for (const row2 of slice) {
+        items += 1;
+        height += wrap2 ? estimateItem({ type: "line" }, true, 900, row2.type === "del" ? row2.a.text : row2.b.text) : LINE_HEIGHT;
+      }
+    }
+    const value2 = items ? height + (wrap2 ? 0 : RAIL_HEIGHT) : EMPTY_BODY;
+    cached.set(key, value2);
+    return value2;
+  }
+  function estimateFileHeight(file, options = {}) {
+    return FILE_CHROME + estimateBodyHeight(file, options);
+  }
+  function fileOffsets(files, measured, estimate = (file) => estimateFileHeight(file)) {
+    const offsets = [LIST_PAD_TOP];
+    for (let index = 0; index < files.length; index += 1) {
+      const path2 = files[index].path;
+      offsets.push(offsets[index] + (measured.get(path2) ?? estimate(files[index], index)) + FILE_GAP);
+    }
+    return offsets;
+  }
+  function fileWindow(offsets, scrollTop, viewportHeight, { lead = 700, trail = 900, min = 2 } = {}) {
+    const count2 = offsets.length - 1;
+    if (count2 <= 0) return { start: 0, end: 0, totalHeight: 0 };
+    const start = Math.max(0, lowerBound(offsets, Math.max(0, scrollTop - lead)) - 1);
+    const end = Math.min(count2, Math.max(start + min, lowerBound(offsets, scrollTop + viewportHeight + trail) + 1));
+    return { start, end, totalHeight: offsets[count2] };
+  }
+  function lowerBound(offsets, value2) {
+    const count2 = offsets.length - 1;
+    let lo = 0;
+    let hi = count2;
+    while (lo < hi) {
+      const mid = lo + hi >> 1;
+      if (offsets[mid + 1] <= value2) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  }
+  function revealWindow(window2, targetIndex2, count2) {
+    if (targetIndex2 < 0 || targetIndex2 >= count2) return window2;
+    const start = targetIndex2 < window2.start ? Math.max(0, targetIndex2 - 1) : window2.start;
+    const end = targetIndex2 >= window2.end ? Math.min(count2, targetIndex2 + 2) : window2.end;
+    return { ...window2, start, end };
+  }
+  function codeColumns(text = "") {
+    let column = 0;
+    for (const char of text) {
+      if (char === "	") column += 4 - column % 4;
+      else column += char.codePointAt(0) >= 4352 ? 2 : 1;
+    }
+    return column;
+  }
+  var latest = "";
+  function setCodeSelection(text) {
+    latest = text;
+  }
+  function codeSelection() {
+    return latest;
+  }
+  function clearCodeSelection() {
+    latest = "";
   }
   function hashText(input2) {
     let h1 = 3735928559;
@@ -15342,6 +16124,36 @@
     for (const entry of onScreen) if (entry === path2) return "onScreen";
     return "";
   }
+  var PREFIX = "intentflow.tree-open.";
+  function loadTreeOpen(comparison) {
+    if (!comparison) return null;
+    try {
+      const raw = localStorage.getItem(PREFIX + comparison);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return null;
+      return new Set(parsed.filter((entry) => typeof entry === "string"));
+    } catch {
+      return null;
+    }
+  }
+  function saveTreeOpen(comparison, open2) {
+    if (!comparison) return;
+    try {
+      localStorage.setItem(PREFIX + comparison, JSON.stringify([...open2]));
+    } catch {
+    }
+  }
+  function initialExpanded(comparison, nodes) {
+    return loadTreeOpen(comparison) ?? autoExpanded(nodes);
+  }
+  function toggleDir(open2, path2, isOpen) {
+    if (open2.has(path2) === isOpen) return open2;
+    const next = new Set(open2);
+    if (isOpen) next.add(path2);
+    else next.delete(path2);
+    return next;
+  }
   const digestCache = /* @__PURE__ */ new WeakMap();
   function digestOf(file) {
     let digest2 = digestCache.get(file);
@@ -15380,14 +16192,14 @@
       listeners$1.delete(listener);
     };
   }
-  async function copyText(text2) {
+  async function copyText(text) {
     try {
-      await navigator.clipboard.writeText(text2);
+      await navigator.clipboard.writeText(text);
       return true;
     } catch {
       try {
         const textarea = document.createElement("textarea");
-        textarea.value = text2;
+        textarea.value = text;
         textarea.style.position = "fixed";
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
@@ -15400,8 +16212,8 @@
       }
     }
   }
-  function downloadText(filename, text2, mime = "text/markdown;charset=utf-8") {
-    const blob2 = new Blob([text2], { type: mime });
+  function downloadText(filename, text, mime = "text/markdown;charset=utf-8") {
+    const blob2 = new Blob([text], { type: mime });
     const url = URL.createObjectURL(blob2);
     const anchor = document.createElement("a");
     anchor.href = url;
@@ -15504,27 +16316,6 @@
   function buildCancel(context) {
     return { action: "cancel", comparison_id: context.comparison_id };
   }
-  function cx(...parts) {
-    return parts.filter(Boolean).join(" ");
-  }
-  function timeLabel(timestamp) {
-    const date = new Date(timestamp);
-    return date.toLocaleString("zh-CN", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit"
-    });
-  }
-  function relativeTime(timestamp, now = Date.now()) {
-    if (!timestamp) return "";
-    const seconds = Math.max(0, Math.round((now - timestamp) / 1e3));
-    if (seconds < 45) return "刚刚";
-    if (seconds < 3600) return `${Math.max(1, Math.round(seconds / 60))} 分钟前`;
-    if (seconds < 86400) return `${Math.round(seconds / 3600)} 小时前`;
-    if (seconds < 30 * 86400) return `${Math.round(seconds / 86400)} 天前`;
-    return new Date(timestamp).toLocaleDateString("zh-CN", { year: "numeric", month: "2-digit", day: "2-digit" });
-  }
   const EMPTY$1 = { outOfRange: true };
   function fileOf(files, path2) {
     return path2 ? files.find((file) => file.path === path2 || file.old_path === path2) : void 0;
@@ -15540,9 +16331,9 @@
   }
   function snippetAt(file, side, line2, radius = 1) {
     if (!line2 || line2 < 1) return null;
-    const text2 = side === "before" ? file.before : file.after;
-    if (!text2) return null;
-    const lines = text2.split("\n");
+    const text = side === "before" ? file.before : file.after;
+    if (!text) return null;
+    const lines = text.split("\n");
     if (line2 > lines.length) return null;
     const from = Math.max(1, line2 - radius);
     const to = Math.min(lines.length, line2 + radius);
@@ -15584,28 +16375,6 @@
       snippet: snippet2?.text,
       snippetLine: snippet2?.line
     };
-  }
-  const body$5 = "_body_1vdbg_1";
-  const text = "_text_1vdbg_2";
-  const image = "_image_1vdbg_3";
-  const styles$g = {
-    body: body$5,
-    text,
-    image
-  };
-  const IMAGE = /!\[[^\]]*\]\(([^)\s]+)\)/g;
-  function CommentBody({ text: text2 }) {
-    const nodes = [];
-    let cursor = 0;
-    for (const match of text2.matchAll(IMAGE)) {
-      const index = match.index ?? 0;
-      if (index > cursor) nodes.push(text2.slice(cursor, index));
-      const src = match[1];
-      nodes.push({ src });
-      cursor = index + match[0].length;
-    }
-    if (cursor < text2.length) nodes.push(text2.slice(cursor));
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$g.body, children: nodes.map((node, index) => typeof node === "string" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$g.text, children: node }, index) : /* @__PURE__ */ jsxRuntimeExports.jsx("a", { href: node.src, target: "_blank", rel: "noreferrer", className: styles$g.image, children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: node.src, alt: "" }) }, index)) });
   }
   function base$1(props) {
     return {
@@ -15715,7 +16484,7 @@
   const panel$5 = "_panel_u24ji_10";
   const head$6 = "_head_u24ji_11";
   const close$1 = "_close_u24ji_14";
-  const body$4 = "_body_u24ji_16";
+  const body$3 = "_body_u24ji_16";
   const summaryLabel = "_summaryLabel_u24ji_17";
   const summaryHint = "_summaryHint_u24ji_19";
   const summary = "_summary_u24ji_17";
@@ -15750,7 +16519,7 @@
   const spinner$1 = "_spinner_u24ji_75";
   const decisionOff = "_decisionOff_u24ji_90";
   const selfNote = "_selfNote_u24ji_93";
-  const styles$f = {
+  const styles$e = {
     root: root$4,
     trigger: trigger$1,
     triggerCount,
@@ -15760,7 +16529,7 @@
     panel: panel$5,
     head: head$6,
     close: close$1,
-    body: body$4,
+    body: body$3,
     summaryLabel,
     summaryHint,
     summary,
@@ -15889,8 +16658,8 @@
     if (!state.payload) return null;
     if (settled) {
       const submitted = phase === "done";
-      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.goodbye, role: "status", "aria-live": "polite", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.goodbyeMark, children: "if" }),
+      return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.goodbye, role: "status", "aria-live": "polite", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.goodbyeMark, children: "if" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { children: submitted ? "审阅已提交" : "审阅已取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("p", { children: submitted ? "agent 已收到结果，可以关闭此页面。" : "agent 已收到取消结果，可以关闭此页面。" })
       ] });
@@ -15898,12 +16667,12 @@
     const context = state.payload.session.context;
     const markdown2 = () => buildReviewMarkdown(state.payload.review, reviewDocument(state));
     const json2 = () => JSON.stringify(reviewDocument(state), null, 2) + "\n";
-    const copy = async (text2, label) => {
-      const ok = await copyText(text2);
+    const copy = async (text, label) => {
+      const ok = await copyText(text);
       toast(ok ? `${label} 已复制` : "复制失败", ok ? "success" : "error");
     };
-    const save = (text2, extension, label, type) => {
-      downloadText(`intentflow-review-${Date.now()}.${extension}`, text2, type);
+    const save = (text, extension, label, type) => {
+      downloadText(`intentflow-review-${Date.now()}.${extension}`, text, type);
       toast(`${label} 已保存`, "success");
     };
     const clearDraft = () => {
@@ -16017,12 +16786,12 @@
       }
     };
     const primary2 = canPublish ? submitting ? "提交中…" : "提交评审" : copyOnly ? "复制" : busy2 ? "提交中…" : "提交并关闭";
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.root, ref: rootRef, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.root, ref: rootRef, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
           type: "button",
-          className: `btn btnPrimary ${styles$f.trigger}`,
+          className: `btn btnPrimary ${styles$e.trigger}`,
           onClick: () => {
             if (githubReview) {
               toast("GitHub 的评审面板已打开，请在那里完成提交", "info");
@@ -16036,7 +16805,7 @@
           title: "提交 Review（输入框内 ⌘↵ / Ctrl+↵ 提交）",
           children: [
             "提交 Review",
-            pendingCount2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.triggerCount, children: pendingCount2 }),
+            pendingCount2 > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.triggerCount, children: pendingCount2 }),
             /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 13, height: 13 })
           ]
         }
@@ -16044,26 +16813,26 @@
       open2 && overlayHost && reactDomExports.createPortal(/* @__PURE__ */ jsxRuntimeExports.jsx(
         "div",
         {
-          className: styles$f.overlay,
+          className: styles$e.overlay,
           role: "presentation",
           onMouseDown: (event) => {
             if (event.target === event.currentTarget) setOpen(false);
           },
-          children: /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$f.panel, role: "dialog", "aria-modal": "true", "aria-label": "完成评审", children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$f.head, children: [
+          children: /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$e.panel, role: "dialog", "aria-modal": "true", "aria-label": "完成评审", children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$e.head, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "完成评审" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: canPublish ? "提交后会出现在 GitHub 的 Review 里" : copyOnly ? canShutdown ? "复制 Markdown，或复制并关闭服务" : "复制 Markdown 到剪贴板" : "整理意见后提交给 agent" })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.close, "aria-label": "关闭评审面板", onClick: () => setOpen(false), children: "×" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.close, "aria-label": "关闭评审面板", onClick: () => setOpen(false), children: "×" })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.body, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$f.summaryLabel, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.body, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$e.summaryLabel, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "评审总结" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "textarea",
                   {
-                    className: styles$f.summary,
+                    className: styles$e.summary,
                     "aria-label": "审阅总结",
                     rows: 3,
                     placeholder: "写一段总结，可留空",
@@ -16077,20 +16846,20 @@
                     }
                   }
                 ),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.summaryHint, children: submitShortcutLabel(copyOnly ? "复制" : "提交评审") })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.summaryHint, children: submitShortcutLabel(copyOnly ? "复制" : "提交评审") })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: styles$f.decisions, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("fieldset", { className: styles$e.decisions, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("legend", { children: "结论" }),
                 DECISIONS.map((item2) => {
                   const locked = allowedEvents ? !allowedEvents.includes(item2.event) : selfAuthored && item2.value !== "comment";
                   return /* @__PURE__ */ jsxRuntimeExports.jsxs(
                     "label",
                     {
-                      className: `${styles$f.decision} ${decision2 === item2.value ? styles$f.decisionOn : ""} ${locked ? styles$f.decisionOff : ""}`,
+                      className: `${styles$e.decision} ${decision2 === item2.value ? styles$e.decisionOn : ""} ${locked ? styles$e.decisionOff : ""}`,
                       "aria-disabled": locked,
                       title: locked ? "你是这个 PR 的作者，GitHub 不允许通过或要求修改" : void 0,
                       children: [
-                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.dot, "aria-hidden": true }),
+                        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.dot, "aria-hidden": true }),
                         /* @__PURE__ */ jsxRuntimeExports.jsx(
                           "input",
                           {
@@ -16112,18 +16881,18 @@
                   );
                 })
               ] }),
-              selfAuthored && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: styles$f.selfNote, children: [
+              selfAuthored && /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: styles$e.selfNote, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "你是这个 PR 的作者。" }),
                 "GitHub 只允许发表评论，不能通过或要求修改。"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$f.pending, "aria-label": "待提交意见", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$f.pendingHead, "aria-expanded": showPending, onClick: () => setShowPending((value2) => !value2), children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { className: styles$e.pending, "aria-label": "待提交意见", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$e.pendingHead, "aria-expanded": showPending, onClick: () => setShowPending((value2) => !value2), children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "待提交意见" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.pendingCount, children: pendingCount2 }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.pendingCount, children: pendingCount2 }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: canPublish ? "提交前逐条确认" : copyOnly ? "会写进复制的 Markdown" : "会写进提交文档" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { className: showPending ? styles$f.chevronOpen : styles$f.chevron, width: 13, height: 13 })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { className: showPending ? styles$e.chevronOpen : styles$e.chevron, width: 13, height: 13 })
                 ] }),
-                showPending && (pending2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$f.pendingList, children: pending2.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
+                showPending && (pending2.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$e.pendingList, children: pending2.map((comment2) => /* @__PURE__ */ jsxRuntimeExports.jsx(
                   PendingRow,
                   {
                     comment: comment2,
@@ -16132,53 +16901,53 @@
                     onDelete: () => dispatch({ type: "comment/delete", id: comment2.id })
                   },
                   comment2.id
-                )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$f.pendingEmpty, children: "还没有待提交意见。先在 diff 里点行号写一条。" }))
+                )) }) : /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$e.pendingEmpty, children: "还没有待提交意见。先在 diff 里点行号写一条。" }))
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: styles$f.export, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: styles$e.export, children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("summary", { children: "导出副本（Markdown / JSON）" }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.exportRow, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.exportRow, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "Markdown" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "人类可读的评审" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.small, onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.small, onClick: () => save(markdown2(), "md", "Markdown", "text/markdown"), children: "保存文件" })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.small, onClick: () => void copy(markdown2(), "Markdown"), children: "复制" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.small, onClick: () => save(markdown2(), "md", "Markdown", "text/markdown"), children: "保存文件" })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.exportRow, children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.exportRow, children: [
                   /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "JSON" }),
                   /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "完整评审数据" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.small, onClick: () => void copy(json2(), "JSON"), children: "复制" }),
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.small, onClick: () => save(json2(), "json", "JSON", "application/json"), children: "保存文件" })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.small, onClick: () => void copy(json2(), "JSON"), children: "复制" }),
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.small, onClick: () => save(json2(), "json", "JSON", "application/json"), children: "保存文件" })
                 ] })
               ] }),
-              error2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.error, role: "alert", children: [
+              error2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.error, role: "alert", children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "提交失败" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: error2 }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx("em", { children: "草稿已保存在本地；可以重试或先导出副本。" })
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$f.foot, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.footLeft, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("footer", { className: styles$e.foot, children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.footLeft, children: [
                 canPublish ? /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     type: "button",
-                    className: `${styles$f.discard} ${confirmDiscard ? styles$f.discardConfirm : ""}`,
+                    className: `${styles$e.discard} ${confirmDiscard ? styles$e.discardConfirm : ""}`,
                     disabled: busy2 || !pendingCount2,
                     onClick: discard2,
                     children: confirmDiscard ? "确认丢弃" : "丢弃评审"
                   }
                 ) : copyOnly ? null : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.link, onClick: () => void shutdown(), children: "关闭服务" }),
-                  submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.link, onClick: () => void cancel(), children: "取消评审" })
+                  /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.link, onClick: () => void shutdown(), children: "关闭服务" }),
+                  submissionEnabled && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.link, onClick: () => void cancel(), children: "取消评审" })
                 ] }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.hint, children: canPublish ? "GitHub · 15 秒超时 · 连点只发一次" : copyOnly ? canShutdown ? "复制 Markdown；关闭后页面停止刷新" : "复制 Markdown 交给 agent 或文档" : "只保存到本地" })
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.hint, children: canPublish ? "GitHub · 15 秒超时 · 连点只发一次" : copyOnly ? canShutdown ? "复制 Markdown；关闭后页面停止刷新" : "复制 Markdown 交给 agent 或文档" : "只保存到本地" })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$f.footRight, children: copyOnly ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+              /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.footRight, children: copyOnly ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
                 !canShutdown && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: "btn btnSmall", disabled: busy2, onClick: () => setOpen(false), children: "取消" }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(
                   "button",
                   {
                     type: "button",
-                    className: `btn btnSmall btnPrimary ${styles$f.primary}`,
+                    className: `btn btnSmall btnPrimary ${styles$e.primary}`,
                     disabled: busy2,
                     onClick: () => void copyMarkdown(),
                     children: "复制"
@@ -16200,12 +16969,12 @@
                   "button",
                   {
                     type: "button",
-                    className: `btn btnSmall btnPrimary ${styles$f.primary}`,
+                    className: `btn btnSmall btnPrimary ${styles$e.primary}`,
                     disabled: !canSubmit,
                     "aria-busy": busy2,
                     onClick: () => void (canPublish ? publish() : send()),
                     children: [
-                      busy2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.spinner, "aria-hidden": true }),
+                      busy2 && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.spinner, "aria-hidden": true }),
                       primary2
                     ]
                   }
@@ -16219,67 +16988,21 @@
   }
   function PendingRow({ comment: comment2, files, disabled, onDelete }) {
     const anchor = commentAnchor(comment2, files);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: styles$f.pendingRow, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$f.pendingMeta, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.pendingWhere, children: comment2.quote ? `${comment2.quote.file}:${comment2.quote.start}${comment2.quote.end > comment2.quote.start ? `–${comment2.quote.end}` : ""}` : "整体意见" }),
-        anchor.outOfRange && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.outOfRange, title: "这一行不在当前 diff 范围里；提交时会写进 Review 摘要", children: "不在当前范围" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$f.pendingTime, children: relativeTime(comment2.createdAt) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$f.delete, "aria-label": "删除这条意见", title: "删除这条意见", disabled, onClick: onDelete, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconTrash, { width: 12, height: 12 }) })
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("li", { className: styles$e.pendingRow, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.pendingMeta, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.pendingWhere, children: comment2.quote ? `${comment2.quote.file}:${comment2.quote.start}${comment2.quote.end > comment2.quote.start ? `–${comment2.quote.end}` : ""}` : "整体意见" }),
+        anchor.outOfRange && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.outOfRange, title: "这一行不在当前 diff 范围里；提交时会写进 Review 摘要", children: "不在当前范围" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$e.pendingTime, children: relativeTime(comment2.createdAt) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$e.delete, "aria-label": "删除这条意见", title: "删除这条意见", disabled, onClick: onDelete, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconTrash, { width: 12, height: 12 }) })
       ] }),
-      anchor.snippet && /* @__PURE__ */ jsxRuntimeExports.jsx("pre", { className: styles$f.snippet, "aria-label": "代码片段", children: anchor.snippet }),
+      anchor.snippet && /* @__PURE__ */ jsxRuntimeExports.jsx("pre", { className: styles$e.snippet, "aria-label": "代码片段", children: anchor.snippet }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.text })
     ] });
-  }
-  const KEY = "intentflow.theme";
-  function loadThemeMode() {
-    try {
-      const raw = localStorage.getItem(KEY);
-      if (raw === "light" || raw === "dark" || raw === "system") return raw;
-    } catch {
-    }
-    return "system";
-  }
-  function saveThemeMode(mode) {
-    try {
-      localStorage.setItem(KEY, mode);
-    } catch {
-    }
-  }
-  function resolveTheme(mode) {
-    if (mode !== "system") return mode;
-    return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
-  }
-  function themeLabel(mode) {
-    return mode === "system" ? "跟随系统" : mode === "light" ? "浅色" : "深色";
-  }
-  function themeTarget() {
-    const host = document.getElementById("intentflow-userscript-root");
-    return host ?? document.documentElement;
-  }
-  function paint$1(element, resolved2) {
-    element.dataset.theme = resolved2;
-    element.style.colorScheme = resolved2;
-  }
-  function applyTheme(target2 = themeTarget(), mode = loadThemeMode()) {
-    const resolved2 = resolveTheme(mode);
-    if (target2) {
-      paint$1(target2, resolved2);
-      const appRoot2 = target2.shadowRoot?.querySelector("#root");
-      if (appRoot2) paint$1(appRoot2, resolved2);
-    }
-    return resolved2;
-  }
-  function watchSystemTheme(mode, apply) {
-    if (mode !== "system" || typeof window.matchMedia !== "function") return () => void 0;
-    const media = window.matchMedia("(prefers-color-scheme: light)");
-    const onChange = () => apply();
-    media.addEventListener?.("change", onChange);
-    return () => media.removeEventListener?.("change", onChange);
   }
   const root$3 = "_root_10eys_1";
   const menu$1 = "_menu_10eys_2";
   const row$1 = "_row_10eys_14";
-  const styles$e = {
+  const styles$d = {
     root: root$3,
     menu: menu$1,
     row: row$1
@@ -16318,7 +17041,7 @@
       setOpen(false);
     };
     const Current = ICONS[mode];
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$e.root, ref: root2, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.root, ref: root2, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsx(
         IconButton,
         {
@@ -16329,10 +17052,10 @@
           children: /* @__PURE__ */ jsxRuntimeExports.jsx(Current, { width: 16, height: 16 })
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$e.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$d.menu, role: "menu", "aria-label": "主题", children: MODES$2.map((item2) => {
         const Icon = ICONS[item2];
         const active2 = item2 === mode;
-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$e.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
+        return /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", role: "menuitemradio", "aria-checked": active2, className: styles$d.row, "data-active": active2 || void 0, onClick: () => pick(item2), children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { width: 15, height: 15 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: themeLabel(item2) }),
           active2 && /* @__PURE__ */ jsxRuntimeExports.jsx(IconCheck, { width: 13, height: 13 })
@@ -16370,7 +17093,7 @@
   const actions$3 = "_actions_vdixo_64";
   const dismiss = "_dismiss_vdixo_65";
   const update = "_update_vdixo_74";
-  const styles$d = {
+  const styles$c = {
     root: root$2,
     badge: badge$1,
     dot,
@@ -16503,34 +17226,34 @@
       setHidden(true);
       close2();
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.root, ref: root2, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.root, ref: root2, children: [
       /* @__PURE__ */ jsxRuntimeExports.jsxs(
         "button",
         {
           type: "button",
-          className: styles$d.badge,
+          className: styles$c.badge,
           "aria-haspopup": "dialog",
           "aria-expanded": open2,
           "aria-label": `有新版本 ${available.latest}`,
           title: `有新版本 ${available.latest}`,
           onClick: () => setOpen((value2) => !value2),
           children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.dot, "aria-hidden": true }),
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.dot, "aria-hidden": true }),
             available.latest
           ]
         }
       ),
-      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.panel, role: "dialog", "aria-label": "版本更新", children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.versions, children: [
+      open2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.panel, role: "dialog", "aria-label": "版本更新", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.versions, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: available.current }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$d.arrow, "aria-hidden": true, children: "→" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.arrow, "aria-hidden": true, children: "→" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: available.latest })
         ] }),
-        notes2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$d.notes, children: notes2.map((line2, index) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: line2 }, index)) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$d.notesLink, href: available.releaseUrl, target: "_blank", rel: "noreferrer", children: "查看完整更新说明" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$d.actions, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$d.dismiss, onClick: dismiss2, children: "不再提示这个版本" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: `btn btnSmall btnPrimary ${styles$d.update}`, href: available.updateUrl, target: "_blank", rel: "noreferrer", children: "立即更新" })
+        notes2.length > 0 && /* @__PURE__ */ jsxRuntimeExports.jsx("ul", { className: styles$c.notes, children: notes2.map((line2, index) => /* @__PURE__ */ jsxRuntimeExports.jsx("li", { children: line2 }, index)) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: styles$c.notesLink, href: available.releaseUrl, target: "_blank", rel: "noreferrer", children: "查看完整更新说明" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.dismiss, onClick: dismiss2, children: "不再提示这个版本" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("a", { className: `btn btnSmall btnPrimary ${styles$c.update}`, href: available.updateUrl, target: "_blank", rel: "noreferrer", children: "立即更新" })
         ] })
       ] })
     ] });
@@ -16583,7 +17306,7 @@
   const themeWrap = "_themeWrap_jr9rb_18";
   const back = "_back_jr9rb_29";
   const toTop = "_toTop_jr9rb_34";
-  const styles$c = {
+  const styles$b = {
     top,
     mark: mark$2,
     identity,
@@ -16646,289 +17369,48 @@
     const kind2 = ctx?.revision === "patch" ? "补丁" : ctx?.revision?.startsWith("pr:") || remote ? "GitHub PR" : "本地 PR";
     const adds = [...stats2.values()].reduce((sum, stat2) => sum + stat2.adds, 0);
     const dels = [...stats2.values()].reduce((sum, stat2) => sum + stat2.dels, 0);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$c.top, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.mark, title: "intentflow", children: "if" }),
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$b.top, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.mark, title: "intentflow", children: "if" }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(UpdateBadge, {}),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.identity, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.repo, title: ctx?.repository, children: ctx?.repository.split("/").filter(Boolean).slice(-2).join("/") || "intentflow" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.branchRow, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.identity, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.repo, title: ctx?.repository, children: ctx?.repository.split("/").filter(Boolean).slice(-2).join("/") || "intentflow" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.branchRow, children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx(IconBranch, { width: 13, height: 13 }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.branch, title: ctx?.branch, children: ctx?.branch }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$c.local, children: kind2 })
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.branch, title: ctx?.branch, children: ctx?.branch }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.local, children: kind2 })
         ] })
       ] }),
       /* @__PURE__ */ jsxRuntimeExports.jsx(RevisionPicker, {}),
-      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.base, "data-warn": review2?.needsRebase || void 0, title: baseHint, children: baseHint }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.stats, children: [
+      baseHint && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.base, "data-warn": review2?.needsRebase || void 0, title: baseHint, children: baseHint }),
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.stats, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           viewed2.length,
           "/",
           files.length,
           " 已查看"
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$c.plus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$b.plus, children: [
           "+",
           adds
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$c.minus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$b.minus, children: [
           "−",
           dels
         ] })
       ] }),
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.actions, children: [
-        source2.back && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.back, title: "返回 GitHub 原页面", onClick: source2.back, children: "返回 GitHub" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$c.toTop, "aria-label": "回到顶部", title: "回到顶部 (Home)", disabled: !canTop, onClick: toTop2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 15, height: 15 }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.searchWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "搜索全部 diff", title: "搜索全部 diff (Ctrl+F)", onClick: onSearch, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 16, height: 16 }) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.wideOnly, role: "group", "aria-label": "面板开关", children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": panels.right, title: "评审信息", onClick: () => dispatch({ type: "panel/toggle", panel: "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$c.narrowOnly, role: "group", "aria-label": "窄屏面板", children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.actions, children: [
+        source2.back && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.back, title: "返回 GitHub 原页面", onClick: source2.back, children: "返回 GitHub" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.toTop, "aria-label": "回到顶部", title: "回到顶部 (Home)", disabled: !canTop, onClick: toTop2, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 15, height: 15 }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.searchWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "搜索全部 diff", title: "搜索全部 diff (Ctrl+F)", onClick: onSearch, children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconSearch, { width: 16, height: 16 }) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.wideOnly, role: "group", "aria-label": "面板开关", children: /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": panels.right, title: "评审信息", onClick: () => dispatch({ type: "panel/toggle", panel: "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.narrowOnly, role: "group", "aria-label": "窄屏面板", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "文件导航", "aria-pressed": drawer === "left", onClick: () => dispatch({ type: "drawer/set", drawer: drawer === "left" ? null : "left" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconFiles, { width: 16, height: 16 }) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", "aria-label": "评审信息", "aria-pressed": drawer === "right", onClick: () => dispatch({ type: "drawer/set", drawer: drawer === "right" ? null : "right" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconPanel, { width: 16, height: 16 }) })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$c.themeWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThemeMenu, {}) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.themeWrap, children: /* @__PURE__ */ jsxRuntimeExports.jsx(ThemeMenu, {}) }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(SubmitMenu, {})
       ] })
     ] });
-  }
-  const WORD$2 = /[\p{L}\p{N}_$]+/gu;
-  const PAIR = 1;
-  const MAX_CELLS = 4e4;
-  function tokens(text2) {
-    return new Set(text2.toLowerCase().match(WORD$2) ?? []);
-  }
-  function dice(a, b) {
-    if (!a.size || !b.size) return 0;
-    let shared = 0;
-    for (const token of a) if (b.has(token)) shared++;
-    return 2 * shared / (a.size + b.size);
-  }
-  function pairBlock(left2, right2) {
-    if (!left2.length) return right2.map((line2) => ({ right: line2 }));
-    if (!right2.length) return left2.map((line2) => ({ left: line2 }));
-    if (left2.length * right2.length > MAX_CELLS) {
-      return Array.from({ length: Math.max(left2.length, right2.length) }, (_, index) => ({ left: left2[index], right: right2[index] }));
-    }
-    const leftTokens = left2.map((line2) => tokens(line2.text));
-    const rightTokens = right2.map((line2) => tokens(line2.text));
-    const width = right2.length + 1;
-    const best = new Float64Array((left2.length + 1) * width);
-    for (let i2 = left2.length - 1; i2 >= 0; i2--) {
-      for (let j2 = right2.length - 1; j2 >= 0; j2--) {
-        const take = PAIR + dice(leftTokens[i2], rightTokens[j2]) + best[(i2 + 1) * width + j2 + 1];
-        best[i2 * width + j2] = Math.max(best[(i2 + 1) * width + j2], best[i2 * width + j2 + 1], take);
-      }
-    }
-    const out = [];
-    let i = 0;
-    let j = 0;
-    while (i < left2.length && j < right2.length) {
-      const take = PAIR + dice(leftTokens[i], rightTokens[j]) + best[(i + 1) * width + j + 1];
-      if (take >= best[(i + 1) * width + j] && take >= best[i * width + j + 1]) {
-        out.push({ left: left2[i++], right: right2[j++] });
-      } else if (best[(i + 1) * width + j] >= best[i * width + j + 1]) {
-        out.push({ left: left2[i++] });
-      } else {
-        out.push({ right: right2[j++] });
-      }
-    }
-    while (i < left2.length) out.push({ left: left2[i++] });
-    while (j < right2.length) out.push({ right: right2[j++] });
-    return out;
-  }
-  function pairChangedBlock(left2, right2) {
-    return pairBlock(left2, right2).map((pair) => ({ ...pair, changed: true }));
-  }
-  function diffSections(rows, hunks, expanded) {
-    if (!hunks.length) return rows.length ? [{ type: "code", start: 0, end: rows.length, key: 0 }] : [];
-    const result = [];
-    let cursor = 0;
-    const gap2 = (start, end) => {
-      if (start >= end) return;
-      const extra = expanded[start] ?? { top: 0, bottom: 0 };
-      const top2 = Math.min(end, start + extra.top);
-      const bottom = Math.max(top2, end - extra.bottom);
-      if (start < top2) result.push({ type: "code", start, end: top2, key: start });
-      if (top2 < bottom) result.push({ type: "gap", start: top2, end: bottom, key: start, leading: start === 0, trailing: end === rows.length });
-      if (bottom < end) result.push({ type: "code", start: bottom, end, key: bottom });
-    };
-    for (const hunk of hunks) {
-      gap2(cursor, hunk.start);
-      result.push({ type: "code", start: hunk.start, end: hunk.start + hunk.rows.length, key: hunk.start });
-      cursor = hunk.start + hunk.rows.length;
-    }
-    gap2(cursor, rows.length);
-    return result.reduce((out, item2) => {
-      const previous = out.at(-1);
-      if (previous?.type === "code" && item2.type === "code" && previous.end === item2.start) previous.end = item2.end;
-      else out.push({ ...item2 });
-      return out;
-    }, []);
-  }
-  function growExpansion(section, previous, end, step = 5) {
-    const room = section.end - section.start;
-    if (room <= 0) return null;
-    return { ...previous, [end]: previous[end] + Math.min(step, room) };
-  }
-  function splitPairs(rows) {
-    const pairs = [];
-    let index = 0;
-    while (index < rows.length) {
-      const row2 = rows[index];
-      if (row2.type === "equal") {
-        pairs.push({ left: row2.a, right: row2.b, changed: false });
-        index++;
-        continue;
-      }
-      const left2 = [];
-      const right2 = [];
-      while (index < rows.length && rows[index].type !== "equal") {
-        const next = rows[index++];
-        if (next.type === "del") left2.push(next.a);
-        else if (next.type === "add") right2.push(next.b);
-      }
-      pairs.push(...pairChangedBlock(left2, right2));
-    }
-    return pairs;
-  }
-  const TOKEN = /([\p{L}\p{N}_]+|\s+|[^\s\p{L}\p{N}_]+)/gu;
-  const MAX_TOKENS = 320;
-  const MAX_CHARS = 4e3;
-  const MAX_TOKEN = 40;
-  function tokenize(text2) {
-    const tokens2 = [];
-    for (const match of text2.matchAll(TOKEN)) {
-      const start = match.index ?? 0;
-      tokens2.push({ text: match[0], start, end: start + match[0].length });
-    }
-    return tokens2;
-  }
-  function lcsPairs(a, b) {
-    const n = a.length;
-    const m = b.length;
-    const width = m + 1;
-    const dp = new Int32Array((n + 1) * width);
-    for (let i2 = n - 1; i2 >= 0; i2--) {
-      for (let j2 = m - 1; j2 >= 0; j2--) {
-        dp[i2 * width + j2] = a[i2] === b[j2] ? dp[(i2 + 1) * width + j2 + 1] + 1 : Math.max(dp[(i2 + 1) * width + j2], dp[i2 * width + j2 + 1]);
-      }
-    }
-    const pairs = [];
-    let i = 0;
-    let j = 0;
-    while (i < n && j < m) {
-      if (a[i] === b[j]) {
-        pairs.push([i, j]);
-        i++;
-        j++;
-        continue;
-      }
-      if (dp[(i + 1) * width + j] >= dp[i * width + j + 1]) i++;
-      else j++;
-    }
-    return pairs;
-  }
-  function merge(ranges2, text2) {
-    const out = [];
-    for (const range2 of ranges2) {
-      if (range2.end <= range2.start) continue;
-      if (!text2.slice(range2.start, range2.end).trim()) continue;
-      const last = out.at(-1);
-      if (last && range2.start <= last.end) last.end = Math.max(last.end, range2.end);
-      else out.push({ ...range2 });
-    }
-    return out;
-  }
-  function unmatched(tokens2, matched) {
-    return tokens2.filter((_, index) => !matched.has(index)).map((token) => ({ start: token.start, end: token.end }));
-  }
-  function trimMiddle(before, after) {
-    let prefix = 0;
-    while (prefix < before.length && prefix < after.length && before[prefix] === after[prefix]) prefix++;
-    let suffix = 0;
-    while (suffix < before.length - prefix && suffix < after.length - prefix && before[before.length - 1 - suffix] === after[after.length - 1 - suffix]) suffix++;
-    return {
-      before: prefix < before.length - suffix ? [{ start: prefix, end: before.length - suffix }] : [],
-      after: prefix < after.length - suffix ? [{ start: prefix, end: after.length - suffix }] : []
-    };
-  }
-  function inlineDiff(before, after) {
-    if (before === after) return { before: [], after: [] };
-    const left2 = tokenize(before);
-    const right2 = tokenize(after);
-    if (!left2.length || !right2.length) return trimMiddle(before, after);
-    if (before.length > MAX_CHARS || after.length > MAX_CHARS) return trimMiddle(before, after);
-    if (left2.length > MAX_TOKENS || right2.length > MAX_TOKENS) return trimMiddle(before, after);
-    const pairs = lcsPairs(left2.map((token) => token.text), right2.map((token) => token.text));
-    const leftMatched = new Set(pairs.map(([i]) => i));
-    const rightMatched = new Set(pairs.map(([, j]) => j));
-    const beforeRanges = merge(unmatched(left2, leftMatched), before);
-    const afterRanges = merge(unmatched(right2, rightMatched), after);
-    const tooWide = [...beforeRanges, ...afterRanges].some((range2) => range2.end - range2.start > MAX_TOKEN);
-    if (tooWide) return trimMiddle(before, after);
-    return { before: beforeRanges, after: afterRanges };
-  }
-  function inlineMarks(pairs) {
-    const marks = { before: /* @__PURE__ */ new Map(), after: /* @__PURE__ */ new Map() };
-    for (const pair of pairs) {
-      if (!pair.changed || !pair.left || !pair.right) continue;
-      const ranges2 = inlineDiff(pair.left.text, pair.right.text);
-      if (ranges2.before.length) marks.before.set(pair.left.n, ranges2.before);
-      if (ranges2.after.length) marks.after.set(pair.right.n, ranges2.after);
-    }
-    return marks;
-  }
-  const LINE_HEIGHT = 22;
-  const HUNK_HEIGHT = 26;
-  const GAP_HEIGHT = 32;
-  const CHARS_PER_EM = 0.6;
-  function estimateItem(item2, wrap2, widthPx, text2 = "") {
-    if (item2.type === "gap") return GAP_HEIGHT;
-    if (item2.type === "header") return HUNK_HEIGHT;
-    if (!wrap2) return LINE_HEIGHT;
-    const charactersPerLine = Math.max(20, Math.floor(widthPx / (12 * CHARS_PER_EM)));
-    const visualLines = Math.max(1, Math.ceil(text2.replaceAll("	", "    ").length / charactersPerLine));
-    return LINE_HEIGHT * visualLines;
-  }
-  const TYPES$2 = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/gif", "image/webp"]);
-  const MAX_BYTES$1 = 1.5 * 1024 * 1024;
-  function readAsDataUrl(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result ?? ""));
-      reader.onerror = () => reject(reader.error ?? new Error("图片读取失败"));
-      reader.readAsDataURL(file);
-    });
-  }
-  function useImagePaste(value2, onChange) {
-    const [uploading, setUploading] = reactExports.useState(false);
-    const [error2, setError] = reactExports.useState("");
-    const onPaste = async (event) => {
-      const files = Array.from(event.clipboardData.items).filter((item2) => item2.kind === "file" && TYPES$2.has(item2.type)).map((item2) => item2.getAsFile()).filter((file) => file !== null);
-      if (!files.length) return;
-      event.preventDefault();
-      const element = event.currentTarget;
-      const start = element.selectionStart;
-      const end = element.selectionEnd;
-      setUploading(true);
-      setError("");
-      try {
-        let token = "";
-        for (const file of files) {
-          if (file.size > MAX_BYTES$1) throw new Error("单张图片不能超过 1.5MB（图片存在浏览器里）");
-          token += `![图片](${await readAsDataUrl(file)})`;
-        }
-        onChange(`${value2.slice(0, start)}${token}${value2.slice(end)}`);
-        requestAnimationFrame(() => {
-          element.focus();
-          const caret = start + token.length;
-          element.setSelectionRange(caret, caret);
-        });
-      } catch (reason) {
-        setError(reason instanceof Error ? reason.message : String(reason));
-      } finally {
-        setUploading(false);
-      }
-    };
-    return { onPaste, uploading, error: error2 };
   }
   var core;
   var hasRequiredCore;
@@ -17019,8 +17501,8 @@
        * Adds texts to the output stream
        *
        * @param {string} text */
-      addText(text2) {
-        this.buffer += escapeHTML(text2);
+      addText(text) {
+        this.buffer += escapeHTML(text);
       }
       /**
        * Adds a node open to the output stream (if needed)
@@ -17142,11 +17624,11 @@
       /**
        * @param {string} text
        */
-      addText(text2) {
-        if (text2 === "") {
+      addText(text) {
+        if (text === "") {
           return;
         }
-        this.add(text2);
+        this.add(text);
       }
       /** @param {string} scope */
       startScope(scope) {
@@ -17988,11 +18470,11 @@
               continue;
             }
             const klass = language.classNameAliases[scope[i]] || scope[i];
-            const text2 = match[i];
+            const text = match[i];
             if (klass) {
-              emitKeyword(text2, klass);
+              emitKeyword(text, klass);
             } else {
-              modeBuffer = text2;
+              modeBuffer = text;
               processKeywords();
               modeBuffer = "";
             }
@@ -18305,8 +18787,8 @@
           }
         }
         node = element;
-        const text2 = node.textContent;
-        const result = language ? highlight3(text2, { language, ignoreIllegals: true }) : highlightAuto(text2);
+        const text = node.textContent;
+        const result = language ? highlight3(text, { language, ignoreIllegals: true }) : highlightAuto(text);
         element.innerHTML = result.value;
         element.dataset.highlighted = "yes";
         updateClassName(element, language, result.language);
@@ -18322,7 +18804,7 @@
             relevance: result.secondBest.relevance
           };
         }
-        fire("after:highlightElement", { el: element, result, text: text2 });
+        fire("after:highlightElement", { el: element, result, text });
       }
       function configure(userOptions) {
         options = inherit(options, userOptions);
@@ -18487,7 +18969,7 @@
   }
   var coreExports = /* @__PURE__ */ requireCore();
   const HighlightJS = /* @__PURE__ */ getDefaultExportFromCjs(coreExports);
-  const GRAMMARS = {
+  var GRAMMARS = {
     xml: () => Promise.resolve().then(() => xml$1),
     c: () => Promise.resolve().then(() => c$1),
     cpp: () => Promise.resolve().then(() => cpp$1),
@@ -18518,12 +19000,12 @@
     groovy: () => Promise.resolve().then(() => groovy$1),
     protobuf: () => Promise.resolve().then(() => protobuf$1)
   };
-  const GRAMMAR_DEPS = {
+  var GRAMMAR_DEPS = {
     javascript: ["xml"],
     typescript: ["xml"],
     php: ["xml"]
   };
-  const pendingGrammars = /* @__PURE__ */ new Map();
+  var pendingGrammars = /* @__PURE__ */ new Map();
   function grammarReady(language) {
     const id = normalizeLanguage(language);
     return !!id && !!HighlightJS.getLanguage(id);
@@ -18547,7 +19029,7 @@
     if (!id || !GRAMMARS[id]) return;
     await registerGrammar(id);
   }
-  const ALIASES = {
+  var ALIASES = {
     "c++": "cpp",
     cxx: "cpp",
     hpp: "cpp",
@@ -18586,7 +19068,7 @@
     const key = language?.trim().toLowerCase() ?? "";
     return ALIASES[key] ?? key;
   }
-  const SCOPES = {
+  var SCOPES = {
     "hljs-keyword": "tok-keyword",
     "hljs-built_in": "tok-keyword",
     "hljs-type": "tok-keyword",
@@ -18621,7 +19103,7 @@
     "hljs-addition": "tok-literal",
     "hljs-deletion": "tok-comment"
   };
-  const ENTITIES = {
+  var ENTITIES = {
     "&amp;": "&",
     "&lt;": "<",
     "&gt;": ">",
@@ -18629,8 +19111,8 @@
     "&#x27;": "'",
     "&#39;": "'"
   };
-  function decode(text2) {
-    return text2.replace(/&(?:amp|lt|gt|quot|#x27|#39);/g, (entity) => ENTITIES[entity] ?? entity);
+  function decode(text) {
+    return text.replace(/&(?:amp|lt|gt|quot|#x27|#39);/g, (entity) => ENTITIES[entity] ?? entity);
   }
   function scopeClass(attribute) {
     for (const name of attribute.split(/\s+/)) {
@@ -18652,33 +19134,33 @@
         stack.pop();
         continue;
       }
-      const text2 = decode(match[2]);
-      if (text2) {
-        const lead = text2.length - text2.trimStart().length;
-        const trail = text2.length - text2.trimEnd().length;
+      const text = decode(match[2]);
+      if (text) {
+        const lead = text.length - text.trimStart().length;
+        const trail = text.length - text.trimEnd().length;
         const start = offset + lead;
-        const end = offset + text2.length - trail;
+        const end = offset + text.length - trail;
         const cls = [...stack].reverse().find(Boolean);
         if (cls && end > start) {
           const last = spans.at(-1);
           if (last && last.end === start && last.cls === cls) last.end = end;
           else spans.push({ start, end, cls });
         }
-        offset += text2.length;
+        offset += text.length;
       }
     }
     return offset === code2.length ? spans : null;
   }
-  const CACHE_LIMIT = 4e3;
-  const cache$2 = /* @__PURE__ */ new Map();
+  var CACHE_LIMIT = 4e3;
+  var cache$1 = /* @__PURE__ */ new Map();
   function spansFor(code2, language) {
     const id = normalizeLanguage(language);
     if (!code2 || !HighlightJS.getLanguage(id)) return [];
     const key = `${id}\0${code2}`;
-    const hit2 = cache$2.get(key);
+    const hit2 = cache$1.get(key);
     if (hit2) {
-      cache$2.delete(key);
-      cache$2.set(key, hit2);
+      cache$1.delete(key);
+      cache$1.set(key, hit2);
       return hit2;
     }
     let spans = [];
@@ -18688,21 +19170,21 @@
     } catch {
       spans = [];
     }
-    cache$2.set(key, spans);
-    if (cache$2.size > CACHE_LIMIT) {
-      const oldest = cache$2.keys().next().value;
-      if (oldest !== void 0) cache$2.delete(oldest);
+    cache$1.set(key, spans);
+    if (cache$1.size > CACHE_LIMIT) {
+      const oldest = cache$1.keys().next().value;
+      if (oldest !== void 0) cache$1.delete(oldest);
     }
     return spans;
   }
-  function escapeHtml(text2) {
-    return text2.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
+  function escapeHtml(text) {
+    return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
   }
-  const WORD$1 = /[\p{L}\p{N}_$]+/gu;
-  function ranges(text2, word) {
+  var WORD = /[\p{L}\p{N}_$]+/gu;
+  function ranges(text, word) {
     const out = [];
     if (!word) return out;
-    for (const match of text2.matchAll(WORD$1)) {
+    for (const match of text.matchAll(WORD)) {
       if (match[0] !== word) continue;
       const start = match.index ?? 0;
       out.push({ start, end: start + match[0].length });
@@ -18758,8 +19240,8 @@
   function highlight(code2, language, word = "", emphasis = []) {
     return paint(code2, spansFor(code2, language), word, emphasis);
   }
-  const DOCUMENT_LIMIT = 32;
-  const documents = /* @__PURE__ */ new Map();
+  var DOCUMENT_LIMIT = 32;
+  var documents = /* @__PURE__ */ new Map();
   function spansForDocument(code2, id) {
     const key = `${id}\0${code2}`;
     const hit2 = documents.get(key);
@@ -18805,61 +19287,55 @@
   function linePainter(code2, language) {
     const id = normalizeLanguage(language);
     if (!code2 || !HighlightJS.getLanguage(id)) {
-      return { paint: (_line, text2, word = "", emphasis = []) => highlight(text2, language, word, emphasis) };
+      return { paint: (_line, text, word = "", emphasis = []) => highlight(text, language, word, emphasis) };
     }
     const document2 = spansForDocument(code2, id);
     const spans = document2.spans;
     if (!spans) {
-      return { paint: (_line, text2, word = "", emphasis = []) => highlight(text2, language, word, emphasis) };
+      return { paint: (_line, text, word = "", emphasis = []) => highlight(text, language, word, emphasis) };
     }
     return {
-      paint(line2, text2, word = "", emphasis = []) {
+      paint(line2, text, word = "", emphasis = []) {
         const index = line2 - 1;
         const start = index >= 0 && index < document2.starts.length ? document2.starts[index] : -1;
-        if (start < 0 || code2.slice(start, start + text2.length) !== text2) return highlight(text2, language, word, emphasis);
-        return paint(text2, clipSpans(spans, start, start + text2.length), word, emphasis);
+        if (start < 0 || code2.slice(start, start + text.length) !== text) return highlight(text, language, word, emphasis);
+        return paint(text, clipSpans(spans, start, start + text.length), word, emphasis);
       }
     };
   }
-  let latest = "";
-  function setCodeSelection(text2) {
-    latest = text2;
+  function cx(...parts) {
+    return parts.filter(Boolean).join(" ");
   }
-  function codeSelection() {
-    return latest;
+  var icons = null;
+  var listeners = /* @__PURE__ */ new Set();
+  Promise.resolve().then(() => index_es).then((module) => {
+    icons = module;
+    for (const listener of listeners) listener();
+    listeners.clear();
+  }).catch(() => void 0);
+  var FALLBACK = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 2h8l4 4v16H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 15h6M9 18h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+  function useIcons() {
+    const [module, setModule] = reactExports.useState(icons);
+    reactExports.useEffect(() => {
+      if (module) return;
+      let alive = true;
+      const notify = () => {
+        if (alive) setModule(icons);
+      };
+      listeners.add(notify);
+      return () => {
+        alive = false;
+        listeners.delete(notify);
+      };
+    }, [module]);
+    return module;
   }
-  function clearCodeSelection() {
-    latest = "";
+  function FileTypeIcon({ name, size = 14, className }) {
+    const module = useIcons();
+    const svg = reactExports.useMemo(() => module ? module.getIcon(name).svg : FALLBACK, [module, name]);
+    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx("ui-file-icon", className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
   }
-  function codeColumns(text2 = "") {
-    let column = 0;
-    for (const char of text2) {
-      if (char === "	") column += 4 - column % 4;
-      else column += char.codePointAt(0) >= 4352 ? 2 : 1;
-    }
-    return column;
-  }
-  function fillFullRows(rows, lines) {
-    if (!lines) return rows;
-    const next = rows.map((row2) => {
-      if (row2.type !== "equal") return row2;
-      const text2 = lines[row2.b.n - 1];
-      if (text2 === void 0 || text2 === row2.b.text) return row2;
-      return { ...row2, a: { ...row2.a, text: text2 }, b: { ...row2.b, text: text2 } };
-    });
-    let delta = 0;
-    let lastHead = 0;
-    for (const row2 of rows) {
-      if (row2.type === "add") delta += 1;
-      else if (row2.type === "del") delta -= 1;
-      if (row2.type !== "del") lastHead = Math.max(lastHead, row2.b.n);
-    }
-    for (let n = lastHead + 1; n <= lines.length; n++) {
-      const text2 = lines[n - 1];
-      next.push({ type: "equal", a: { n: n - delta, text: text2 }, b: { n, text: text2 } });
-    }
-    return next;
-  }
+  var FileIcon = reactExports.memo(FileTypeIcon);
   const card = "_card_1c4mo_1";
   const isViewed = "_isViewed_1c4mo_2";
   const head$5 = "_head_1c4mo_3";
@@ -18882,7 +19358,7 @@
   const stat = "_stat_1c4mo_31";
   const plus$1 = "_plus_1c4mo_32";
   const minus$1 = "_minus_1c4mo_32";
-  const body$3 = "_body_1c4mo_33";
+  const body$2 = "_body_1c4mo_33";
   const row = "_row_1c4mo_34";
   const splitMode = "_splitMode_1c4mo_35";
   const gutter = "_gutter_1c4mo_36";
@@ -18928,7 +19404,7 @@
   const threadResolved$1 = "_threadResolved_1c4mo_110";
   const threadReplies = "_threadReplies_1c4mo_111";
   const threadBubbleText = "_threadBubbleText_1c4mo_112";
-  const styles$b = {
+  const styles$a = {
     card,
     isViewed,
     head: head$5,
@@ -18951,7 +19427,7 @@
     stat,
     plus: plus$1,
     minus: minus$1,
-    body: body$3,
+    body: body$2,
     row,
     splitMode,
     gutter,
@@ -19068,208 +19544,17 @@
       if (event.currentTarget.hasPointerCapture(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId);
       drag.current = null;
     };
-    const track = (side) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.railWrap, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.scrollbar, "data-diff-rail": side, "data-scroll-side": side, tabIndex: 0, role: "region", "aria-label": split ? `横向滚动${side === "before" ? "改动前" : "改动后"}代码` : "横向滚动代码", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: side === "before" ? styles$b.beforeTrack : styles$b.afterTrack }) }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.scrollThumb, "data-scroll-thumb": side, "aria-hidden": true, onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop })
+    const track = (side) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.railWrap, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.scrollbar, "data-diff-rail": side, "data-scroll-side": side, tabIndex: 0, role: "region", "aria-label": split ? `横向滚动${side === "before" ? "改动前" : "改动后"}代码` : "横向滚动代码", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: side === "before" ? styles$a.beforeTrack : styles$a.afterTrack }) }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.scrollThumb, "data-scroll-thumb": side, "aria-hidden": true, onPointerDown: start, onPointerMove: move, onPointerUp: stop, onPointerCancel: stop })
     ] }, side);
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.scrollbars, "data-split": split, children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.scrollbars, "data-split": split, children: [
       split && track("before"),
       track("after")
     ] });
   }
   function uid(prefix = "") {
     return `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  }
-  const DEFAULT_ROW_HEIGHT = 20;
-  function findRowAtOffset(offsets, offset) {
-    const count2 = offsets.length - 1;
-    if (count2 <= 0) return 0;
-    if (!Number.isFinite(offset) || offset <= 0) return 0;
-    if (offset >= offsets[count2]) return count2 - 1;
-    let lo = 0;
-    let hi = count2 - 1;
-    while (lo < hi) {
-      const mid = lo + hi + 1 >> 1;
-      if (offsets[mid] <= offset) lo = mid;
-      else hi = mid - 1;
-    }
-    return lo;
-  }
-  function computeWindow(offsets, scrollTop, viewportHeight, overscan = 12) {
-    const count2 = offsets.length - 1;
-    if (count2 <= 0) return { start: 0, end: 0, top: 0, totalHeight: 0 };
-    const totalHeight = offsets[count2];
-    const top2 = Math.min(Math.max(scrollTop, 0), totalHeight);
-    const height = Math.max(0, viewportHeight);
-    const first = findRowAtOffset(offsets, top2);
-    const bottom = Math.min(totalHeight, top2 + height);
-    const last = height > 0 ? findRowAtOffset(offsets, Math.max(top2, bottom - 1e-3)) : first;
-    const padding = Math.max(0, Math.floor(overscan));
-    const start = Math.max(0, first - padding);
-    const end = Math.min(count2, last + 1 + padding);
-    return { start, end, top: offsets[start], totalHeight };
-  }
-  class RowVirtualizer {
-    constructor(count2, estimate = DEFAULT_ROW_HEIGHT, estimateAt) {
-      this.estimateAt = estimateAt;
-      this.count = Math.max(0, Math.floor(count2));
-      this.estimate = estimate > 0 ? estimate : DEFAULT_ROW_HEIGHT;
-      this.heights = new Float64Array(this.count);
-      this.offsets = new Float64Array(this.count + 1);
-    }
-    estimateAt;
-    count;
-    estimate;
-    heights;
-    /** 每行的估算高度只算一次；否则每次重建都要再走一遍 estimateAt。 */
-    estimates = null;
-    offsets;
-    dirty = true;
-    /** 返回行高是否真的变化；重复测量同一高度不会触发重建。 */
-    setHeight(index, height) {
-      if (index < 0 || index >= this.count || !Number.isFinite(height)) return false;
-      const next = Math.max(1, height);
-      const previous = this.heights[index];
-      const effective = previous > 0 ? previous : this.estimateCached(index);
-      this.heights[index] = next;
-      if (Math.abs(effective - next) < 0.5) return false;
-      this.dirty = true;
-      return true;
-    }
-    offsetOf(index) {
-      this.build();
-      const clamped = Math.min(Math.max(index, 0), this.count);
-      return this.offsets[clamped];
-    }
-    /** Unmeasured rows fall back to a caller-provided estimate when available. */
-    estimateOf(index) {
-      const value2 = this.estimateAt?.(index);
-      return value2 && value2 > 0 ? value2 : this.estimate;
-    }
-    /** estimateAt 是闭包调用；同一行只求一次，避免每次重建都重复计算。 */
-    estimateCached(index) {
-      let cache2 = this.estimates;
-      if (!cache2) {
-        cache2 = new Float64Array(this.count);
-        cache2.fill(-1);
-        this.estimates = cache2;
-      }
-      const hit2 = cache2[index];
-      if (hit2 > 0) return hit2;
-      const value2 = this.estimateOf(index);
-      cache2[index] = value2;
-      return value2;
-    }
-    heightOf(index) {
-      if (index < 0 || index >= this.count) return this.estimate;
-      this.build();
-      return this.offsets[index + 1] - this.offsets[index];
-    }
-    get totalHeight() {
-      this.build();
-      return this.offsets[this.count];
-    }
-    get cumulativeOffsets() {
-      this.build();
-      return this.offsets;
-    }
-    window(scrollTop, viewportHeight, overscan = 12) {
-      this.build();
-      return computeWindow(this.offsets, scrollTop, viewportHeight, overscan);
-    }
-    build() {
-      if (!this.dirty) return;
-      let total = 0;
-      this.offsets[0] = 0;
-      for (let index = 0; index < this.count; index++) {
-        const height = this.heights[index] || this.estimateCached(index);
-        total += height;
-        this.offsets[index + 1] = total;
-      }
-      this.dirty = false;
-    }
-  }
-  function useDiffWindow(count2, identity2, active2, estimatedHeight = 22, estimateAt, contentTop, overscan = 12) {
-    const ref = reactExports.useRef(null);
-    const virtual = reactExports.useMemo(() => new RowVirtualizer(count2, estimatedHeight, estimateAt), [count2, identity2, estimatedHeight]);
-    const [revision, setRevision] = reactExports.useState(0);
-    const [measured, setMeasured] = reactExports.useState(null);
-    const range2 = measured?.virtual === virtual ? measured.range : virtual.window(0, 0);
-    const refresh2 = reactExports.useRef(() => {
-    });
-    reactExports.useLayoutEffect(() => {
-      const element = ref.current;
-      const scroller = element?.closest("[data-review-scroll]");
-      if (!active2 || !element || !scroller) return;
-      let frame = 0;
-      const top2 = contentTop;
-      let viewport = 0;
-      let viewportDirty = true;
-      const sync2 = () => {
-        frame = 0;
-        if (viewportDirty || !viewport) {
-          viewport = scroller.clientHeight;
-          viewportDirty = false;
-        }
-        let offset;
-        if (top2 === void 0) {
-          const parent = scroller.getBoundingClientRect();
-          const rect = element.getBoundingClientRect();
-          offset = Math.max(0, parent.top - rect.top);
-        } else {
-          offset = Math.max(0, scroller.scrollTop - top2);
-        }
-        const next = virtual.window(offset, viewport, overscan);
-        setMeasured((previous) => {
-          const old = previous?.virtual === virtual ? previous.range : null;
-          return old && old.start === next.start && old.end === next.end && old.top === next.top && old.totalHeight === next.totalHeight ? previous : { virtual, range: next };
-        });
-      };
-      const schedule = () => {
-        if (!frame) frame = requestAnimationFrame(sync2);
-      };
-      refresh2.current = schedule;
-      scroller.addEventListener("scroll", schedule, { passive: true });
-      const resize = new ResizeObserver(() => {
-        viewportDirty = true;
-        schedule();
-      });
-      resize.observe(scroller);
-      schedule();
-      return () => {
-        scroller.removeEventListener("scroll", schedule);
-        resize.disconnect();
-        cancelAnimationFrame(frame);
-      };
-    }, [virtual, active2, contentTop, overscan]);
-    reactExports.useEffect(() => {
-      const element = ref.current;
-      if (!element) return;
-      let frame = 0;
-      const pending2 = /* @__PURE__ */ new Map();
-      const observer = new ResizeObserver((entries) => {
-        for (const entry of entries) {
-          const index = Number(entry.target.dataset.virtualRow);
-          pending2.set(index, entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height);
-        }
-        if (!frame) frame = requestAnimationFrame(() => {
-          let changed = false;
-          for (const [index, height] of pending2) changed = virtual.setHeight(index, height) || changed;
-          pending2.clear();
-          frame = 0;
-          if (changed) {
-            setRevision((value2) => value2 + 1);
-            refresh2.current();
-          }
-        });
-      });
-      element.querySelectorAll("[data-virtual-row]").forEach((row2) => observer.observe(row2));
-      return () => {
-        observer.disconnect();
-        cancelAnimationFrame(frame);
-      };
-    }, [virtual, range2.start, range2.end]);
-    return { ref, virtual, range: range2 };
   }
   const STAGE = {
     click: "if:tab-click",
@@ -19312,7 +19597,7 @@
   const resolved = "_resolved_1scln_13";
   const edit = "_edit_1scln_14";
   const compact = "_compact_1scln_16";
-  const styles$a = {
+  const styles$9 = {
     comment: comment$1,
     head: head$4,
     avatar: avatar$1,
@@ -19346,10 +19631,10 @@
       setEditing(false);
       setDraft(comment2.text);
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx(styles$a.comment, compact2 && styles$a.compact, comment2.resolved && styles$a.resolved), children: [
-      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.head, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
-        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$a.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("article", { className: cx$1(styles$9.comment, compact2 && styles$9.compact, comment2.resolved && styles$9.resolved), children: [
+      !compact2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.head, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.avatar, "aria-hidden": true, children: comment2.source === "ai" ? "AI" : comment2.source === "signal" ? "S" : "if" }),
+        comment2.quote && /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$9.where, title: comment2.quote.file, onClick: () => dispatch({ type: "code/reveal", file: comment2.quote.file, line: comment2.quote.start, side: comment2.quote.side }), children: [
           comment2.quote.file,
           ":",
           comment2.quote.start,
@@ -19357,7 +19642,7 @@
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: timeLabel(comment2.createdAt) })
       ] }),
-      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.edit, children: [
+      editing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.edit, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsx(
           "textarea",
           {
@@ -19380,9 +19665,9 @@
             }
           }
         ),
-        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$a.error, children: paste.error }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.actions, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.shortcut, children: submitShortcutLabel("保存") }),
+        paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$9.error, children: paste.error }),
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$9.actions, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.shortcut, children: submitShortcutLabel("保存") }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "small", onClick: cancel, children: "取消" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx(
             Button,
@@ -19396,8 +19681,8 @@
           )
         ] })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx(CommentBody, { text: comment2.text }),
-      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.confirm, children: "删除？" }),
+      !editing && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$9.actions, children: deleting ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$9.confirm, children: "删除？" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "small", onClick: () => setDeleting(false), children: "取消" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "small", onClick: () => dispatch({ type: "comment/delete", id: comment2.id }), children: "删除" })
       ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
@@ -19409,49 +19694,6 @@
         /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { variant: "ghost", size: "small", "aria-label": "删除评论", onClick: () => setDeleting(true), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconTrash, { width: 11, height: 11 }) })
       ] }) })
     ] });
-  }
-  const icon$1 = "_icon_sw34z_1";
-  const styles$9 = {
-    icon: icon$1
-  };
-  let icons = null;
-  const listeners = /* @__PURE__ */ new Set();
-  Promise.resolve().then(() => index_es).then((module) => {
-    icons = module;
-    for (const listener of listeners) listener();
-    listeners.clear();
-  }).catch(() => void 0);
-  const FALLBACK = '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M6 2h8l4 4v16H6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12h6M9 15h6M9 18h4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
-  function useIcons() {
-    const [module, setModule] = reactExports.useState(icons);
-    reactExports.useEffect(() => {
-      if (module) return;
-      let alive = true;
-      const notify = () => {
-        if (alive) setModule(icons);
-      };
-      listeners.add(notify);
-      return () => {
-        alive = false;
-        listeners.delete(notify);
-      };
-    }, [module]);
-    return module;
-  }
-  function FileTypeIcon({ name, size = 14, className }) {
-    const module = useIcons();
-    const svg = reactExports.useMemo(() => module ? module.getIcon(name).svg : FALLBACK, [module, name]);
-    return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$9.icon, className), style: { width: size, height: size }, "aria-hidden": true, dangerouslySetInnerHTML: { __html: svg } });
-  }
-  const FileIcon = reactExports.memo(FileTypeIcon);
-  function onUserScroll(root2, stop) {
-    if (!root2) return () => {
-    };
-    const events = ["wheel", "touchstart", "pointerdown", "keydown"];
-    for (const name of events) root2.addEventListener(name, stop, { passive: true, once: true });
-    return () => {
-      for (const name of events) root2.removeEventListener(name, stop);
-    };
   }
   const NO_MARKS = { before: /* @__PURE__ */ new Map(), after: /* @__PURE__ */ new Map() };
   const STATUS = { added: "新增", removed: "删除", modified: "修改", unchanged: "未变", renamed: "重命名" };
@@ -19468,7 +19710,7 @@
     return range2.side === side;
   }
   const WORD_CHAR = /[\p{L}\p{N}_$]/u;
-  function isWordChar$1(char) {
+  function isWordChar(char) {
     return !!char && WORD_CHAR.test(char);
   }
   function charIndexAtPoint(source2, target2, x, y) {
@@ -19485,10 +19727,10 @@
       let best = -1;
       let distance = Infinity;
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        const text2 = node.nodeValue ?? "";
+        const text = node.nodeValue ?? "";
         const base2 = offsetOf(node);
-        for (let index = 0; index < text2.length; index++) {
-          if (text2[index] === "\n") continue;
+        for (let index = 0; index < text.length; index++) {
+          if (text[index] === "\n") continue;
           range2.setStart(node, index);
           range2.setEnd(node, index + 1);
           const rect = range2.getBoundingClientRect();
@@ -19537,12 +19779,12 @@
     if (index < 0) index = charIndexAtPoint(source2, event.target, event.clientX, event.clientY);
     if (index < 0) return "";
     if (index >= line2.length) index = line2.length - 1;
-    if (!isWordChar$1(line2[index]) && index > 0 && isWordChar$1(line2[index - 1])) index--;
-    if (!isWordChar$1(line2[index])) return "";
+    if (!isWordChar(line2[index]) && index > 0 && isWordChar(line2[index - 1])) index--;
+    if (!isWordChar(line2[index])) return "";
     let start = index;
     let end = index + 1;
-    while (start > 0 && isWordChar$1(line2[start - 1])) start--;
-    while (end < line2.length && isWordChar$1(line2[end])) end++;
+    while (start > 0 && isWordChar(line2[start - 1])) start--;
+    while (end < line2.length && isWordChar(line2[end])) end++;
     return line2.slice(start, end);
   }
   function lineOf$1(row2, side) {
@@ -19599,8 +19841,8 @@
     }
     return best;
   }
-  function quoteSnippet(text2) {
-    const clean2 = text2.replace(/\r\n/g, "\n").trim();
+  function quoteSnippet(text) {
+    const clean2 = text.replace(/\r\n/g, "\n").trim();
     return clean2.length > 4e3 ? `${clean2.slice(0, 4e3)}…` : clean2;
   }
   function itemLines(item2) {
@@ -19695,11 +19937,11 @@
       setFullPhase("loading");
       setFullError("");
       try {
-        const text2 = source2.fetchFile ? await source2.fetchFile(file.path) : file.after || file.before;
-        if (!text2) throw new Error(file.after === "" && file.before === "" ? "文件正文被服务端截断" : "没有完整文件内容");
-        fullCache.set(fullKey, text2);
+        const text = source2.fetchFile ? await source2.fetchFile(file.path) : file.after || file.before;
+        if (!text) throw new Error(file.after === "" && file.before === "" ? "文件正文被服务端截断" : "没有完整文件内容");
+        fullCache.set(fullKey, text);
         fullOpen.add(fullKey);
-        setFullText(text2);
+        setFullText(text);
         setFull(true);
         setFullPhase("idle");
       } catch (error2) {
@@ -19913,9 +20155,9 @@
       if (!picked2) return;
       const onCopy = (event) => {
         const range2 = pickedRef.current;
-        const text2 = range2 ? textInRange(range2) : "";
-        if (!text2) return;
-        event.clipboardData?.setData("text/plain", text2);
+        const text = range2 ? textInRange(range2) : "";
+        if (!text) return;
+        event.clipboardData?.setData("text/plain", text);
         event.preventDefault();
       };
       const onDown = (event) => {
@@ -20023,13 +20265,13 @@
       window.addEventListener("pointerup", stop, { once: true });
       window.addEventListener("pointercancel", stop, { once: true });
     };
-    const renderGutter = (side, line2) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.gutter, children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.commentAdd, title: `评论 ${side === "before" ? "L" : "R"}${line2.n}`, "aria-label": `评论 ${side === "before" ? "L" : "R"}${line2.n}`, onMouseDown: () => {
+    const renderGutter = (side, line2) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.gutter, children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.commentAdd, title: `评论 ${side === "before" ? "L" : "R"}${line2.n}`, "aria-label": `评论 ${side === "before" ? "L" : "R"}${line2.n}`, onMouseDown: () => {
       }, onClick: () => startComment(side, line2), children: "+" }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.lineNo, children: line2.n })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.lineNo, children: line2.n })
     ] }) });
     const paintLine = (side, line2) => painters ? painters[side].paint(line2.n, line2.text, word, marks[side].get(line2.n)) : highlight(line2.text, file.language, word, marks[side].get(line2.n));
-    const cell2 = (rowIndex, side, line2, change) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-scroll-side": line2 ? layout === "unified" ? "after" : side : void 0, className: cx(styles$b.cell, change && styles$b[change], !line2 && styles$b.blank), children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cx(styles$b.code, targetLine === line2.n && targetSide === side && styles$b.target, isPicked(picked2, rowIndex, side) && styles$b.picked), "data-side": side, "data-line": line2.n, onPointerDown: (event) => {
+    const cell2 = (rowIndex, side, line2, change) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-scroll-side": line2 ? layout === "unified" ? "after" : side : void 0, className: cx$1(styles$a.cell, change && styles$a[change], !line2 && styles$a.blank), children: line2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: cx$1(styles$a.code, targetLine === line2.n && targetSide === side && styles$a.target, isPicked(picked2, rowIndex, side) && styles$a.picked), "data-side": side, "data-line": line2.n, onPointerDown: (event) => {
       pointerStart.current = { x: event.clientX, y: event.clientY };
     }, onClick: (event) => {
       const start = pointerStart.current;
@@ -20044,39 +20286,39 @@
       const selected = wordAtPoint(event, source22, line2.text);
       if (selected !== null) onWord(selected);
     }, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.sign, "aria-hidden": true, children: change === "add" ? "+" : change === "del" ? "−" : " " }),
-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.source, "data-source": true, dangerouslySetInnerHTML: { __html: paintLine(side, line2) || "&nbsp;" } })
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.sign, "aria-hidden": true, children: change === "add" ? "+" : change === "del" ? "−" : " " }),
+      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.source, "data-source": true, dangerouslySetInnerHTML: { __html: paintLine(side, line2) || "&nbsp;" } })
     ] }) });
     const slash = file.path.lastIndexOf("/");
     const dir2 = slash >= 0 ? file.path.slice(0, slash + 1) : "";
     const name = slash >= 0 ? file.path.slice(slash + 1) : file.path;
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: root2, style: { "--before-w": `calc(${columns.before}ch + 32px)`, "--after-w": `calc(${layout === "split" ? columns.after : columns.code}ch + 32px)` }, className: cx(styles$b.card, wrap2 && styles$b.wrap, layout === "split" && styles$b.splitMode, viewed2 && styles$b.isViewed), "data-file": file.path, children: [
-      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$b.head, "data-file-head": true, children: [
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$b.toggle, type: "button", "aria-expanded": open2, "aria-label": `${open2 ? "折叠" : "展开"} ${file.path}`, onClick: () => setOpen((value2) => !value2), children: open2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 14, height: 14 }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 14, height: 14 }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name, size: 14, className: styles$b.fileIcon }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.path, title: file.old_path ? `${file.old_path} → ${file.path}` : file.path, children: file.old_path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.oldPath, children: file.old_path }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.arrow, children: "→" }),
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: root2, style: { "--before-w": `calc(${columns.before}ch + 32px)`, "--after-w": `calc(${layout === "split" ? columns.after : columns.code}ch + 32px)` }, className: cx$1(styles$a.card, wrap2 && styles$a.wrap, layout === "split" && styles$a.splitMode, viewed2 && styles$a.isViewed), "data-file": file.path, children: [
+      /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: styles$a.head, "data-file-head": true, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { className: styles$a.toggle, type: "button", "aria-expanded": open2, "aria-label": `${open2 ? "折叠" : "展开"} ${file.path}`, onClick: () => setOpen((value2) => !value2), children: open2 ? /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 14, height: 14 }) : /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 14, height: 14 }) }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx(FileIcon, { name, size: 14, className: styles$a.fileIcon }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.path, title: file.old_path ? `${file.old_path} → ${file.path}` : file.path, children: file.old_path ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.oldPath, children: file.old_path }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.arrow, children: "→" }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: name })
         ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.dir, children: dir2 }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.dir, children: dir2 }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: name })
         ] }) }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$b.badge, styles$b[`badge_${file.status}`]), children: STATUS[file.status] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.locate, "aria-label": `在文件列表定位 ${name}`, title: "在文件列表定位", onClick: () => dispatch({ type: "tree/focus", path: file.path }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconLocate, { width: 16, height: 16 }) }),
-        !pending2 && (hasGaps || full) && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.openAll, "aria-pressed": full, disabled: fullPhase === "loading", title: full ? "收起，回到 diff 视图" : "读取 head 版本并显示整个文件", onClick: toggleFull, children: fullPhase === "loading" ? "读取中…" : full ? "收起" : "展开全部" }),
-        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.copyPath, "aria-label": `复制路径 ${file.path}`, title: copied ? "已复制" : "复制文件路径", onClick: () => void copyPath2(), children: copied ? "已复制" : "复制路径" }),
-        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$b.stat, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$b.plus, children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx$1(styles$a.badge, styles$a[`badge_${file.status}`]), children: STATUS[file.status] }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.locate, "aria-label": `在文件列表定位 ${name}`, title: "在文件列表定位", onClick: () => dispatch({ type: "tree/focus", path: file.path }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconLocate, { width: 16, height: 16 }) }),
+        !pending2 && (hasGaps || full) && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.openAll, "aria-pressed": full, disabled: fullPhase === "loading", title: full ? "收起，回到 diff 视图" : "读取 head 版本并显示整个文件", onClick: toggleFull, children: fullPhase === "loading" ? "读取中…" : full ? "收起" : "展开全部" }),
+        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.copyPath, "aria-label": `复制路径 ${file.path}`, title: copied ? "已复制" : "复制文件路径", onClick: () => void copyPath2(), children: copied ? "已复制" : "复制路径" }),
+        !pending2 && /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$a.stat, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$a.plus, children: [
             "+",
             stat2.adds
           ] }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$b.minus, children: [
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("b", { className: styles$a.minus, children: [
             "−",
             stat2.dels
           ] })
         ] }),
-        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$b.viewed, title: "标记整个文件已查看；取消会清除该文件的段落标记", children: [
+        /* @__PURE__ */ jsxRuntimeExports.jsxs("label", { className: styles$a.viewed, title: "标记整个文件已查看；取消会清除该文件的段落标记", children: [
           /* @__PURE__ */ jsxRuntimeExports.jsx("input", { type: "checkbox", checked: viewed2 || allHunksReviewed, onChange: () => {
             if (viewed2 || allHunksReviewed) {
               if (viewed2) onViewed();
@@ -20089,30 +20331,30 @@
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "已查看" })
         ] })
       ] }),
-      !pending2 && fullPhase === "error" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.fullError, role: "alert", children: [
+      !pending2 && fullPhase === "error" && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.fullError, role: "alert", children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
           "展开完整文件失败：",
           fullError2
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", onClick: () => void loadFull(), children: "重试" })
       ] }),
-      pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.pending, "data-skeleton": "file", "aria-label": `正在读取 ${file.path}`, children: [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${width}%` } }, row2)) }),
-      showBody && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: content, className: styles$b.body, onPointerDown: beginSelection, children: [
-        !items.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.clean, children: "没有可显示的文本改动。" }),
+      pending2 && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.pending, "data-skeleton": "file", "aria-label": `正在读取 ${file.path}`, children: [92, 74, 88, 61, 80, 45].map((width, row2) => /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${width}%` } }, row2)) }),
+      showBody && /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { ref: content, className: styles$a.body, onPointerDown: beginSelection, children: [
+        !items.length && /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.clean, children: "没有可显示的文本改动。" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: view.top } }),
         items.slice(view.start, view.end).map((item2, offset) => {
           const index = view.start + offset;
           if (item2.type === "gap") {
             const open22 = item2.section.leading ? "bottom" : "top";
             const hidden = item2.section.end - item2.section.start;
-            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$b.gap, onClick: (event) => {
+            return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, className: styles$a.gap, onClick: (event) => {
               if (!event.target.closest("button")) expand(item2.section, open22);
             }, children: [
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.gapNav, role: "group", "aria-label": "改动导航", children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.gapNavUp, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", onClick: () => onNav?.(-1, { path: file.path, row: item2.section.start }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 12, height: 12 }) }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$b.gapNavDown, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", onClick: () => onNav?.(1, { path: file.path, row: item2.section.end }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.gapNav, role: "group", "aria-label": "改动导航", children: [
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.gapNavUp, "aria-label": "上一处改动", title: "上一处改动 (Alt+↑)", onClick: () => onNav?.(-1, { path: file.path, row: item2.section.start }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronUp, { width: 12, height: 12 }) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$a.gapNavDown, "aria-label": "下一处改动", title: "下一处改动 (Alt+↓)", onClick: () => onNav?.(1, { path: file.path, row: item2.section.end }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronDown, { width: 12, height: 12 }) })
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$b.gapLabel, title: `展开 5 行（共折叠 ${hidden} 行）；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
+              /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$a.gapLabel, title: `展开 5 行（共折叠 ${hidden} 行）；双击展开整段`, onClick: () => expand(item2.section, open22), onDoubleClick: (event) => {
                 event.preventDefault();
                 revealWholeGap(item2.section);
               }, children: [
@@ -20120,20 +20362,20 @@
                 hidden,
                 " 行"
               ] }),
-              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.gapHint, children: "点击展开 5 行" })
+              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.gapHint, children: "点击展开 5 行" })
             ] }, index);
           }
           if (item2.type === "header") {
             const fullKey2 = `${file.path}@${item2.key}#${item2.hash}`;
             const done = viewed2 || reviewedSet.has(fullKey2);
             const current2 = !!navTarget && navTarget.path === file.path && navTarget.rowStart >= item2.start && navTarget.rowStart < item2.end;
-            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx(styles$b.hunkHead, done && styles$b.hunkDone, current2 && styles$b.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
+            return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "data-virtual-row": index, "data-hunk-head": true, "data-hunk-row": item2.start, "data-hunk-end": item2.end, "data-hunk-current": current2 || void 0, className: cx$1(styles$a.hunkHead, done && styles$a.hunkDone, current2 && styles$a.hunkCurrent), children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: item2.text }) }, index);
           }
           const lines = itemLines(item2);
           const changed = item2.pair ? item2.pair.changed : item2.row.type !== "equal";
           const commentHere = comment2 && lines[comment2.side]?.n === comment2.end;
           return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { "data-virtual-row": index, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.row, children: layout === "split" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.row, children: layout === "split" ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
               renderGutter("before", lines.before),
               cell2(index, "before", lines.before, changed && lines.before ? "del" : void 0),
               renderGutter("after", lines.after),
@@ -20147,12 +20389,12 @@
               const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === "before" ? lines.before?.n : lines.after?.n));
               const existing = pathThreads.filter((thread2) => (thread2.side ?? "after") === "after" ? lines.after?.n === thread2.end : lines.before?.n === thread2.end);
               if (!attached.length && !existing.length) return null;
-              return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$b.inlineThread, children: [
+              return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$a.inlineThread, children: [
                 existing.map((thread2) => /* @__PURE__ */ jsxRuntimeExports.jsx(InlineThread, { thread: thread2, onOpen: () => dispatch({ type: "threads/focus", id: thread2.id }) }, thread2.id)),
                 attached.map((entry) => /* @__PURE__ */ jsxRuntimeExports.jsx(CommentCard, { comment: entry, compact: true }, entry.id))
               ] });
             })(),
-            commentHere && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: styles$b.inlineComment, onSubmit: (event) => {
+            commentHere && /* @__PURE__ */ jsxRuntimeExports.jsxs("form", { className: styles$a.inlineComment, onSubmit: (event) => {
               event.preventDefault();
               submitComment();
             }, children: [
@@ -20175,9 +20417,9 @@
                   }
                 }, placeholder: "写下审查意见，可粘贴图片…" })
               ] }),
-              paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$b.pasteError, children: paste.error }),
+              paste.error && /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: styles$a.pasteError, children: paste.error }),
               /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.shortcut, children: submitShortcutLabel("加入 Review") }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.shortcut, children: submitShortcutLabel("加入 Review") }),
                 /* @__PURE__ */ jsxRuntimeExports.jsx(Button, { size: "small", onClick: () => {
                   setComment(null);
                   setDraft("");
@@ -20189,7 +20431,7 @@
         }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { "aria-hidden": true, style: { height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) } })
       ] }),
-      open2 && !wrap2 && items.length > 0 && (visible ? /* @__PURE__ */ jsxRuntimeExports.jsx(DiffHorizontalScroll, { root: root2, split: layout === "split", refresh: `${view.start}:${view.end}` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.scrollbars, "data-split": layout === "split", "aria-hidden": true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$b.railWrap }) }))
+      open2 && !wrap2 && items.length > 0 && (visible ? /* @__PURE__ */ jsxRuntimeExports.jsx(DiffHorizontalScroll, { root: root2, split: layout === "split", refresh: `${view.start}:${view.end}` }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.scrollbars, "data-split": layout === "split", "aria-hidden": true, children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: styles$a.railWrap }) }))
     ] });
   });
   function InlineThread({ thread: thread2, onOpen }) {
@@ -20199,23 +20441,23 @@
       "button",
       {
         type: "button",
-        className: `${styles$b.threadBubble} ${thread2.resolved ? styles$b.threadBubbleResolved : ""}`,
+        className: `${styles$a.threadBubble} ${thread2.resolved ? styles$a.threadBubbleResolved : ""}`,
         onClick: onOpen,
         "aria-label": `打开 ${thread2.path}:${thread2.end} 的评论线程`,
         children: [
-          first?.avatar ? /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: styles$b.threadAvatar, src: first.avatar, alt: "", loading: "lazy" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.threadAvatarFallback, "aria-hidden": true, children: (first?.author || "?").slice(0, 1).toUpperCase() }),
-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$b.threadBubbleBody, children: [
-            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$b.threadBubbleHead, children: [
+          first?.avatar ? /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: styles$a.threadAvatar, src: first.avatar, alt: "", loading: "lazy" }) : /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.threadAvatarFallback, "aria-hidden": true, children: (first?.author || "?").slice(0, 1).toUpperCase() }),
+          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$a.threadBubbleBody, children: [
+            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$a.threadBubbleHead, children: [
               /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: first?.author || "未知作者" }),
               /* @__PURE__ */ jsxRuntimeExports.jsx("time", { children: relativeTime(first?.createdAt ?? 0) }),
-              thread2.pending && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$b.threadPending, children: "Pending" }),
-              thread2.resolved && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$b.threadResolved, children: "Resolved" }),
-              replies > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("em", { className: styles$b.threadReplies, children: [
+              thread2.pending && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$a.threadPending, children: "Pending" }),
+              thread2.resolved && /* @__PURE__ */ jsxRuntimeExports.jsx("em", { className: styles$a.threadResolved, children: "Resolved" }),
+              replies > 0 && /* @__PURE__ */ jsxRuntimeExports.jsxs("em", { className: styles$a.threadReplies, children: [
                 replies,
                 " 条回复"
               ] })
             ] }),
-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$b.threadBubbleText, children: first?.body || "" })
+            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$a.threadBubbleText, children: first?.body || "" })
           ] })
         ]
       }
@@ -20398,182 +20640,6 @@
         ] })
       ] })
     ] });
-  }
-  const FILE_GAP = 14;
-  const LIST_PAD_TOP = 16;
-  const FILE_CHROME = 45;
-  const RAIL_HEIGHT = 16;
-  const EMPTY_BODY = 38;
-  const EMPTY_EXPANSION = {};
-  const estimates = /* @__PURE__ */ new WeakMap();
-  function estimateBodyHeight(file, options = {}) {
-    const layout = options.layout ?? "unified";
-    const wrap2 = options.wrap ?? false;
-    const key = `${layout}:${wrap2 ? "wrap" : "plain"}`;
-    let cached = estimates.get(file);
-    if (!cached) {
-      cached = /* @__PURE__ */ new Map();
-      estimates.set(file, cached);
-    }
-    const hit2 = cached.get(key);
-    if (hit2 !== void 0) return hit2;
-    const diff = fileDiff(file);
-    const sections = diffSections(diff.rows, diff.hunks, EMPTY_EXPANSION);
-    let items = 0;
-    let height = 0;
-    for (const section of sections) {
-      if (section.type === "gap") {
-        items += 1;
-        height += GAP_HEIGHT;
-        continue;
-      }
-      items += 1;
-      height += HUNK_HEIGHT;
-      const slice = diff.rows.slice(section.start, section.end);
-      if (layout === "split") {
-        for (const pair of splitPairs(slice)) {
-          items += 1;
-          height += wrap2 ? Math.max(
-            estimateItem({ type: "line" }, true, 900, pair.left?.text ?? ""),
-            estimateItem({ type: "line" }, true, 900, pair.right?.text ?? "")
-          ) : LINE_HEIGHT;
-        }
-        continue;
-      }
-      for (const row2 of slice) {
-        items += 1;
-        height += wrap2 ? estimateItem({ type: "line" }, true, 900, row2.type === "del" ? row2.a.text : row2.b.text) : LINE_HEIGHT;
-      }
-    }
-    const value2 = items ? height + (wrap2 ? 0 : RAIL_HEIGHT) : EMPTY_BODY;
-    cached.set(key, value2);
-    return value2;
-  }
-  function estimateFileHeight(file, options = {}) {
-    return FILE_CHROME + estimateBodyHeight(file, options);
-  }
-  function fileOffsets(files, measured, estimate = (file) => estimateFileHeight(file)) {
-    const offsets = [LIST_PAD_TOP];
-    for (let index = 0; index < files.length; index += 1) {
-      const path2 = files[index].path;
-      offsets.push(offsets[index] + (measured.get(path2) ?? estimate(files[index], index)) + FILE_GAP);
-    }
-    return offsets;
-  }
-  function fileWindow(offsets, scrollTop, viewportHeight, { lead = 700, trail = 900, min = 2 } = {}) {
-    const count2 = offsets.length - 1;
-    if (count2 <= 0) return { start: 0, end: 0, totalHeight: 0 };
-    const start = Math.max(0, lowerBound(offsets, Math.max(0, scrollTop - lead)) - 1);
-    const end = Math.min(count2, Math.max(start + min, lowerBound(offsets, scrollTop + viewportHeight + trail) + 1));
-    return { start, end, totalHeight: offsets[count2] };
-  }
-  function lowerBound(offsets, value2) {
-    const count2 = offsets.length - 1;
-    let lo = 0;
-    let hi = count2;
-    while (lo < hi) {
-      const mid = lo + hi >> 1;
-      if (offsets[mid + 1] <= value2) lo = mid + 1;
-      else hi = mid;
-    }
-    return lo;
-  }
-  function revealWindow(window2, targetIndex, count2) {
-    if (targetIndex < 0 || targetIndex >= count2) return window2;
-    const start = targetIndex < window2.start ? Math.max(0, targetIndex - 1) : window2.start;
-    const end = targetIndex >= window2.end ? Math.min(count2, targetIndex + 2) : window2.end;
-    return { ...window2, start, end };
-  }
-  const cache$1 = /* @__PURE__ */ new WeakMap();
-  function navModel(files) {
-    const hit2 = cache$1.get(files);
-    if (hit2) return hit2;
-    const targets = [];
-    const spans = /* @__PURE__ */ new Map();
-    for (const file of files) {
-      const { hunks } = fileDiff(file);
-      if (!hunks.length) continue;
-      const first = targets.length;
-      for (const hunk of hunks) {
-        const change = firstChange(hunk.rows);
-        if (!change) continue;
-        targets.push({
-          index: targets.length,
-          path: file.path,
-          hunk: hunk.index,
-          rowStart: hunk.start,
-          rowEnd: hunk.start + hunk.rows.length,
-          line: change.line,
-          side: change.side,
-          adds: hunk.adds,
-          dels: hunk.dels
-        });
-      }
-      if (targets.length > first) spans.set(file.path, [first, targets.length]);
-    }
-    const model = { targets, spans };
-    cache$1.set(files, model);
-    return model;
-  }
-  function firstChange(rows) {
-    for (const row2 of rows) {
-      if (row2.type === "del") return { line: row2.a.n, side: "before" };
-      if (row2.type === "add") return { line: row2.b.n, side: "after" };
-    }
-    return null;
-  }
-  function targetAfter(model, anchor) {
-    const span = model.spans.get(anchor.path);
-    if (!span) return model.targets.length ? 0 : -1;
-    for (let index = span[0]; index < span[1]; index++) {
-      if (model.targets[index].rowStart >= anchor.row) return index;
-    }
-    return span[1] < model.targets.length ? span[1] : -1;
-  }
-  function targetBefore(model, anchor) {
-    const span = model.spans.get(anchor.path);
-    if (!span) return model.targets.length ? model.targets.length - 1 : -1;
-    for (let index = span[1] - 1; index >= span[0]; index--) {
-      if (model.targets[index].rowStart < anchor.row) return index;
-    }
-    return span[0] > 0 ? span[0] - 1 : -1;
-  }
-  function targetInRange(model, path2, start, end) {
-    const span = model.spans.get(path2);
-    if (!span) return -1;
-    for (let index = span[0]; index < span[1]; index++) {
-      const target2 = model.targets[index];
-      if (target2.rowStart >= start && target2.rowStart < end) return index;
-    }
-    return -1;
-  }
-  function viewportTarget(model, heads, limit, direction) {
-    if (!model.targets.length) return -1;
-    if (!heads.length) return direction > 0 ? 0 : model.targets.length - 1;
-    if (direction > 0) {
-      for (const head2 of heads) {
-        if (head2.top <= limit) continue;
-        const index = targetInRange(model, head2.path, head2.row, head2.end);
-        if (index >= 0) return index;
-      }
-      const last = heads[heads.length - 1];
-      return targetInRange(model, last.path, last.row, last.end) + 1;
-    }
-    for (let index = heads.length - 1; index >= 0; index--) {
-      if (heads[index].top >= limit) continue;
-      const target2 = targetInRange(model, heads[index].path, heads[index].row, heads[index].end);
-      if (target2 >= 0) return target2;
-    }
-    return -1;
-  }
-  function collapseAnchor(files, path2) {
-    const index = files.findIndex((file) => file.path === path2);
-    if (index < 0) return { path: null, index: -1, bottom: false };
-    return { path: path2, index, bottom: index === files.length - 1 };
-  }
-  function anchorScrollTop(offsets, index, offset, max = Number.POSITIVE_INFINITY) {
-    if (index < 0 || index >= offsets.length) return 0;
-    return Math.max(0, Math.min(max, offsets[index] - offset));
   }
   const stage = "_stage_18zei_1";
   const head$3 = "_head_18zei_9";
@@ -21206,36 +21272,6 @@
     const target2 = head2?.querySelector("button") ?? head2;
     target2?.focus?.({ preventScroll: true });
   }
-  const PREFIX = "intentflow.tree-open.";
-  function loadTreeOpen(comparison) {
-    if (!comparison) return null;
-    try {
-      const raw = localStorage.getItem(PREFIX + comparison);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw);
-      if (!Array.isArray(parsed)) return null;
-      return new Set(parsed.filter((entry) => typeof entry === "string"));
-    } catch {
-      return null;
-    }
-  }
-  function saveTreeOpen(comparison, open2) {
-    if (!comparison) return;
-    try {
-      localStorage.setItem(PREFIX + comparison, JSON.stringify([...open2]));
-    } catch {
-    }
-  }
-  function initialExpanded(comparison, nodes) {
-    return loadTreeOpen(comparison) ?? autoExpanded(nodes);
-  }
-  function toggleDir(open2, path2, isOpen) {
-    if (open2.has(path2) === isOpen) return open2;
-    const next = new Set(open2);
-    if (isOpen) next.add(path2);
-    else next.delete(path2);
-    return next;
-  }
   const panel$3 = "_panel_k3s5j_1";
   const head$2 = "_head_k3s5j_9";
   const title$2 = "_title_k3s5j_17";
@@ -21593,21 +21629,21 @@
     autoFocus = false,
     rows = 2
   }) {
-    const [text2, setText] = reactExports.useState("");
+    const [text, setText] = reactExports.useState("");
     const textarea = reactExports.useRef(null);
     const submitLock = reactExports.useRef(false);
-    const paste = useImagePaste(text2, setText);
-    const canSubmit = text2.trim().length > 0 && !paste.uploading;
+    const paste = useImagePaste(text, setText);
+    const canSubmit = text.trim().length > 0 && !paste.uploading;
     reactExports.useEffect(() => {
       const element = textarea.current;
       if (!element) return;
       element.style.height = "auto";
       element.style.height = `${Math.min(element.scrollHeight, compact2 ? 120 : 180)}px`;
-    }, [text2, compact2]);
+    }, [text, compact2]);
     const submit = () => {
       if (!canSubmit || submitLock.current) return;
       submitLock.current = true;
-      onSubmit(text2.trim());
+      onSubmit(text.trim());
       setText("");
       queueMicrotask(() => {
         submitLock.current = false;
@@ -21623,7 +21659,7 @@
           placeholder,
           rows,
           autoFocus,
-          value: text2,
+          value: text,
           onChange: (event) => setText(event.target.value),
           onPaste: (event) => void paste.onPaste(event),
           onKeyDown: (event) => {
@@ -21651,7 +21687,7 @@
   const filters = "_filters_105y6_10";
   const filterOn = "_filterOn_105y6_14";
   const refresh = "_refresh_105y6_16";
-  const body$2 = "_body_105y6_19";
+  const body$1 = "_body_105y6_19";
   const general = "_general_105y6_20";
   const warning = "_warning_105y6_24";
   const error$1 = "_error_105y6_25";
@@ -21705,7 +21741,7 @@
     filters,
     filterOn,
     refresh,
-    body: body$2,
+    body: body$1,
     general,
     warning,
     error: error$1,
@@ -21814,16 +21850,16 @@
       dispatch({ type: "code/reveal", file: anchor.path, line: anchor.line, side: anchor.side });
     };
     const reply = async (thread2) => {
-      const text2 = replyText.trim();
-      if (!text2 || !source2.threads?.reply || !source2.threads.reply || busy2) return;
+      const text = replyText.trim();
+      if (!text || !source2.threads?.reply || !source2.threads.reply || busy2) return;
       setBusy(thread2.id);
       setError("");
       try {
-        const created = await source2.threads.reply(thread2, text2);
+        const created = await source2.threads.reply(thread2, text);
         const comment2 = created ?? {
           id: `local-${Date.now()}`,
           author: threads2.viewer || "你",
-          body: text2,
+          body: text,
           createdAt: Date.now(),
           pending: false
         };
@@ -21851,10 +21887,10 @@
         setBusy("");
       }
     };
-    const addGeneral = (text2) => {
+    const addGeneral = (text) => {
       const comment2 = {
         id: `c-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        text: text2,
+        text,
         title: "",
         source: "manual",
         signalId: "",
@@ -22078,54 +22114,6 @@
     if (src && !failed) return /* @__PURE__ */ jsxRuntimeExports.jsx("img", { className: styles$4.avatar, src, alt: "", loading: "lazy", onError: () => setFailed(true) });
     return /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$4.avatarFallback, "aria-hidden": true, children: (author || "?").slice(0, 1).toUpperCase() });
   }
-  const WORD = /[\p{L}\p{N}_$]/u;
-  function isWordChar(char) {
-    return !!char && WORD.test(char);
-  }
-  function matchAt(text2, needle, wholeWord, caseSensitive) {
-    const haystack = caseSensitive ? text2 : text2.toLocaleLowerCase();
-    const query = caseSensitive ? needle : needle.toLocaleLowerCase();
-    if (!wholeWord) return haystack.indexOf(query);
-    let from = 0;
-    while (from <= haystack.length) {
-      const index = haystack.indexOf(query, from);
-      if (index < 0) return -1;
-      if (!isWordChar(haystack[index - 1]) && !isWordChar(haystack[index + query.length])) return index;
-      from = index + 1;
-    }
-    return -1;
-  }
-  const bodies = /* @__PURE__ */ new WeakMap();
-  function body$1(file, caseSensitive) {
-    const joined = `${file.before ?? ""}\0${file.after ?? ""}`;
-    if (caseSensitive) return joined;
-    const cached = bodies.get(file);
-    if (cached) return cached;
-    const lower = joined.toLocaleLowerCase();
-    bodies.set(file, lower);
-    return lower;
-  }
-  function searchDiff(files, query, options = {}) {
-    const wholeWord = !!options.wholeWord;
-    const caseSensitive = !!options.caseSensitive;
-    if (!query.trim()) return [];
-    const needle = caseSensitive ? query : query.toLocaleLowerCase();
-    const hits = [];
-    for (const file of files) {
-      if (!body$1(file, caseSensitive).includes(needle)) continue;
-      for (const row2 of fileDiff(file).rows) {
-        if (row2.type === "del") {
-          const start2 = matchAt(row2.a.text, query, wholeWord, caseSensitive);
-          if (start2 >= 0) hits.push({ path: file.path, side: "before", line: row2.a.n, text: row2.a.text, start: start2, end: start2 + query.length, kind: row2.type });
-          continue;
-        }
-        const text2 = row2.b.text;
-        const start = matchAt(text2, query, wholeWord, caseSensitive);
-        if (start >= 0) hits.push({ path: file.path, side: "after", line: row2.b.n, text: text2, start, end: start + query.length, kind: row2.type });
-      }
-    }
-    return hits;
-  }
   const DEFAULTS = {
     search: { caseSensitive: false, wholeWord: false },
     symbol: { caseSensitive: true, wholeWord: true }
@@ -22212,7 +22200,7 @@
   function SearchHitList({ results: results2, visibleCount, activeIndex = -1, activeRef, onSelect, onMore, variant = "popup" }) {
     const totals = groupTotals(results2);
     let previous = "";
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cx(styles$3.results, variant === "panel" && styles$3.panel), children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: cx$1(styles$3.results, variant === "panel" && styles$3.panel), children: [
       results2.slice(0, visibleCount).map((hit2, index) => {
         const showHeader = hit2.path !== previous;
         previous = hit2.path;
@@ -22229,13 +22217,13 @@
               ref: index === activeIndex ? activeRef : void 0,
               type: "button",
               "data-kind": hit2.kind,
-              className: cx(styles$3.hit, rowClass(hit2.kind), index === activeIndex && styles$3.active),
+              className: cx$1(styles$3.hit, rowClass(hit2.kind), index === activeIndex && styles$3.active),
               "aria-current": index === activeIndex ? "true" : void 0,
               title: hit2.text.trim(),
               onClick: () => onSelect(index),
               children: [
                 /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$3.line, children: hit2.line }),
-                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx(styles$3.kind, kindClass(hit2.kind)), children: kindLabel(hit2.kind) }),
+                /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: cx$1(styles$3.kind, kindClass(hit2.kind)), children: kindLabel(hit2.kind) }),
                 /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: styles$3.code, children: [
                   parts.before,
                   /* @__PURE__ */ jsxRuntimeExports.jsx("mark", { children: parts.match }),
@@ -22280,8 +22268,8 @@
     }
     return firstLine(window.getSelection()?.toString() ?? "") || firstLine(codeSelection());
   }
-  function firstLine(text2) {
-    return text2.split(/\r?\n/).map((line2) => line2.trim()).find(Boolean) ?? "";
+  function firstLine(text) {
+    return text.split(/\r?\n/).map((line2) => line2.trim()).find(Boolean) ?? "";
   }
   function targetVisible(target2) {
     const scroller = appQuery("[data-review-scroll]");
@@ -22466,8 +22454,8 @@
             spellCheck: false
           }
         ),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$2.exact, match.caseSensitive && styles$2.exactOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
-        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$2.exact, match.wholeWord && styles$2.exactOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx$1(styles$2.exact, match.caseSensitive && styles$2.exactOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
+        /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx$1(styles$2.exact, match.wholeWord && styles$2.exactOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$2.count, children: results2.length ? `${Math.min(active2 + 1, results2.length)} / ${results2.length}` : "0" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$2.icon, "aria-label": "上一个匹配", title: "上一个匹配 (Shift+Enter)", disabled: !results2.length, onClick: () => select2(active2 - 1), children: "↑" }),
         /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$2.icon, "aria-label": "下一个匹配", title: "下一个匹配 (Enter)", disabled: !results2.length, onClick: () => select2(active2 + 1), children: "↓" }),
@@ -22617,7 +22605,7 @@
       const hit2 = results2[index];
       if (hit2) dispatch({ type: "code/reveal", file: hit2.path, line: hit2.line, side: hit2.side });
     };
-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: panel2, style: { "--symbol-height": `${height}px` }, className: cx(styles$1.panel, open2 && styles$1.open), "aria-label": "符号引用", children: [
+    return /* @__PURE__ */ jsxRuntimeExports.jsxs("section", { ref: panel2, style: { "--symbol-height": `${height}px` }, className: cx$1(styles$1.panel, open2 && styles$1.open), "aria-label": "符号引用", children: [
       open2 && /* @__PURE__ */ jsxRuntimeExports.jsx(
         "div",
         {
@@ -22633,14 +22621,14 @@
       ),
       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$1.head, children: [
         /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: styles$1.headToggle, "aria-expanded": open2, "aria-controls": "symbol-body", onClick: toggle2, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 12, height: 12, className: cx(styles$1.chevron, open2 && styles$1.chevronOpen) }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx(IconChevronRight, { width: 12, height: 12, className: cx$1(styles$1.chevron, open2 && styles$1.chevronOpen) }),
           /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$1.title, children: "符号" }),
           word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$1.current, title: word.trim(), children: word.trim() }),
           word.trim() && /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: styles$1.count, children: results2.length })
         ] }),
         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: styles$1.tools, children: [
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$1.flag, match.caseSensitive && styles$1.flagOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
-          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx(styles$1.flag, match.wholeWord && styles$1.flagOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx$1(styles$1.flag, match.caseSensitive && styles$1.flagOn), "aria-pressed": match.caseSensitive, "aria-label": "区分大小写", title: "区分大小写", onClick: toggleCase, children: "Aa" }),
+          /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: cx$1(styles$1.flag, match.wholeWord && styles$1.flagOn), "aria-pressed": match.wholeWord, "aria-label": "完整匹配", title: "完整匹配（整词）", onClick: toggleWord, children: "\\b" }),
           word && /* @__PURE__ */ jsxRuntimeExports.jsx("button", { type: "button", className: styles$1.clear, "aria-label": "清除符号", title: "清除符号", onClick: () => dispatch({ type: "code/word", word: "" }), children: /* @__PURE__ */ jsxRuntimeExports.jsx(IconClose, { width: 11, height: 11 }) })
         ] })
       ] }),
@@ -23154,9 +23142,9 @@
   function shortId(value2) {
     let a = 2166136261;
     let b = 2654435769;
-    const text2 = String(value2);
-    for (let i = 0; i < text2.length; i += 1) {
-      const code2 = text2.charCodeAt(i);
+    const text = String(value2);
+    for (let i = 0; i < text.length; i += 1) {
+      const code2 = text.charCodeAt(i);
       a = Math.imul(a ^ code2, 16777619);
       b = Math.imul(b ^ code2, 2246822507);
     }
@@ -23273,12 +23261,12 @@ ${file.after.length}`).join("\n"));
     };
   }
   function commentBody(comment2) {
-    const text2 = String(comment2.text ?? "").trim();
+    const text = String(comment2.text ?? "").trim();
     const title2 = String(comment2.title ?? "").trim();
-    if (!title2) return text2;
-    return text2 ? `**${title2}**
+    if (!title2) return text;
+    return text ? `**${title2}**
 
-${text2}` : title2;
+${text}` : title2;
   }
   function isNullPath(path2) {
     return path2 === "/dev/null" || path2 === "dev/null";
@@ -23328,28 +23316,28 @@ ${text2}` : title2;
     return raw;
   }
   function takeToken(input2) {
-    const text2 = input2.replace(/^ +/, "");
-    if (!text2) return null;
-    if (text2.startsWith('"')) {
+    const text = input2.replace(/^ +/, "");
+    if (!text) return null;
+    if (text.startsWith('"')) {
       let escaped = false;
-      for (let i = 1; i < text2.length; i += 1) {
+      for (let i = 1; i < text.length; i += 1) {
         if (escaped) {
           escaped = false;
           continue;
         }
-        if (text2[i] === "\\") {
+        if (text[i] === "\\") {
           escaped = true;
           continue;
         }
-        if (text2[i] === '"') {
-          return { token: unquoteGitPath(text2.slice(0, i + 1)), rest: text2.slice(i + 1) };
+        if (text[i] === '"') {
+          return { token: unquoteGitPath(text.slice(0, i + 1)), rest: text.slice(i + 1) };
         }
       }
       return null;
     }
-    const space = text2.indexOf(" ");
-    if (space < 0) return { token: text2, rest: "" };
-    return { token: text2.slice(0, space), rest: text2.slice(space + 1) };
+    const space = text.indexOf(" ");
+    if (space < 0) return { token: text, rest: "" };
+    return { token: text.slice(0, space), rest: text.slice(space + 1) };
   }
   function splitGitHeader(rest) {
     const first = takeToken(rest);
@@ -23359,10 +23347,10 @@ ${text2}` : title2;
     return { oldPath: stripPrefix(first.token), newPath: stripPrefix(second.token) };
   }
   function headerPath(raw) {
-    const text2 = raw.trim();
-    let path2 = text2;
-    if (text2.startsWith('"')) {
-      const token = takeToken(text2);
+    const text = raw.trim();
+    let path2 = text;
+    if (text.startsWith('"')) {
+      const token = takeToken(text);
       if (token) path2 = token.token;
     } else {
       const tab = path2.indexOf("	");
@@ -23448,9 +23436,9 @@ ${text2}` : title2;
       after: ""
     };
     if (!builder.binary) {
-      const text2 = reconstruct(builder.hunks);
-      file.before = status2 === "added" ? "" : text2.before;
-      file.after = status2 === "removed" ? "" : text2.after;
+      const text = reconstruct(builder.hunks);
+      file.before = status2 === "added" ? "" : text.before;
+      file.after = status2 === "removed" ? "" : text.after;
     }
     out.push(file);
   }
@@ -23509,9 +23497,9 @@ ${text2}` : title2;
     return files.sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
   }
   function parsePatch(data) {
-    const text2 = String(data).replace(/\r\n/g, "\n");
-    if (!text2.trim()) throw new Error("补丁里没有 diff");
-    const lines = text2.split("\n");
+    const text = String(data).replace(/\r\n/g, "\n");
+    if (!text.trim()) throw new Error("补丁里没有 diff");
+    const lines = text.split("\n");
     if (lines[lines.length - 1] === "") lines.pop();
     const raw = [];
     const subjects = [];
@@ -23784,9 +23772,9 @@ ${text2}` : title2;
       if (!response.ok) {
         throw new WebError(`读取 GitHub 返回 HTTP ${response.status}（${url}）`, { status: response.status, url, retryAfter: Number(response.headers?.get?.("retry-after")) * 1e3 || 0 });
       }
-      const text2 = await response.text();
+      const text = await response.text();
       if (new URL(response.url || url).pathname.startsWith("/login")) throw new WebError(`GitHub 要求登录（${url}）`, { status: 401, url });
-      return text2;
+      return text;
     } catch (error2) {
       if (signal?.aborted) throw aborted$1();
       if (error2 instanceof WebError) throw error2;
@@ -23980,18 +23968,18 @@ ${raw || ""}`));
   };
   function codeText(td) {
     const inner = td.querySelector(".blob-code-inner") || td;
-    let text2 = inner.textContent ?? "";
-    text2 = text2.replace(/\r/g, "").replace(/\n$/, "");
-    if (text2 === "​") text2 = "";
-    return text2;
+    let text = inner.textContent ?? "";
+    text = text.replace(/\r/g, "").replace(/\n$/, "");
+    if (text === "​") text = "";
+    return text;
   }
   function quotePath(path2) {
     if (!/[ "\\\t\n]/.test(path2)) return path2;
     return `"${path2.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\t/g, "\\t").replace(/\n/g, "\\n")}"`;
   }
-  function pushLine(lines, kind2, text2) {
+  function pushLine(lines, kind2, text) {
     if (!kind2) return;
-    lines.push({ kind: kind2, text: text2 });
+    lines.push({ kind: kind2, text });
   }
   function patchFromPage(doc, seen = /* @__PURE__ */ new Set()) {
     return patchFromNodes(doc.querySelectorAll(".js-file"), seen);
@@ -24030,8 +24018,8 @@ ${raw || ""}`));
       for (const tr of rows) {
         const hunkCell = tr.querySelector("td.blob-code-hunk");
         if (hunkCell) {
-          const text2 = value(hunkCell);
-          const match = /@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@[^\n]*/.exec(text2);
+          const text = value(hunkCell);
+          const match = /@@ -\d+(?:,\d+)? \+\d+(?:,\d+)? @@[^\n]*/.exec(text);
           if (match) {
             flush();
             hunk = { header: match[0], lines: [] };
@@ -24097,10 +24085,10 @@ ${raw || ""}`));
     }
     return chunks.join("");
   }
-  function nativeError(status2, text2, parse2 = parseHTML) {
+  function nativeError(status2, text, parse2 = parseHTML) {
     let message = "";
     try {
-      const json2 = JSON.parse(text2);
+      const json2 = JSON.parse(text);
       message = [
         json2.message,
         json2.error?.message || typeof json2.error === "string" && json2.error,
@@ -24108,11 +24096,11 @@ ${raw || ""}`));
       ].filter(Boolean).join("；");
     } catch {
     }
-    if (!message && /</.test(text2)) {
-      const doc = parse2(text2);
+    if (!message && /</.test(text)) {
+      const doc = parse2(text);
       message = value(doc.querySelector('.flash-error, .js-flash-error, [role="alert"], .error')) || value(doc.querySelector("title"));
     }
-    if (!message && !/[<>]/.test(text2)) message = text2.trim();
+    if (!message && !/[<>]/.test(text)) message = text.trim();
     return `GitHub HTTP ${status2}${message ? `：${message.slice(0, 320)}` : "（未返回错误正文）"}`;
   }
   function changesMeta(doc) {
@@ -24256,9 +24244,9 @@ ${raw || ""}`));
       { signal, onRetry }
     );
     const readJSON = async (path2) => {
-      const text2 = await read2(path2, { json: true });
+      const text = await read2(path2, { json: true });
       try {
-        return JSON.parse(text2);
+        return JSON.parse(text);
       } catch {
         throw new Error(`GitHub 返回的不是 JSON（${path2}）`);
       }
@@ -24292,8 +24280,8 @@ ${raw || ""}`));
       if (entry.status === "ADDED" && entry.newTreeEntry?.lineCount) {
         try {
           const rawUrl = new URL(`/${pr.owner}/${pr.repo}/raw/${head2}/${entry.path}`, "https://github.com").href;
-          const text2 = await retryRead(() => rawTransport(rawUrl, { signal }), { signal, onRetry });
-          const lines = String(text2).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
+          const text = await retryRead(() => rawTransport(rawUrl, { signal }), { signal, onRetry });
+          const lines = String(text).replace(/\r\n/g, "\n").replace(/\n$/, "").split("\n");
           if (lines.length && lines.length === entry.newTreeEntry.lineCount) {
             return {
               ...entry,
@@ -24626,11 +24614,11 @@ ${raw || ""}`));
     const unmapped = [];
     for (const comment2 of doc.comments || []) {
       if (!comment2 || comment2.resolved || String(comment2.id || "").startsWith("gh-")) continue;
-      const text2 = commentBody(comment2);
-      if (!text2) continue;
+      const text = commentBody(comment2);
+      if (!text) continue;
       const quote = comment2.quote;
       if (!quote || !quote.file) {
-        general2.push(text2);
+        general2.push(text);
         continue;
       }
       const ranges2 = index.get(quote.file);
@@ -24639,13 +24627,13 @@ ${raw || ""}`));
       const start = Number(quote.start);
       const end = Number(quote.end);
       if (!ranges2 || !Number.isInteger(start) || !Number.isInteger(end) || start < 1 || end < start || !inRange(list2, start, end)) {
-        unmapped.push(`- \`${quote.file}\` ${start}-${end}（${side === "LEFT" ? "改动前" : "改动后"}）：${text2}`);
+        unmapped.push(`- \`${quote.file}\` ${start}-${end}（${side === "LEFT" ? "改动前" : "改动后"}）：${text}`);
         continue;
       }
       if (start === end) {
-        inline.push({ path: quote.file, body: text2, line: end, side });
+        inline.push({ path: quote.file, body: text, line: end, side });
       } else {
-        inline.push({ path: quote.file, body: text2, start_line: start, start_side: side, line: end, side });
+        inline.push({ path: quote.file, body: text, start_line: start, start_side: side, line: end, side });
       }
     }
     const body2 = [];
@@ -24700,13 +24688,13 @@ ${unmapped.join("\n")}`);
     const match = /name="authenticity_token"[^>]*value="([^"]+)"/.exec(html) || /"authenticity_token"\s*:\s*"([^"]+)"/.exec(html);
     return match ? match[1] : "";
   }
-  const responseId = (text2, prefix) => {
+  const responseId = (text, prefix) => {
     try {
-      const json2 = JSON.parse(text2);
+      const json2 = JSON.parse(text);
       if (Number.isInteger(json2?.id)) return String(json2.id);
     } catch {
     }
-    const match = new RegExp(`${prefix}(\\d+)`).exec(text2);
+    const match = new RegExp(`${prefix}(\\d+)`).exec(text);
     return match ? match[1] : "";
   };
   const aborted = () => new DOMException("已关闭工作台", "AbortError");
@@ -24733,17 +24721,17 @@ ${unmapped.join("\n")}`);
         },
         body: new URLSearchParams({ authenticity_token: token, ...fields }).toString()
       });
-      const text2 = await response.text();
+      const text = await response.text();
       if (new URL(response.url || path2, globalThis.location?.href || "https://github.com/").pathname.startsWith("/login")) {
         throw new Error("GitHub 登录已失效，请重新登录");
       }
       if (!response.ok) {
-        const error2 = new Error(nativeError(response.status, text2));
+        const error2 = new Error(nativeError(response.status, text));
         error2.status = response.status;
-        error2.body = text2;
+        error2.body = text;
         throw error2;
       }
-      return { status: response.status, url: response.url, text: text2 };
+      return { status: response.status, url: response.url, text };
     } catch (error2) {
       if (signal?.aborted) throw aborted();
       if (timedOut) throw new Error(`提交 GitHub 超时（结果未知，请刷新 PR 确认；未自动重试）`);
@@ -24780,22 +24768,22 @@ ${unmapped.join("\n")}`);
         },
         body: JSON.stringify(body2)
       });
-      const text2 = await response.text();
+      const text = await response.text();
       if (new URL(response.url || path2, globalThis.location?.href || "https://github.com/").pathname.startsWith("/login")) {
         throw new Error("GitHub 登录已失效，请重新登录");
       }
       if (!response.ok) {
-        const error2 = new Error(nativeError(response.status, text2));
+        const error2 = new Error(nativeError(response.status, text));
         error2.status = response.status;
-        error2.body = text2;
+        error2.body = text;
         throw error2;
       }
       let json2 = null;
       try {
-        json2 = JSON.parse(text2);
+        json2 = JSON.parse(text);
       } catch {
       }
-      return { status: response.status, url: response.url, text: text2, json: json2 };
+      return { status: response.status, url: response.url, text, json: json2 };
     } catch (error2) {
       if (signal?.aborted) throw aborted();
       if (timedOut) throw new Error(`${action}超时（15 秒；结果未知，请刷新 PR 确认；草稿仍保留，可重试）`);
@@ -25079,8 +25067,8 @@ ${unmapped.join("\n")}`);
   }
   async function pageSnapshot(pr, { signal } = {}) {
     const base2 = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data`;
-    const text2 = await pageGet(`${base2}/threads`, { signal, json: true });
-    const threads2 = pageThreadsFrom(JSON.parse(text2));
+    const text = await pageGet(`${base2}/threads`, { signal, json: true });
+    const threads2 = pageThreadsFrom(JSON.parse(text));
     const ids = threads2.map((thread2) => thread2.id).filter((id) => /^\d+$/.test(id));
     if (!ids.length) return threads2;
     try {
@@ -25108,8 +25096,8 @@ ${unmapped.join("\n")}`);
   }
   async function pageReviews(pr, { signal } = {}) {
     const url = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data/conversation_comments?direction=desc`;
-    const text2 = await pageGet(url, { signal, json: true });
-    const items = JSON.parse(text2).items || [];
+    const text = await pageGet(url, { signal, json: true });
+    const items = JSON.parse(text).items || [];
     return items.filter((item2) => item2.type === "review_summary").map((item2) => ({
       id: String(item2.id),
       author: item2.author?.login || "",
@@ -25246,13 +25234,13 @@ ${unmapped.join("\n")}`);
   }
   async function commitsOf(pr, { signal } = {}) {
     const url = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data/commits`;
-    const text2 = await pageGet(url, { signal, json: true });
-    const groups = JSON.parse(text2).commitGroups || [];
+    const text = await pageGet(url, { signal, json: true });
+    const groups = JSON.parse(text).commitGroups || [];
     return groups.flatMap((group2) => group2.commits || []);
   }
   async function patchOf(url, { signal } = {}) {
-    const text2 = await gmGet(url, { signal, patch: true });
-    return String(text2 || "");
+    const text = await gmGet(url, { signal, patch: true });
+    return String(text || "");
   }
   function createRangeSource(pr, { pull = {}, signal, fullPayload, meta } = {}) {
     let options = [];
@@ -25380,13 +25368,13 @@ ${unmapped.join("\n")}`);
   let seq = 0;
   const pending = /* @__PURE__ */ new Map();
   const cache = /* @__PURE__ */ new Map();
-  function digest$1(text2) {
+  function digest$1(text) {
     let hash = 2166136261;
-    for (let i = 0; i < text2.length; i += 1) {
-      hash ^= text2.charCodeAt(i);
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
     }
-    return `${(hash >>> 0).toString(16)}-${text2.length}`;
+    return `${(hash >>> 0).toString(16)}-${text.length}`;
   }
   function getWorker() {
     if (worker || workerBroken) return worker;
@@ -25416,14 +25404,14 @@ ${unmapped.join("\n")}`);
     return worker;
   }
   function parsePatchAsync(diff, { signal } = {}) {
-    const text2 = String(diff);
-    const key = digest$1(text2);
+    const text = String(diff);
+    const key = digest$1(text);
     if (cache.has(key)) return Promise.resolve(cache.get(key));
     signal?.throwIfAborted();
     const instance = getWorker();
     if (!instance) {
       try {
-        const parsed = { files: parsePatch(text2).files };
+        const parsed = { files: parsePatch(text).files };
         cache.set(key, parsed);
         return Promise.resolve(parsed);
       } catch (error2) {
@@ -25449,7 +25437,7 @@ ${unmapped.join("\n")}`);
         }
       });
       try {
-        instance.postMessage({ id, diff: text2 });
+        instance.postMessage({ id, diff: text });
       } catch (error2) {
         pending.delete(id);
         signal?.removeEventListener("abort", onAbort);
@@ -25457,15 +25445,15 @@ ${unmapped.join("\n")}`);
       }
     });
   }
-  function digest(text2) {
+  function digest(text) {
     let hash = 2166136261;
-    for (let i = 0; i < text2.length; i += 1) {
-      hash ^= text2.charCodeAt(i);
+    for (let i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
       hash = Math.imul(hash, 16777619);
     }
-    return `${(hash >>> 0).toString(16)}-${text2.length}`;
+    return `${(hash >>> 0).toString(16)}-${text.length}`;
   }
-  const normalize = (text2) => String(text2 ?? "").replace(/\s+/g, " ").trim();
+  const normalize = (text) => String(text ?? "").replace(/\s+/g, " ").trim();
   const ledgerKey = (pr) => `intentflow.published.v2:${pr.owner}/${pr.repo}/${pr.number}`;
   function readLedger(pr) {
     try {
@@ -25752,11 +25740,11 @@ ${posting}`);
   const MAX_BYTES = 4096;
   const TIMEOUT = 8e3;
   const RELEASE_PAGE = "https://github.com/wlingze/intentflow/releases/tag";
-  function parseVersion(text2) {
-    const match = HEADER.exec(String(text2 ?? ""));
+  function parseVersion(text) {
+    const match = HEADER.exec(String(text ?? ""));
     return match ? match[1] : "";
   }
-  function parseReleaseNotes(html, createDoc = (text2) => new DOMParser().parseFromString(text2, "text/html")) {
+  function parseReleaseNotes(html, createDoc = (text) => new DOMParser().parseFromString(text, "text/html")) {
     if (!html) return "";
     const body2 = createDoc(String(html)).querySelector(".markdown-body");
     if (!body2) return "";
@@ -25848,7 +25836,7 @@ ${posting}`);
   const HASH = "#intentflow";
   const isIntentflowHash = () => location.hash === HASH || location.hash.startsWith(`${HASH}?`);
   const TAB = "data-intentflow-tab";
-  const workbenchCss = `${"._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._body_1vdbg_1 { padding: 8px 12px 12px; font-size: 13px; line-height: 1.7; color: var(--ink); }\n._text_1vdbg_2 { white-space: pre-wrap; overflow-wrap: anywhere; }\n._image_1vdbg_3 { display: block; margin: 6px 0; }\n._image_1vdbg_3 img { display: block; max-width: 100%; max-height: 280px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }\n._root_u24ji_1 { position: relative; }\n._trigger_u24ji_2 { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }\n._triggerCount_u24ji_3 { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); color: inherit; font: 10px/1 var(--mono); }\n._goodbye_u24ji_4 { display: grid; place-items: center; gap: 6px; height: 100%; padding: 40px; color: var(--dim); text-align: center; }\n._goodbyeMark_u24ji_5 { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--panel-3); color: var(--ink); font: 600 14px var(--mono); }\n._goodbye_u24ji_4 h1 { margin: 6px 0 0; color: var(--ink); font-size: 18px; }\n._goodbye_u24ji_4 p { margin: 0; font-size: 12px; }\n\n._overlay_u24ji_9 { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: rgba(1, 4, 9, 0.62); backdrop-filter: blur(2px); }\n._panel_u24ji_10 { display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(84vh, 900px); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }\n._head_u24ji_11 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._head_u24ji_11 b { display: block; color: var(--ink); font-size: 14px; font-weight: 650; }\n._head_u24ji_11 span { display: block; margin-top: 2px; color: var(--faint); font-size: 11.5px; }\n._close_u24ji_14 { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 21px; line-height: 1; }\n._close_u24ji_14:hover { background: var(--panel-3); color: var(--ink); }\n._body_u24ji_16 { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }\n._summaryLabel_u24ji_17 { display: flex; flex-direction: column; gap: 6px; }\n._summaryLabel_u24ji_17 > span { color: var(--dim); font-size: 11.5px; }\n._summaryHint_u24ji_19 { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }\n._summary_u24ji_17 { width: 100%; min-height: 74px; max-height: 200px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2); color: var(--ink); font: 12.5px/1.6 var(--sans); resize: vertical; }\n._summary_u24ji_17:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }\n\n._decisions_u24ji_23 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }\n._decisions_u24ji_23 legend { margin-bottom: 6px; padding: 0; color: var(--dim); font-size: 11.5px; }\n._decision_u24ji_23 { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }\n._decision_u24ji_23:hover { border-color: var(--line-strong); }\n._decisionOn_u24ji_27 { border-color: var(--blue); background: var(--blue-soft); }\n._decision_u24ji_23 input { position: absolute; opacity: 0; pointer-events: none; }\n._dot_u24ji_29 { flex: none; width: 13px; height: 13px; margin-top: 2px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel); }\n._decisionOn_u24ji_27 ._dot_u24ji_29 { border: 4px solid var(--blue); background: var(--panel); }\n._decision_u24ji_23 b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }\n._decision_u24ji_23 em { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; font-style: normal; line-height: 1.45; }\n\n._pending_u24ji_34 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden; }\n._pendingHead_u24ji_35 { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; }\n._pendingHead_u24ji_35:hover { background: var(--panel-3); }\n._pendingHead_u24ji_35 b { font-size: 12px; font-weight: 600; }\n._pendingHead_u24ji_35 em { margin-left: auto; color: var(--faint); font-size: 10.5px; font-style: normal; }\n._pendingCount_u24ji_39 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 10px/1.4 var(--mono); text-align: center; }\n._chevron_u24ji_40 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_u24ji_41 { transform: rotate(0deg); }\n._pendingList_u24ji_42 { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 10px 10px; list-style: none; }\n._pendingEmpty_u24ji_43 { padding: 2px 11px 12px 29px; color: var(--faint); font-size: 11.5px; }\n._pendingRow_u24ji_44 { padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }\n._pendingMeta_u24ji_45 { display: flex; align-items: center; gap: 7px; min-width: 0; }\n._pendingWhere_u24ji_46 { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.6 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._outOfRange_u24ji_47 { flex: none; padding: 1px 6px; border: 1px solid var(--amber-line); border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n._pendingTime_u24ji_48 { margin-left: auto; flex: none; color: var(--faint); font: 10px/1.6 var(--mono); }\n._delete_u24ji_49 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--faint); }\n._delete_u24ji_49:hover { background: var(--red-soft); color: var(--red); }\n._snippet_u24ji_51 { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); font: 10.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }\n\n._export_u24ji_53 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }\n._export_u24ji_53 summary { padding: 8px 11px; color: var(--dim); font-size: 11.5px; cursor: pointer; }\n._exportRow_u24ji_55 { display: flex; align-items: center; gap: 8px; padding: 6px 11px 8px; border-top: 1px solid var(--line); }\n._exportRow_u24ji_55 b { flex: none; width: 68px; color: var(--ink); font-size: 11px; }\n._exportRow_u24ji_55 span { flex: 1; min-width: 0; color: var(--faint); font-size: 10.5px; }\n._small_u24ji_58 { flex: none; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._small_u24ji_58:hover { border-color: var(--blue); color: var(--blue); }\n\n._error_u24ji_61 { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px solid var(--red-line); border-radius: 7px; background: var(--red-soft); }\n._error_u24ji_61 b { color: var(--red); font-size: 11.5px; }\n._error_u24ji_61 span { color: var(--ink); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }\n._error_u24ji_61 em { color: var(--dim); font-size: 10.5px; font-style: normal; }\n\n._foot_u24ji_66 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel-2); }\n._footLeft_u24ji_67, ._footRight_u24ji_67 { display: flex; align-items: center; gap: 8px; min-width: 0; }\n._discard_u24ji_68 { height: 26px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--red); font-size: 11.5px; }\n._discard_u24ji_68:hover { border-color: var(--red); background: var(--red-soft); }\n._discardConfirm_u24ji_70 { border-color: var(--red); background: var(--red-soft); }\n._link_u24ji_71 { height: 24px; padding: 0 4px; border: 0; background: transparent; color: var(--faint); font-size: 11px; }\n._link_u24ji_71:hover { color: var(--ink); text-decoration: underline; }\n._hint_u24ji_73 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._primary_u24ji_74 { min-width: 92px; }\n._spinner_u24ji_75 { width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_u24ji_75 0.7s linear infinite; }\n@keyframes _spin_u24ji_75 { to { transform: rotate(360deg); } }\n\n@media (max-width: 760px) {\n  ._overlay_u24ji_9 { padding: 10px; }\n  ._decisions_u24ji_23 { grid-template-columns: minmax(0, 1fr); }\n  ._foot_u24ji_66 { align-items: flex-start; flex-direction: column; }\n  ._footRight_u24ji_67 { width: 100%; justify-content: flex-end; }\n  ._hint_u24ji_73 { display: none; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_u24ji_75 { animation-duration: 1.6s; }\n}\n\n._decisionOff_u24ji_90 { opacity: 0.55; cursor: not-allowed; }\n._decisionOff_u24ji_90:hover { border-color: var(--line); }\n._decisionOff_u24ji_90 input { cursor: not-allowed; }\n._selfNote_u24ji_93 { margin: -4px 0 0; color: var(--faint); font-size: 10.5px; line-height: 1.5; }\n._selfNote_u24ji_93 b { color: var(--dim); font-weight: 600; }\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_vdixo_1 { position: relative; display: flex; flex: none; }\n\n/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */\n._badge_vdixo_4 {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 1px solid var(--amber-line);\n  border-radius: 999px;\n  background: var(--amber-soft);\n  color: var(--amber);\n  font: 9.5px/1 var(--mono);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n._badge_vdixo_4:hover, ._badge_vdixo_4:focus-visible { border-color: var(--amber); }\n._dot_vdixo_20 { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }\n\n._panel_vdixo_22 {\n  position: absolute;\n  top: calc(100% + 9px);\n  left: -4px;\n  z-index: 130;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  color: var(--ink);\n  font-size: 12px;\n}\n\n._versions_vdixo_41 { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }\n._versions_vdixo_41 b { color: var(--ink); font-weight: 600; }\n._arrow_vdixo_43 { color: var(--faint); }\n\n._notes_vdixo_45 {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  max-height: 92px;\n  overflow: hidden;\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1.5;\n}\n._notes_vdixo_45 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._notes_vdixo_45 li::before { content: '·'; margin-right: 5px; color: var(--faint); }\n\n._notesLink_vdixo_61 { color: var(--blue); font-size: 11px; text-decoration: none; }\n._notesLink_vdixo_61:hover { text-decoration: underline; }\n\n._actions_vdixo_64 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }\n._dismiss_vdixo_65 {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--faint);\n  font-size: 11px;\n  cursor: pointer;\n}\n._dismiss_vdixo_65:hover { color: var(--ink); }\n._update_vdixo_74 { text-decoration: none; }\n\n@media(max-width: 650px) {\n  ._panel_vdixo_22 { left: -32px; }\n}\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1c4mo_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1c4mo_2 { border-color: var(--line); }\n._isViewed_1c4mo_2 ._head_1c4mo_3 { opacity: 0.72; }\n._head_1c4mo_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1c4mo_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1c4mo_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1c4mo_7 { color: var(--faint); }\n._oldPath_1c4mo_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1c4mo_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1c4mo_10 { margin-right: -2px; }\n._path_1c4mo_6 b { font-weight: 600; }\n._viewed_1c4mo_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1c4mo_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1c4mo_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1c4mo_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1c4mo_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1c4mo_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1c4mo_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1c4mo_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1c4mo_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1c4mo_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1c4mo_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1c4mo_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1c4mo_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1c4mo_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1c4mo_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1c4mo_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1c4mo_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1c4mo_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1c4mo_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1c4mo_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1c4mo_32 { color: var(--green); }._minus_1c4mo_32 { color: var(--red); }\n._body_1c4mo_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1c4mo_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1c4mo_35 ._row_1c4mo_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1c4mo_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1c4mo_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1c4mo_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1c4mo_34:hover ._commentAdd_1c4mo_38, ._commentAdd_1c4mo_38:focus-visible { opacity: 1; }\n._cell_1c4mo_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1c4mo_40::-webkit-scrollbar { display: none; }\n._code_1c4mo_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1c4mo_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1c4mo_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1c4mo_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1c4mo_40[data-scroll-side='before'] ._code_1c4mo_42 { min-width: max(100%, var(--before-w)); }\n._cell_1c4mo_40[data-scroll-side='after'] ._code_1c4mo_42 { min-width: max(100%, var(--after-w)); }\n._sign_1c4mo_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1c4mo_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1c4mo_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1c4mo_51 { background: var(--bg-soft); }\n._add_1c4mo_49 ._sign_1c4mo_48 { color: var(--green); }._del_1c4mo_50 ._sign_1c4mo_48 { color: var(--red); }\n._target_1c4mo_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1c4mo_54 ._cell_1c4mo_40, ._wrap_1c4mo_54 ._code_1c4mo_42 { height: auto; min-height: 22px; }\n._wrap_1c4mo_54 ._cell_1c4mo_40 ._code_1c4mo_42 { min-width: 0; }\n._wrap_1c4mo_54 ._code_1c4mo_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1c4mo_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1c4mo_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1c4mo_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1c4mo_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1c4mo_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1c4mo_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1c4mo_63:hover { color: var(--ink); }\n._gapHint_1c4mo_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1c4mo_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1c4mo_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1c4mo_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1c4mo_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1c4mo_70 { color: var(--faint); }\n._pasteError_1c4mo_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1c4mo_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1c4mo_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1c4mo_73 label { display: block; color: var(--ink); }\n._inlineComment_1c4mo_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1c4mo_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._inlineComment_1c4mo_73 ._shortcut_1c4mo_77 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._scrollbars_1c4mo_78 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1c4mo_78[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1c4mo_80 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1c4mo_78 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1c4mo_78[data-split='true'] ._railWrap_1c4mo_80 { margin-left: 48px; }\n._scrollbar_1c4mo_78::-webkit-scrollbar { display: none; }\n._scrollThumb_1c4mo_84 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1c4mo_84:hover { background: var(--faint); }\n._scrollThumb_1c4mo_84:active { cursor: grabbing; }\n._beforeTrack_1c4mo_87 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1c4mo_88 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1c4mo_58 em { display: none; } ._viewed_1c4mo_12 span { display: none; } ._path_1c4mo_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1c4mo_93 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1c4mo_93 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1c4mo_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1c4mo_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1c4mo_93 span { animation: none; } }\n\n/* 行内已有评论：点一下把右侧 Comments 定位到对应线程。 */\n._threadBubble_1c4mo_99 { display: flex; align-items: flex-start; gap: 8px; width: calc(100% - 24px); margin: 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); text-align: left; }\n._threadBubble_1c4mo_99:hover { border-color: var(--blue); background: var(--panel-2); }\n._threadBubbleResolved_1c4mo_101 { opacity: 0.72; }\n._threadAvatar_1c4mo_102, ._threadAvatarFallback_1c4mo_102 { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._threadAvatarFallback_1c4mo_102 { display: grid; place-items: center; background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._threadBubbleBody_1c4mo_104 { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }\n._threadBubbleHead_1c4mo_105 { display: flex; align-items: center; gap: 6px; min-width: 0; }\n._threadBubbleHead_1c4mo_105 b { color: var(--ink); font-size: 11px; font-weight: 600; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 time { color: var(--faint); font-size: 10px; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 em { padding: 0 5px; border-radius: 99px; font: 9px/1.5 var(--mono); font-style: normal; white-space: nowrap; }\n._threadPending_1c4mo_109 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._threadResolved_1c4mo_110 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._threadReplies_1c4mo_111 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._threadBubbleText_1c4mo_112 { display: -webkit-box; overflow: hidden; color: var(--dim); font-size: 11.5px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: pre-wrap; }\n._comment_1scln_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1scln_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1scln_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1scln_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1scln_4:hover { text-decoration: underline; }\n._head_1scln_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1scln_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1scln_7 > :first-child { margin-right: auto; }\n._actions_1scln_7 ._btn_1scln_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1scln_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._shortcut_1scln_11 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._error_1scln_12 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1scln_13 { background: var(--panel-2); }\n._edit_1scln_14 { padding: 8px 10px 4px; }\n._edit_1scln_14 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1scln_16 { border-radius: 5px; margin: 0; }\n._compact_1scln_16 ._actions_1scln_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1scln_2 time { display: none; } }\n._icon_sw34z_1 { display: inline-grid; place-items: center; flex: none; line-height: 0; }\n._icon_sw34z_1 svg { width: 100%; height: 100%; display: block; }\n._range_1sauz_1 {\n  position: relative;\n  flex: none;\n}\n\n._trigger_1sauz_6 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  max-width: 230px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n._trigger_1sauz_6:hover:not(:disabled),\n._trigger_1sauz_6[aria-expanded=\"true\"] {\n  border-color: var(--line-strong);\n  background: var(--panel-2);\n}\n\n._trigger_1sauz_6:disabled {\n  cursor: progress;\n}\n\n._kicker_1sauz_31 {\n  flex: none;\n  color: var(--faint);\n  font-size: 11px;\n}\n\n._value_1sauz_37 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._trigger_1sauz_6 svg {\n  flex: none;\n  color: var(--faint);\n}\n\n._spinner_1sauz_50 {\n  width: 11px;\n  height: 11px;\n  border: 1.5px solid var(--line-strong);\n  border-top-color: var(--accent);\n  border-radius: 50%;\n  animation: _spin_1sauz_50 0.7s linear infinite;\n}\n\n@keyframes _spin_1sauz_50 {\n  to { transform: rotate(360deg); }\n}\n\n._menu_1sauz_63 {\n  position: absolute;\n  z-index: 50;\n  top: calc(100% + 6px);\n  left: 0;\n  width: min(380px, 76vw);\n  max-height: min(62vh, 520px);\n  overflow: auto;\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 10px;\n  background: var(--panel);\n  box-shadow: 0 16px 38px rgb(0 0 0 / 22%);\n}\n\n._option_1sauz_78 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 7px 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  cursor: pointer;\n}\n\n._optionActive_1sauz_92 {\n  background: var(--panel-2);\n}\n\n._option_1sauz_78[aria-selected=\"true\"] {\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._optionMain_1sauz_100 {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n  flex: 1;\n}\n\n._optionMain_1sauz_100 b {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._optionMain_1sauz_100 small {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._option_1sauz_78 code {\n  flex: none;\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._tag_1sauz_130 {\n  flex: none;\n  padding: 1px 5px;\n  border: 1px solid var(--line);\n  border-radius: 999px;\n  color: var(--dim);\n  font-size: 9px;\n}\n\n._error_1sauz_139 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 4px 2px;\n  padding: 7px 8px;\n  border: 1px solid color-mix(in srgb, var(--red) 35%, var(--line));\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--red) 8%, transparent);\n  color: var(--red);\n  font-size: 11px;\n}\n\n._error_1sauz_139 span {\n  flex: 1;\n  line-height: 1.4;\n}\n\n._retry_1sauz_157 {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  flex: none;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 4px;\n  background: var(--panel);\n  color: var(--ink);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  margin: 4px 4px 0;\n  padding-top: 6px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 kbd {\n  padding: 0 3px;\n  border: 1px solid var(--line);\n  border-radius: 3px;\n  font: 9px var(--mono);\n}\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1rsdw_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1rsdw_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1rsdw_2:focus { outline: none; }\n._input_1rsdw_2::placeholder { color: var(--faint); }\n._footer_1rsdw_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1rsdw_18 { color: var(--faint); font-size: 10.5px; }\n._error_1rsdw_19 { color: var(--red); font-size: 10.5px; }\n._actions_1rsdw_20 { display: flex; align-items: center; gap: 8px; }\n._shortcut_1rsdw_21 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._panel_105y6_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_105y6_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_105y6_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._title_105y6_3 svg { color: var(--faint); }\n._count_105y6_5 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_105y6_6 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_105y6_6:hover { background: var(--panel-2); color: var(--ink); }\n\n._toolbar_105y6_9 { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }\n._filters_105y6_10 { display: flex; min-width: 0; flex: 1; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._filters_105y6_10 button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 5px; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._filters_105y6_10 button:hover { color: var(--ink); }\n._filters_105y6_10 button span { color: var(--faint); font: 9.5px var(--mono); }\n._filters_105y6_10 ._filterOn_105y6_14 { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-soft); }\n._filters_105y6_10 ._filterOn_105y6_14 span { color: var(--blue); }\n._refresh_105y6_16 { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); }\n._refresh_105y6_16:hover { border-color: var(--blue); color: var(--blue); }\n\n._body_105y6_19 { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 14px; }\n._general_105y6_20 { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._general_105y6_20 summary { padding: 7px 9px; color: var(--dim); font-size: 11px; cursor: pointer; }\n._general_105y6_20 > div { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }\n\n._warning_105y6_24 { margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--amber-line); border-radius: 6px; background: var(--amber-soft); color: var(--amber); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--red-line); border-radius: 6px; background: var(--red-soft); color: var(--red); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 span { min-width: 0; flex: 1; overflow-wrap: anywhere; }\n._error_105y6_25 button { flex: none; height: 22px; padding: 0 7px; border: 1px solid var(--red-line); border-radius: 4px; background: var(--panel); color: var(--red); font-size: 10.5px; }\n\n._skeleton_105y6_29 { display: flex; flex-direction: column; gap: 8px; }\n._skeleton_105y6_29 > div { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 7px; }\n._skeleton_105y6_29 span { height: 8px; border-radius: 4px; background: var(--panel-3); animation: _pulse_105y6_1 1.3s ease-in-out infinite; }\n._skeleton_105y6_29 span:nth-child(1) { width: 62%; }\n._skeleton_105y6_29 span:nth-child(2) { width: 88%; }\n._skeleton_105y6_29 span:nth-child(3) { width: 74%; }\n@keyframes _pulse_105y6_1 { 50% { opacity: 0.45; } }\n\n._empty_105y6_37 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 42px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_105y6_38 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel-2); color: var(--faint); }\n._empty_105y6_37 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_105y6_37 span:last-child { color: var(--faint); font-size: 11.5px; }\n\n._threads_105y6_42 { display: flex; flex-direction: column; gap: 8px; }\n._thread_105y6_42 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._threadFocus_105y6_44 { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue-soft); }\n._threadResolved_105y6_45 { background: var(--panel-2); }\n._threadHead_105y6_46 { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 6px 4px 4px; border-bottom: 1px solid transparent; }\n._threadResolved_105y6_45 ._threadHead_105y6_46 { border-bottom-color: var(--line); }\n._threadToggle_105y6_48 { flex: none; display: grid; place-items: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--faint); }\n._threadToggle_105y6_48:hover { background: var(--panel-3); color: var(--ink); }\n._chevron_105y6_50 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_105y6_51 { transform: rotate(0deg); }\n._where_105y6_52 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; padding: 0; border: 0; background: transparent; text-align: left; }\n._where_105y6_52:hover { text-decoration: underline; }\n._where_105y6_52 span { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.5 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._where_105y6_52 em { flex: none; color: var(--faint); font: 10px/1.5 var(--mono); font-style: normal; }\n._where_105y6_52:disabled span { color: var(--dim); text-decoration: none; }\n._whereStatic_105y6_57 { flex: 1; color: var(--dim); font-size: 11px; }\n._badges_105y6_58 { flex: none; display: flex; align-items: center; gap: 4px; }\n._pendingBadge_105y6_59, ._resolvedBadge_105y6_59 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); white-space: nowrap; }\n._pendingBadge_105y6_59 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._resolvedBadge_105y6_59 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._outOfRange_105y6_62 { margin: 0; padding: 5px 9px; border-bottom: 1px solid var(--line); background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n\n._snippet_105y6_64 { max-height: 78px; margin: 0; padding: 6px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 10px/1.55 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }\n._commentList_105y6_65 { display: flex; flex-direction: column; }\n._comment_105y6_65 { padding: 7px 9px 8px; border-bottom: 1px solid var(--line); }\n._comment_105y6_65:last-child { border-bottom: 0; }\n._commentHead_105y6_68 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._avatar_105y6_69, ._avatarFallback_105y6_69 { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._avatarFallback_105y6_69 { background: var(--panel-3); color: var(--dim); font: 9px/1 var(--mono); }\n._commentHead_105y6_68 b { min-width: 0; overflow: hidden; color: var(--ink); font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._commentHead_105y6_68 time { flex: none; color: var(--faint); font-size: 10px; }\n\n._threadFoot_105y6_74 { display: flex; align-items: center; gap: 6px; padding: 6px 9px 8px; }\n._resolveBtn_105y6_75, ._replyBtn_105y6_75 { height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--dim); font-size: 10.5px; }\n._resolveBtn_105y6_75:hover, ._replyBtn_105y6_75:hover { border-color: var(--blue); color: var(--blue); }\n._replyBtn_105y6_75 { margin-left: auto; }\n._replyForm_105y6_78 { padding: 0 9px 9px; }\n._replyInput_105y6_79 { width: 100%; min-height: 52px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2); color: var(--ink); font: 11.5px/1.5 var(--sans); resize: vertical; }\n._replyInput_105y6_79:focus { outline: none; border-color: var(--blue); }\n._replyActions_105y6_81 { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }\n\n._more_105y6_83 { width: 100%; margin-top: 8px; height: 28px; border: 1px dashed var(--line-strong); border-radius: 6px; background: transparent; color: var(--dim); font-size: 11px; }\n._more_105y6_83:hover { border-color: var(--blue); color: var(--blue); }\n\n._foot_105y6_86 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_105y6_87 { color: var(--dim); font-size: 12px; }\n._foot_105y6_86 button { margin-left: auto; }\n\n@media (max-width: 1100px) {\n  ._filters_105y6_10 button { font-size: 10.5px; }\n}\n\n/* 已有 Review：在线程之前给一个紧凑摘要，避免把决策藏进 GitHub 原页面。 */\n._reviews_105y6_95 { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._reviewsHead_105y6_96 { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._reviewsHead_105y6_96 b { font-size: 11px; font-weight: 600; }\n._reviewsHead_105y6_96 span { min-width: 15px; padding: 1px 5px; border-radius: 99px; background: var(--panel-3); color: var(--dim); font: 9px/1.4 var(--mono); text-align: center; }\n._review_105y6_95 { padding: 8px 9px; border-bottom: 1px solid var(--line); }\n._review_105y6_95:last-child { border-bottom: 0; }\n._reviewHead_105y6_101 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._reviewHead_105y6_101 b { min-width: 0; overflow: hidden; font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._reviewHead_105y6_101 time { flex: none; margin-left: auto; color: var(--faint); font-size: 10px; }\n._reviewState_105y6_104 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); }\n._approved_105y6_105 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._changes_105y6_106 { border: 1px solid var(--red-line); background: var(--red-soft); color: var(--red); }\n._commented_105y6_107 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n:root, :host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n\n  /* 行内改动：比整行底色更深的实色，不用描边。 */\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n\n  /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n\n  --sans: ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", \"PingFang SC\", \"Microsoft YaHei\", sans-serif;\n  --mono: ui-monospace, SFMono-Regular, \"JetBrains Mono\", Menlo, Consolas, \"Liberation Mono\", monospace;\n\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n\n  color-scheme: dark;\n}\n\n:root[data-theme=\"light\"], :host([data-theme=\"light\"]), #root[data-theme=\"light\"] {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n\n  /* 深一档的字级底色：比整行底色明显，正文对比度仍 ≥ 6.9:1。 */\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n  color-scheme: light;\n}\n\n/* 没有显式 data-theme 时跟随系统。工作台会写入 data-theme；\n   dirindex 等独立页保持自动，系统深色即深色。 */\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme]) {\n    --bg: #ffffff;\n    --bg-soft: #f6f8fa;\n    --panel: #ffffff;\n    --panel-2: #f6f8fa;\n    --panel-3: #eef1f4;\n    --line: #d8dee4;\n    --line-strong: #afb8c1;\n    --ink: #1f2328;\n    --dim: #59636e;\n    --faint: #818b98;\n\n    --green: #1a7f37;\n    --green-soft: #e6ffec;\n    --green-line: rgba(26, 127, 55, 0.3);\n    --red: #cf222e;\n    --red-soft: #ffebe9;\n    --red-line: rgba(207, 34, 46, 0.3);\n    --amber: #9a6700;\n    --amber-soft: #fff8c5;\n    --amber-line: rgba(154, 103, 0, 0.3);\n    --blue: #0969da;\n    --blue-soft: #ddf4ff;\n    --purple: #8250df;\n    --purple-soft: #fbefff;\n    --accent: #0969da;\n    --accent-soft: #ddf4ff;\n\n    --chg-add: #7ee2a8;\n    --chg-del: #ffa198;\n    --word-hl: #c2e0ff;\n\n    --tok-keyword: #cf222e;\n    --tok-string: #0a3069;\n    --tok-comment: #6e7781;\n    --tok-number: #0550ae;\n\n    --grid: rgba(31, 35, 40, 0.02);\n    --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n    --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n\n    color-scheme: light;\n  }\n}\n* {\n  box-sizing: border-box;\n}\n\nhtml,\nbody,\n#root {\n  height: 100%;\n}\n\nhtml {\n  background: var(--bg);\n}\n\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(900px 520px at 8% -10%, var(--accent-soft), transparent 62%),\n    radial-gradient(760px 440px at 98% 0%, var(--blue-soft), transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(90deg, var(--grid) 1px, transparent 1px),\n    var(--bg);\n  background-size: auto, auto, 28px 28px, 28px 28px, auto;\n  -webkit-font-smoothing: antialiased;\n}\n\n:root[data-theme=\"light\"] #root, :host([data-theme=\"light\"]) #root, #root[data-theme=\"light\"] {\n  background: var(--bg);\n}\n\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\n\nbutton {\n  cursor: pointer;\n}\n\na {\n  color: var(--accent);\n}\n\ncode,\npre {\n  font-family: var(--mono);\n}\n\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n\n.mono {\n  font-family: var(--mono);\n}\n\n.muted {\n  color: var(--dim);\n}\n\n.faint {\n  color: var(--faint);\n}\n\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition: background-color 0.12s, border-color 0.12s, color 0.12s;\n}\n\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n\n:root[data-theme=\"light\"] .btnPrimary, :host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n\n.input::placeholder {\n  color: var(--faint);\n}\n\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n\n/* 代码高亮 token 由 innerHTML 注入，必须是全局样式。 */\n/* 行内改动：同一对增删行里真正变化的字符。只用底色，不描边。\n   颜色来自所在单元格：新增行深绿，删除行深红。 */\n.chg { border-radius: 2px; background: var(--chg, var(--chg-add)); }\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n\n.tok-string {\n  color: var(--tok-string);\n}\n\n.tok-comment {\n  color: var(--tok-comment);\n}\n\n.tok-number {\n  color: var(--tok-number);\n}\n\n.tok-literal {\n  color: var(--blue);\n}\n\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n/* 通用视觉原语。应用只组合这些类，不再各自复制按钮/标签/面板样式。 */\n\n.ui-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n\n.ui-panel {\n  border: 1px solid var(--line);\n  border-radius: var(--radius);\n  background: var(--panel);\n}\n\n.ui-card {\n  border: 1px solid var(--line);\n  border-radius: var(--radius);\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n}\n\n.ui-card-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 38px;\n  padding: 0 12px;\n  border-bottom: 1px solid var(--line);\n  color: var(--dim);\n  font-size: 12px;\n  font-weight: 600;\n}\n\n.ui-tag {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  height: 20px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 999px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1;\n  white-space: nowrap;\n}\n\n.ui-tag-green { color: var(--green); border-color: var(--green-line); background: var(--green-soft); }\n.ui-tag-red { color: var(--red); border-color: var(--red-line); background: var(--red-soft); }\n.ui-tag-amber { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n.ui-tag-blue { color: var(--blue); border-color: color-mix(in srgb, var(--blue) 35%, transparent); background: var(--blue-soft); }\n.ui-tag-accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: var(--accent-soft); }\n.ui-tag-muted { color: var(--faint); border-color: transparent; background: transparent; }\n\n.ui-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 18px;\n  height: 18px;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 600 10px/1 var(--mono);\n}\n\n.ui-select {\n  height: 32px;\n  padding: 0 28px 0 10px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2) linear-gradient(45deg, transparent 50%, var(--dim) 50%) calc(100% - 13px) 13px / 5px 5px no-repeat, linear-gradient(135deg, var(--dim) 50%, transparent 50%) calc(100% - 8px) 13px / 5px 5px no-repeat;\n  color: var(--ink);\n  font: inherit;\n  font-size: 12px;\n  appearance: none;\n}\n\n.ui-select:focus {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n\n.ui-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 28px 24px;\n  border: 1px dashed var(--line-strong);\n  border-radius: var(--radius);\n  color: var(--dim);\n  font-size: 13px;\n}\n\n.ui-empty strong { color: var(--ink); font-size: 14px; }\n\n.ui-modal-backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-items: center;\n  padding: 24px;\n  background: color-mix(in srgb, var(--bg) 72%, transparent);\n  backdrop-filter: blur(3px);\n}\n\n.ui-modal {\n  width: min(520px, 100%);\n  max-height: calc(100vh - 48px);\n  overflow: auto;\n  border: 1px solid var(--line-strong);\n  border-radius: var(--radius);\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n\n.ui-modal-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 14px;\n  border-bottom: 1px solid var(--line);\n}\n\n.ui-modal-body { padding: 14px; }\n.ui-modal-actions { display: flex; justify-content: flex-end; gap: 8px; padding: 0 14px 14px; }\n\n.ui-toast {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 220;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: ui-toast-in 0.16s ease-out;\n}\n\n.ui-toast-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n\n.ui-toast-success .ui-toast-dot { background: var(--green); }\n.ui-toast-error .ui-toast-dot { background: var(--red); }\n\n@keyframes ui-toast-in {\n  from { opacity: 0; transform: translate(-50%, -4px); }\n  to { opacity: 1; transform: translate(-50%, 0); }\n}\n\n.ui-tooltip {\n  position: relative;\n  display: inline-flex;\n  min-width: 0;\n}\n\n.ui-tooltip-content {\n  position: absolute;\n  bottom: calc(100% + 6px);\n  left: 50%;\n  z-index: 80;\n  transform: translateX(-50%);\n  max-width: 280px;\n  padding: 4px 7px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-3);\n  color: var(--ink);\n  box-shadow: var(--shadow-soft);\n  font-size: 11px;\n  line-height: 1.4;\n  white-space: nowrap;\n  pointer-events: none;\n}\n\n.ui-tooltip:hover .ui-tooltip-content,\n.ui-tooltip:focus-within .ui-tooltip-content { display: block; }\n\n.ui-tooltip-content { display: none; }\n\n.ui-tabs {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  min-width: 0;\n}\n\n.ui-tab {\n  height: 28px;\n  padding: 0 10px;\n  border: 0;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n  font-size: 12px;\n}\n\n.ui-tab:hover { background: var(--panel-2); color: var(--ink); }\n.ui-tab[data-active='true'] { background: var(--panel-3); color: var(--ink); }\n\n.ui-list-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  min-height: 44px;\n  padding: 0 12px;\n  border-bottom: 1px solid var(--line);\n}\n\n.ui-list-row:last-child { border-bottom: 0; }\n.ui-list-row:hover { background: var(--panel-2); }\n\n.ui-splitter {\n  flex: 0 0 5px;\n  align-self: stretch;\n  border-radius: 3px;\n  cursor: col-resize;\n  background: transparent;\n}\n\n.ui-splitter:hover,\n.ui-splitter[data-dragging='true'] { background: var(--accent-soft); }\n\n.ui-splitter[data-direction='horizontal'] { cursor: row-resize; }\n\n.ui-virtual {\n  position: relative;\n  overflow: auto;\n  contain: strict;\n}\n\n.ui-virtual-spacer { position: relative; width: 100%; }\n\n.ui-skeleton {\n  border-radius: 5px;\n  background: linear-gradient(90deg, var(--panel-2) 25%, var(--panel-3) 37%, var(--panel-2) 63%);\n  background-size: 400% 100%;\n  animation: ui-skeleton 1.2s ease-in-out infinite;\n}\n\n@keyframes ui-skeleton {\n  from { background-position: 100% 50%; }\n  to { background-position: 0 50%; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ui-toast,\n  .ui-skeleton { animation: none; }\n}\n"}
+  const workbenchCss = `${"/* src/tokens.css */\n:root,\n:host {\n  --bg: #080b10;\n  --bg-soft: #0b1017;\n  --panel: #0f141c;\n  --panel-2: #0b1017;\n  --panel-3: #131a24;\n  --line: #1c2532;\n  --line-strong: #2a3646;\n  --ink: #e8eef7;\n  --dim: #8a99ad;\n  --faint: #5a687b;\n  --green: #3ddc97;\n  --green-soft: rgba(61, 220, 151, 0.12);\n  --green-line: rgba(61, 220, 151, 0.38);\n  --red: #ff6b81;\n  --red-soft: rgba(255, 107, 129, 0.12);\n  --red-line: rgba(255, 107, 129, 0.38);\n  --amber: #f5c451;\n  --amber-soft: rgba(245, 196, 81, 0.12);\n  --amber-line: rgba(245, 196, 81, 0.36);\n  --blue: #6cb6ff;\n  --blue-soft: rgba(108, 182, 255, 0.12);\n  --purple: #b899ff;\n  --purple-soft: rgba(184, 153, 255, 0.12);\n  --accent: #5eead4;\n  --accent-soft: rgba(94, 234, 212, 0.12);\n  --chg-add: rgba(46, 160, 67, 0.62);\n  --chg-del: rgba(248, 81, 73, 0.55);\n  --word-hl: rgba(56, 139, 253, 0.35);\n  --tok-keyword: #ff7b72;\n  --tok-string: #a5d6ff;\n  --tok-comment: #8b949e;\n  --tok-number: #79c0ff;\n  --grid: rgba(255, 255, 255, 0.022);\n  --shadow: 0 24px 60px rgba(0, 0, 0, 0.48);\n  --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.28);\n  --sans:\n    ui-sans-serif,\n    system-ui,\n    -apple-system,\n    \"Segoe UI\",\n    \"PingFang SC\",\n    \"Microsoft YaHei\",\n    sans-serif;\n  --mono:\n    ui-monospace,\n    SFMono-Regular,\n    \"JetBrains Mono\",\n    Menlo,\n    Consolas,\n    \"Liberation Mono\",\n    monospace;\n  --top-h: 64px;\n  --left-w: 320px;\n  --right-w: 360px;\n  --composer-h: 106px;\n  --radius: 11px;\n  --radius-sm: 7px;\n  color-scheme: dark;\n}\n:root[data-theme=light],\n:host([data-theme=\"light\"]),\n#root[data-theme=light] {\n  --bg: #ffffff;\n  --bg-soft: #f6f8fa;\n  --panel: #ffffff;\n  --panel-2: #f6f8fa;\n  --panel-3: #eef1f4;\n  --line: #d8dee4;\n  --line-strong: #afb8c1;\n  --ink: #1f2328;\n  --dim: #59636e;\n  --faint: #818b98;\n  --green: #1a7f37;\n  --green-soft: #e6ffec;\n  --green-line: rgba(26, 127, 55, 0.3);\n  --red: #cf222e;\n  --red-soft: #ffebe9;\n  --red-line: rgba(207, 34, 46, 0.3);\n  --amber: #9a6700;\n  --amber-soft: #fff8c5;\n  --amber-line: rgba(154, 103, 0, 0.3);\n  --blue: #0969da;\n  --blue-soft: #ddf4ff;\n  --purple: #8250df;\n  --purple-soft: #fbefff;\n  --accent: #0969da;\n  --accent-soft: #ddf4ff;\n  --chg-add: #7ee2a8;\n  --chg-del: #ffa198;\n  --word-hl: #c2e0ff;\n  --tok-keyword: #cf222e;\n  --tok-string: #0a3069;\n  --tok-comment: #6e7781;\n  --tok-number: #0550ae;\n  --grid: rgba(31, 35, 40, 0.02);\n  --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n  --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n  color-scheme: light;\n}\n@media (prefers-color-scheme: light) {\n  :root:not([data-theme]) {\n    --bg: #ffffff;\n    --bg-soft: #f6f8fa;\n    --panel: #ffffff;\n    --panel-2: #f6f8fa;\n    --panel-3: #eef1f4;\n    --line: #d8dee4;\n    --line-strong: #afb8c1;\n    --ink: #1f2328;\n    --dim: #59636e;\n    --faint: #818b98;\n    --green: #1a7f37;\n    --green-soft: #e6ffec;\n    --green-line: rgba(26, 127, 55, 0.3);\n    --red: #cf222e;\n    --red-soft: #ffebe9;\n    --red-line: rgba(207, 34, 46, 0.3);\n    --amber: #9a6700;\n    --amber-soft: #fff8c5;\n    --amber-line: rgba(154, 103, 0, 0.3);\n    --blue: #0969da;\n    --blue-soft: #ddf4ff;\n    --purple: #8250df;\n    --purple-soft: #fbefff;\n    --accent: #0969da;\n    --accent-soft: #ddf4ff;\n    --chg-add: #7ee2a8;\n    --chg-del: #ffa198;\n    --word-hl: #c2e0ff;\n    --tok-keyword: #cf222e;\n    --tok-string: #0a3069;\n    --tok-comment: #6e7781;\n    --tok-number: #0550ae;\n    --grid: rgba(31, 35, 40, 0.02);\n    --shadow: 0 16px 40px rgba(31, 35, 40, 0.12);\n    --shadow-soft: 0 6px 18px rgba(31, 35, 40, 0.06);\n    color-scheme: light;\n  }\n}\n\n/* src/base.css */\n* {\n  box-sizing: border-box;\n}\nhtml,\nbody,\n#root {\n  height: 100%;\n}\nhtml {\n  background: var(--bg);\n}\nbody {\n  margin: 0;\n  overflow: hidden;\n}\n#root {\n  overflow: hidden;\n  color: var(--ink);\n  font: 13px/1.5 var(--sans);\n  background:\n    radial-gradient(\n      900px 520px at 8% -10%,\n      var(--accent-soft),\n      transparent 62%),\n    radial-gradient(\n      760px 440px at 98% 0%,\n      var(--blue-soft),\n      transparent 60%),\n    linear-gradient(var(--grid) 1px, transparent 1px),\n    linear-gradient(\n      90deg,\n      var(--grid) 1px,\n      transparent 1px),\n    var(--bg);\n  background-size:\n    auto,\n    auto,\n    28px 28px,\n    28px 28px,\n    auto;\n  -webkit-font-smoothing: antialiased;\n}\n:root[data-theme=light] #root,\n:host([data-theme=\"light\"]) #root,\n#root[data-theme=light] {\n  background: var(--bg);\n}\nbutton,\ninput,\ntextarea {\n  font: inherit;\n  color: inherit;\n}\nbutton {\n  cursor: pointer;\n}\na {\n  color: var(--accent);\n}\ncode,\npre {\n  font-family: var(--mono);\n}\n::selection {\n  background: color-mix(in srgb, var(--accent) 30%, transparent);\n}\n:focus-visible {\n  outline: 2px solid var(--accent);\n  outline-offset: 2px;\n}\n* {\n  scrollbar-width: thin;\n  scrollbar-color: var(--line-strong) transparent;\n}\n*::-webkit-scrollbar {\n  width: 9px;\n  height: 9px;\n}\n*::-webkit-scrollbar-thumb {\n  background: var(--line-strong);\n  border-radius: 99px;\n  border: 2px solid transparent;\n  background-clip: padding-box;\n}\n*::-webkit-scrollbar-track {\n  background: transparent;\n}\n.mono {\n  font-family: var(--mono);\n}\n.muted {\n  color: var(--dim);\n}\n.faint {\n  color: var(--faint);\n}\n.btn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 6px;\n  height: 30px;\n  padding: 0 11px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  font-size: 12px;\n  white-space: nowrap;\n  transition:\n    background-color 0.12s,\n    border-color 0.12s,\n    color 0.12s;\n}\n.btn:hover {\n  background: var(--panel-3);\n  border-color: var(--line-strong);\n}\n.btn:disabled {\n  opacity: 0.45;\n  cursor: not-allowed;\n}\n.btnPrimary {\n  background: var(--green);\n  border-color: var(--green);\n  color: #04120c;\n  font-weight: 600;\n}\n.btnPrimary:hover {\n  background: color-mix(in srgb, var(--green) 86%, white);\n  border-color: color-mix(in srgb, var(--green) 86%, white);\n}\n:root[data-theme=light] .btnPrimary,\n:host([data-theme=\"light\"]) .btnPrimary {\n  color: #fff;\n}\n.btnGhost {\n  background: transparent;\n  border-color: transparent;\n  color: var(--dim);\n}\n.btnGhost:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n.btnDanger {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n.btnSmall {\n  height: 26px;\n  padding: 0 8px;\n  font-size: 11px;\n}\n.iconBtn {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 28px;\n  height: 28px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n}\n.iconBtn:hover {\n  background: var(--panel-2);\n  border-color: var(--line);\n  color: var(--ink);\n}\n.chip {\n  display: inline-flex;\n  align-items: center;\n  gap: 5px;\n  height: 22px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 10px/1 var(--mono);\n  white-space: nowrap;\n}\n.badge {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font: 9px/1.4 var(--mono);\n  letter-spacing: 0.04em;\n  white-space: nowrap;\n}\n.badgeGreen {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n.badgeRed {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n.badgeAmber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n.badgeBlue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 34%, transparent);\n  background: var(--blue-soft);\n}\n.badgePurple {\n  color: var(--purple);\n  border-color: color-mix(in srgb, var(--purple) 34%, transparent);\n  background: var(--purple-soft);\n}\n.input {\n  width: 100%;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background: var(--panel-2);\n  color: var(--ink);\n  padding: 8px 10px;\n  font-size: 12px;\n}\n.input::placeholder {\n  color: var(--faint);\n}\n.input:focus {\n  outline: none;\n  border-color: var(--accent);\n}\n.chg {\n  border-radius: 2px;\n  background: var(--chg, var(--chg-add));\n}\n.tok-keyword {\n  color: var(--tok-keyword);\n}\n.tok-string {\n  color: var(--tok-string);\n}\n.tok-comment {\n  color: var(--tok-comment);\n}\n.tok-number {\n  color: var(--tok-number);\n}\n.tok-literal {\n  color: var(--blue);\n}\n@media (prefers-reduced-motion: reduce) {\n  *,\n  *::before,\n  *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n\n/* src/primitives.css */\n.ui-toolbar {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n}\n.ui-panel {\n  border: 1px solid var(--line);\n  border-radius: var(--radius);\n  background: var(--panel);\n}\n.ui-card {\n  border: 1px solid var(--line);\n  border-radius: var(--radius);\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n}\n.ui-card-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-height: 38px;\n  padding: 0 12px;\n  border-bottom: 1px solid var(--line);\n  color: var(--dim);\n  font-size: 12px;\n  font-weight: 600;\n}\n.ui-tag {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  height: 20px;\n  padding: 0 7px;\n  border: 1px solid var(--line);\n  border-radius: 999px;\n  background: var(--panel-2);\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1;\n  white-space: nowrap;\n}\n.ui-tag-green {\n  color: var(--green);\n  border-color: var(--green-line);\n  background: var(--green-soft);\n}\n.ui-tag-red {\n  color: var(--red);\n  border-color: var(--red-line);\n  background: var(--red-soft);\n}\n.ui-tag-amber {\n  color: var(--amber);\n  border-color: var(--amber-line);\n  background: var(--amber-soft);\n}\n.ui-tag-blue {\n  color: var(--blue);\n  border-color: color-mix(in srgb, var(--blue) 35%, transparent);\n  background: var(--blue-soft);\n}\n.ui-tag-accent {\n  color: var(--accent);\n  border-color: color-mix(in srgb, var(--accent) 35%, transparent);\n  background: var(--accent-soft);\n}\n.ui-tag-muted {\n  color: var(--faint);\n  border-color: transparent;\n  background: transparent;\n}\n.ui-badge {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  min-width: 18px;\n  height: 18px;\n  padding: 0 5px;\n  border-radius: 5px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 600 10px/1 var(--mono);\n}\n.ui-select {\n  height: 32px;\n  padding: 0 28px 0 10px;\n  border: 1px solid var(--line);\n  border-radius: var(--radius-sm);\n  background:\n    var(--panel-2) linear-gradient(\n      45deg,\n      transparent 50%,\n      var(--dim) 50%) calc(100% - 13px) 13px / 5px 5px no-repeat,\n    linear-gradient(\n      135deg,\n      var(--dim) 50%,\n      transparent 50%) calc(100% - 8px) 13px / 5px 5px no-repeat;\n  color: var(--ink);\n  font: inherit;\n  font-size: 12px;\n  appearance: none;\n}\n.ui-select:focus {\n  outline: 2px solid var(--accent);\n  outline-offset: 1px;\n}\n.ui-empty {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: 8px;\n  padding: 28px 24px;\n  border: 1px dashed var(--line-strong);\n  border-radius: var(--radius);\n  color: var(--dim);\n  font-size: 13px;\n}\n.ui-empty strong {\n  color: var(--ink);\n  font-size: 14px;\n}\n.ui-modal-backdrop {\n  position: fixed;\n  inset: 0;\n  z-index: 200;\n  display: grid;\n  place-items: center;\n  padding: 24px;\n  background: color-mix(in srgb, var(--bg) 72%, transparent);\n  backdrop-filter: blur(3px);\n}\n.ui-modal {\n  width: min(520px, 100%);\n  max-height: calc(100vh - 48px);\n  overflow: auto;\n  border: 1px solid var(--line-strong);\n  border-radius: var(--radius);\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n.ui-modal-head {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  padding: 12px 14px;\n  border-bottom: 1px solid var(--line);\n}\n.ui-modal-body {\n  padding: 14px;\n}\n.ui-modal-actions {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  padding: 0 14px 14px;\n}\n.ui-toast {\n  position: fixed;\n  top: calc(var(--top-h) + 14px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 220;\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  max-width: min(560px, calc(100vw - 32px));\n  padding: 9px 13px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow-soft);\n  color: var(--ink);\n  font-size: 12px;\n  animation: ui-toast-in 0.16s ease-out;\n}\n.ui-toast-dot {\n  width: 6px;\n  height: 6px;\n  border-radius: 50%;\n  background: var(--blue);\n  flex: none;\n}\n.ui-toast-success .ui-toast-dot {\n  background: var(--green);\n}\n.ui-toast-error .ui-toast-dot {\n  background: var(--red);\n}\n@keyframes ui-toast-in {\n  from {\n    opacity: 0;\n    transform: translate(-50%, -4px);\n  }\n  to {\n    opacity: 1;\n    transform: translate(-50%, 0);\n  }\n}\n.ui-tooltip {\n  position: relative;\n  display: inline-flex;\n  min-width: 0;\n}\n.ui-tooltip-content {\n  position: absolute;\n  bottom: calc(100% + 6px);\n  left: 50%;\n  z-index: 80;\n  transform: translateX(-50%);\n  max-width: 280px;\n  padding: 4px 7px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-3);\n  color: var(--ink);\n  box-shadow: var(--shadow-soft);\n  font-size: 11px;\n  line-height: 1.4;\n  white-space: nowrap;\n  pointer-events: none;\n}\n.ui-tooltip:hover .ui-tooltip-content,\n.ui-tooltip:focus-within .ui-tooltip-content {\n  display: block;\n}\n.ui-tooltip-content {\n  display: none;\n}\n.ui-tabs {\n  display: flex;\n  align-items: center;\n  gap: 2px;\n  min-width: 0;\n}\n.ui-tab {\n  height: 28px;\n  padding: 0 10px;\n  border: 0;\n  border-radius: var(--radius-sm);\n  background: transparent;\n  color: var(--dim);\n  font-size: 12px;\n}\n.ui-tab:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n.ui-tab[data-active=true] {\n  background: var(--panel-3);\n  color: var(--ink);\n}\n.ui-list-row {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  min-width: 0;\n  min-height: 44px;\n  padding: 0 12px;\n  border-bottom: 1px solid var(--line);\n}\n.ui-list-row:last-child {\n  border-bottom: 0;\n}\n.ui-list-row:hover {\n  background: var(--panel-2);\n}\n.ui-splitter {\n  flex: 0 0 5px;\n  align-self: stretch;\n  border-radius: 3px;\n  cursor: col-resize;\n  background: transparent;\n}\n.ui-splitter:hover,\n.ui-splitter[data-dragging=true] {\n  background: var(--accent-soft);\n}\n.ui-splitter[data-direction=horizontal] {\n  cursor: row-resize;\n}\n.ui-virtual {\n  position: relative;\n  overflow: auto;\n  contain: strict;\n}\n.ui-virtual-spacer {\n  position: relative;\n  width: 100%;\n}\n.ui-skeleton {\n  border-radius: 5px;\n  background:\n    linear-gradient(\n      90deg,\n      var(--panel-2) 25%,\n      var(--panel-3) 37%,\n      var(--panel-2) 63%);\n  background-size: 400% 100%;\n  animation: ui-skeleton 1.2s ease-in-out infinite;\n}\n@keyframes ui-skeleton {\n  from {\n    background-position: 100% 50%;\n  }\n  to {\n    background-position: 0 50%;\n  }\n}\n@media (prefers-reduced-motion: reduce) {\n  .ui-toast,\n  .ui-skeleton {\n    animation: none;\n  }\n}\n.ui-page {\n  width: 100%;\n  max-width: 1280px;\n  margin: 0 auto;\n  padding: 32px 32px 72px;\n}\n.ui-page-header {\n  display: flex;\n  align-items: flex-end;\n  justify-content: space-between;\n  gap: 16px;\n}\n.ui-page-title {\n  margin: 0 0 5px;\n  font-size: 26px;\n  line-height: 1.25;\n  letter-spacing: -0.01em;\n}\n.ui-page-lead {\n  margin: 0;\n  color: var(--dim);\n  font-size: 13px;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n.ui-page-lead code,\n.ui-page-note code {\n  color: var(--ink);\n}\n.ui-page-note {\n  margin: 18px 0 0;\n  color: var(--faint);\n  font-size: 11px;\n}\n@media (max-width: 760px) {\n  .ui-page {\n    padding: 20px 16px 48px;\n  }\n  .ui-page-header {\n    align-items: flex-start;\n    flex-direction: column;\n  }\n}\n.ui-comment-body {\n  padding: 8px 12px 12px;\n  color: var(--ink);\n  font-size: 13px;\n  line-height: 1.7;\n}\n.ui-comment-body-text {\n  white-space: pre-wrap;\n  overflow-wrap: anywhere;\n}\n.ui-comment-body-image {\n  display: block;\n  margin: 6px 0;\n}\n.ui-comment-body-image img {\n  display: block;\n  max-width: 100%;\n  max-height: 280px;\n  border: 1px solid var(--line);\n  border-radius: 5px;\n  background: var(--panel-2);\n}\n.ui-note-list {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n}\n.ui-note {\n  padding: 12px 14px;\n  border-top: 1px solid var(--line);\n}\n.ui-note:first-child {\n  border-top: 0;\n}\n.ui-note .ui-comment-body {\n  padding: 0;\n}\n.ui-note-head {\n  display: flex;\n  align-items: baseline;\n  justify-content: space-between;\n  gap: 8px;\n  margin-bottom: 4px;\n  color: var(--faint);\n  font: 10.5px/1.6 var(--mono);\n}\n.ui-note-head strong {\n  color: var(--ink);\n  font: 600 12px/1.5 var(--sans);\n}\n.ui-note-empty {\n  padding: 18px 14px;\n  color: var(--dim);\n  font-size: 12px;\n}\n.ui-note-composer {\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  padding: 12px 14px;\n  border-top: 1px solid var(--line);\n}\n.ui-note-composer textarea {\n  min-height: 86px;\n  resize: vertical;\n}\n.ui-note-composer-row {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n}\n.ui-note-composer-row .input {\n  max-width: 180px;\n}\n.ui-note-composer-row .btn {\n  margin-left: auto;\n}\n.ui-note-hint {\n  color: var(--faint);\n  font-size: 10.5px;\n}\n.ui-pager {\n  display: flex;\n  align-items: center;\n  justify-content: center;\n  gap: 12px;\n  margin: 20px 0 0;\n  color: var(--dim);\n  font-size: 12px;\n}\n.ui-file-icon {\n  display: inline-flex;\n  flex: none;\n}\n.ui-file-icon svg {\n  width: 100%;\n  height: 100%;\n}\n\n/* src/styles.css */\n._root_q13bw_1 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n\n._select_q13bw_8 {\n  min-width: 0;\n  max-width: 360px;\n  padding: 4px 26px 4px 8px;\n  border: 1px solid var(--line-strong);\n  border-radius: 6px;\n  background: var(--panel-2);\n  color: var(--ink);\n  font: 11.5px var(--mono);\n  text-overflow: ellipsis;\n  cursor: pointer;\n}\n\n._select_q13bw_8:focus-visible {\n  outline: 1px solid var(--accent);\n}\n\n._select_q13bw_8:disabled {\n  color: var(--dim);\n  cursor: progress;\n}\n\n._busy_q13bw_30 {\n  color: var(--amber);\n  font: 11px var(--mono);\n  white-space: nowrap;\n}\n\n._dirty_q13bw_36 {\n  color: var(--amber);\n  font-size: 9px;\n  line-height: 1;\n}\n\n@media (max-width: 760px) {\n  ._select_q13bw_8 {\n    max-width: 180px;\n    font-size: 11px;\n  }\n}\n._root_u24ji_1 { position: relative; }\n._trigger_u24ji_2 { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }\n._triggerCount_u24ji_3 { display: inline-grid; place-items: center; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); color: inherit; font: 10px/1 var(--mono); }\n._goodbye_u24ji_4 { display: grid; place-items: center; gap: 6px; height: 100%; padding: 40px; color: var(--dim); text-align: center; }\n._goodbyeMark_u24ji_5 { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; background: var(--panel-3); color: var(--ink); font: 600 14px var(--mono); }\n._goodbye_u24ji_4 h1 { margin: 6px 0 0; color: var(--ink); font-size: 18px; }\n._goodbye_u24ji_4 p { margin: 0; font-size: 12px; }\n\n._overlay_u24ji_9 { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 24px; background: rgba(1, 4, 9, 0.62); backdrop-filter: blur(2px); }\n._panel_u24ji_10 { display: flex; flex-direction: column; width: min(760px, 100%); max-height: min(84vh, 900px); border: 1px solid var(--line-strong); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); overflow: hidden; }\n._head_u24ji_11 { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._head_u24ji_11 b { display: block; color: var(--ink); font-size: 14px; font-weight: 650; }\n._head_u24ji_11 span { display: block; margin-top: 2px; color: var(--faint); font-size: 11.5px; }\n._close_u24ji_14 { width: 28px; height: 28px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 21px; line-height: 1; }\n._close_u24ji_14:hover { background: var(--panel-3); color: var(--ink); }\n._body_u24ji_16 { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; padding: 16px; }\n._summaryLabel_u24ji_17 { display: flex; flex-direction: column; gap: 6px; }\n._summaryLabel_u24ji_17 > span { color: var(--dim); font-size: 11.5px; }\n._summaryHint_u24ji_19 { margin-top: -4px; color: var(--faint); font-size: 10.5px; text-align: right; }\n._summary_u24ji_17 { width: 100%; min-height: 74px; max-height: 200px; padding: 9px 10px; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--panel-2); color: var(--ink); font: 12.5px/1.6 var(--sans); resize: vertical; }\n._summary_u24ji_17:focus { outline: 2px solid var(--blue-soft); border-color: var(--blue); }\n\n._decisions_u24ji_23 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }\n._decisions_u24ji_23 legend { margin-bottom: 6px; padding: 0; color: var(--dim); font-size: 11.5px; }\n._decision_u24ji_23 { position: relative; display: flex; align-items: flex-start; gap: 8px; padding: 10px 10px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); cursor: pointer; }\n._decision_u24ji_23:hover { border-color: var(--line-strong); }\n._decisionOn_u24ji_27 { border-color: var(--blue); background: var(--blue-soft); }\n._decision_u24ji_23 input { position: absolute; opacity: 0; pointer-events: none; }\n._dot_u24ji_29 { flex: none; width: 13px; height: 13px; margin-top: 2px; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--panel); }\n._decisionOn_u24ji_27 ._dot_u24ji_29 { border: 4px solid var(--blue); background: var(--panel); }\n._decision_u24ji_23 b { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }\n._decision_u24ji_23 em { display: block; margin-top: 2px; color: var(--faint); font-size: 10.5px; font-style: normal; line-height: 1.45; }\n\n._pending_u24ji_34 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); overflow: hidden; }\n._pendingHead_u24ji_35 { display: flex; align-items: center; gap: 7px; width: 100%; padding: 9px 11px; border: 0; background: transparent; color: var(--ink); text-align: left; }\n._pendingHead_u24ji_35:hover { background: var(--panel-3); }\n._pendingHead_u24ji_35 b { font-size: 12px; font-weight: 600; }\n._pendingHead_u24ji_35 em { margin-left: auto; color: var(--faint); font-size: 10.5px; font-style: normal; }\n._pendingCount_u24ji_39 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 10px/1.4 var(--mono); text-align: center; }\n._chevron_u24ji_40 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_u24ji_41 { transform: rotate(0deg); }\n._pendingList_u24ji_42 { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0 10px 10px; list-style: none; }\n._pendingEmpty_u24ji_43 { padding: 2px 11px 12px 29px; color: var(--faint); font-size: 11.5px; }\n._pendingRow_u24ji_44 { padding: 8px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); }\n._pendingMeta_u24ji_45 { display: flex; align-items: center; gap: 7px; min-width: 0; }\n._pendingWhere_u24ji_46 { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.6 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._outOfRange_u24ji_47 { flex: none; padding: 1px 6px; border: 1px solid var(--amber-line); border-radius: 99px; background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n._pendingTime_u24ji_48 { margin-left: auto; flex: none; color: var(--faint); font: 10px/1.6 var(--mono); }\n._delete_u24ji_49 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--faint); }\n._delete_u24ji_49:hover { background: var(--red-soft); color: var(--red); }\n._snippet_u24ji_51 { margin: 6px 0 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); font: 10.5px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }\n\n._export_u24ji_53 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); }\n._export_u24ji_53 summary { padding: 8px 11px; color: var(--dim); font-size: 11.5px; cursor: pointer; }\n._exportRow_u24ji_55 { display: flex; align-items: center; gap: 8px; padding: 6px 11px 8px; border-top: 1px solid var(--line); }\n._exportRow_u24ji_55 b { flex: none; width: 68px; color: var(--ink); font-size: 11px; }\n._exportRow_u24ji_55 span { flex: 1; min-width: 0; color: var(--faint); font-size: 10.5px; }\n._small_u24ji_58 { flex: none; height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--ink); font-size: 11px; }\n._small_u24ji_58:hover { border-color: var(--blue); color: var(--blue); }\n\n._error_u24ji_61 { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border: 1px solid var(--red-line); border-radius: 7px; background: var(--red-soft); }\n._error_u24ji_61 b { color: var(--red); font-size: 11.5px; }\n._error_u24ji_61 span { color: var(--ink); font-size: 11.5px; line-height: 1.5; overflow-wrap: anywhere; }\n._error_u24ji_61 em { color: var(--dim); font-size: 10.5px; font-style: normal; }\n\n._foot_u24ji_66 { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; border-top: 1px solid var(--line); background: var(--panel-2); }\n._footLeft_u24ji_67, ._footRight_u24ji_67 { display: flex; align-items: center; gap: 8px; min-width: 0; }\n._discard_u24ji_68 { height: 26px; padding: 0 9px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); color: var(--red); font-size: 11.5px; }\n._discard_u24ji_68:hover { border-color: var(--red); background: var(--red-soft); }\n._discardConfirm_u24ji_70 { border-color: var(--red); background: var(--red-soft); }\n._link_u24ji_71 { height: 24px; padding: 0 4px; border: 0; background: transparent; color: var(--faint); font-size: 11px; }\n._link_u24ji_71:hover { color: var(--ink); text-decoration: underline; }\n._hint_u24ji_73 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._primary_u24ji_74 { min-width: 92px; }\n._spinner_u24ji_75 { width: 11px; height: 11px; margin-right: 6px; border: 1.5px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: _spin_u24ji_75 0.7s linear infinite; }\n@keyframes _spin_u24ji_75 { to { transform: rotate(360deg); } }\n\n@media (max-width: 760px) {\n  ._overlay_u24ji_9 { padding: 10px; }\n  ._decisions_u24ji_23 { grid-template-columns: minmax(0, 1fr); }\n  ._foot_u24ji_66 { align-items: flex-start; flex-direction: column; }\n  ._footRight_u24ji_67 { width: 100%; justify-content: flex-end; }\n  ._hint_u24ji_73 { display: none; }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  ._spinner_u24ji_75 { animation-duration: 1.6s; }\n}\n\n._decisionOff_u24ji_90 { opacity: 0.55; cursor: not-allowed; }\n._decisionOff_u24ji_90:hover { border-color: var(--line); }\n._decisionOff_u24ji_90 input { cursor: not-allowed; }\n._selfNote_u24ji_93 { margin: -4px 0 0; color: var(--faint); font-size: 10.5px; line-height: 1.5; }\n._selfNote_u24ji_93 b { color: var(--dim); font-weight: 600; }\n._root_10eys_1 { position: relative; }\n._menu_10eys_2 {\n  position: absolute;\n  top: calc(100% + 8px);\n  right: 0;\n  z-index: 90;\n  width: 178px;\n  padding: 5px;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._row_10eys_14 { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--dim); font-size: 12px; text-align: left; }\n._row_10eys_14:hover { background: var(--panel-2); color: var(--ink); }\n._row_10eys_14[data-active='true'] { background: var(--blue-soft); color: var(--ink); }\n._row_10eys_14 span { flex: 1; }\n._root_vdixo_1 { position: relative; display: flex; flex: none; }\n\n/* 高度跟随标题行：不改变顶栏（--top-h）高度，也不推开下面的内容。 */\n._badge_vdixo_4 {\n  display: inline-flex;\n  align-items: center;\n  gap: 4px;\n  height: 18px;\n  padding: 0 6px;\n  border: 1px solid var(--amber-line);\n  border-radius: 999px;\n  background: var(--amber-soft);\n  color: var(--amber);\n  font: 9.5px/1 var(--mono);\n  white-space: nowrap;\n  cursor: pointer;\n}\n\n._badge_vdixo_4:hover, ._badge_vdixo_4:focus-visible { border-color: var(--amber); }\n._dot_vdixo_20 { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }\n\n._panel_vdixo_22 {\n  position: absolute;\n  top: calc(100% + 9px);\n  left: -4px;\n  z-index: 130;\n  display: flex;\n  flex-direction: column;\n  gap: 8px;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 10px 12px;\n  border: 1px solid var(--line-strong);\n  border-radius: 8px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n  color: var(--ink);\n  font-size: 12px;\n}\n\n._versions_vdixo_41 { display: flex; align-items: center; gap: 6px; color: var(--dim); font: 11px var(--mono); }\n._versions_vdixo_41 b { color: var(--ink); font-weight: 600; }\n._arrow_vdixo_43 { color: var(--faint); }\n\n._notes_vdixo_45 {\n  margin: 0;\n  padding: 0;\n  list-style: none;\n  display: flex;\n  flex-direction: column;\n  gap: 3px;\n  max-height: 92px;\n  overflow: hidden;\n  color: var(--dim);\n  font-size: 11px;\n  line-height: 1.5;\n}\n._notes_vdixo_45 li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._notes_vdixo_45 li::before { content: '·'; margin-right: 5px; color: var(--faint); }\n\n._notesLink_vdixo_61 { color: var(--blue); font-size: 11px; text-decoration: none; }\n._notesLink_vdixo_61:hover { text-decoration: underline; }\n\n._actions_vdixo_64 { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }\n._dismiss_vdixo_65 {\n  padding: 0;\n  border: 0;\n  background: transparent;\n  color: var(--faint);\n  font-size: 11px;\n  cursor: pointer;\n}\n._dismiss_vdixo_65:hover { color: var(--ink); }\n._update_vdixo_74 { text-decoration: none; }\n\n@media(max-width: 650px) {\n  ._panel_vdixo_22 { left: -32px; }\n}\n._top_jr9rb_1 { flex: none; height: var(--top-h); display: flex; align-items: center; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; min-width: 0; z-index: 20; }\n._mark_jr9rb_2 { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 12px var(--mono); }\n._identity_jr9rb_3 { min-width: 100px; max-width: 32%; display: flex; flex-direction: column; gap: 3px; }\n._repo_jr9rb_4 { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._branchRow_jr9rb_5 { display: flex; align-items: center; gap: 6px; color: var(--dim); min-width: 0; }\n._branch_jr9rb_5 { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--blue); font: 12px var(--mono); }\n._local_jr9rb_7 { font-size: 10px; white-space: nowrap; color: var(--dim); }\n._base_jr9rb_8 { min-width: 0; max-width: 560px; padding: 3px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel-2); color: var(--dim); font: 11px var(--mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }\n._base_jr9rb_8[data-warn='true'] { color: var(--amber); border-color: var(--amber-line); background: var(--amber-soft); }\n._stats_jr9rb_10 { display: flex; align-items: center; gap: 7px; margin-left: auto; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._plus_jr9rb_11 { color: var(--green); font: 600 11px var(--mono); }._minus_jr9rb_11 { color: var(--red); font: 600 11px var(--mono); }\n._actions_jr9rb_12 { display: flex; align-items: center; gap: 10px; margin-left: auto; flex: none; }\n._actions_jr9rb_12 > button { font-size: 12px; }\n._searchWrap_jr9rb_14 { display: flex; }\n._searchWrap_jr9rb_14 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._searchWrap_jr9rb_14 button:hover { border-color: var(--line-strong); color: var(--ink); }\n._wideOnly_jr9rb_17, ._narrowOnly_jr9rb_17 { display: flex; gap: 5px; }\n._themeWrap_jr9rb_18 { display: flex; flex: none; }\n._narrowOnly_jr9rb_17 { display: none; }\n._wideOnly_jr9rb_17 button, ._narrowOnly_jr9rb_17 button { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._wideOnly_jr9rb_17 button[aria-pressed='true'], ._narrowOnly_jr9rb_17 button[aria-pressed='true'] { color: var(--ink); background: var(--panel-3); }\n._wideOnly_jr9rb_17 button:hover, ._narrowOnly_jr9rb_17 button:hover { border-color: var(--line-strong); }\n@media(max-width: 1400px) { ._stats_jr9rb_10 { display: none; } ._local_jr9rb_7 { display: none; } ._top_jr9rb_1 { gap: 10px; padding-inline: 16px; } }\n@media(max-width: 1200px) { ._base_jr9rb_8 { max-width: 300px; } }\n@media(max-width: 1000px) { ._wideOnly_jr9rb_17 { display: none; }._narrowOnly_jr9rb_17 { display: flex; } ._base_jr9rb_8 { display: none; } }\n@media(max-width: 650px) { ._top_jr9rb_1 { gap: 8px; padding-inline: 10px; } ._mark_jr9rb_2 { display: none; } ._identity_jr9rb_3 { max-width: 35%; min-width: 60px; } ._actions_jr9rb_12 > button { display: none; } ._repo_jr9rb_4 { font-size: 12px; } }\n\n/* 独立页面模式的出口：返回 GitHub 原 PR 页面。 */\n._back_jr9rb_29 { flex: none; padding: 4px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._back_jr9rb_29:hover { border-color: var(--line-strong); color: var(--ink); }\n@media (max-width: 1200px) { ._back_jr9rb_29 { padding: 4px 6px; } }\n\n/* 回到 diff 顶部：滚动超过一屏才可用。 */\n._toTop_jr9rb_34 { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel-2); color: var(--dim); }\n._toTop_jr9rb_34:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._toTop_jr9rb_34:disabled { opacity: 0.35; cursor: default; }\n._card_1c4mo_1 { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow: clip; scroll-margin-top: 12px; margin-bottom: 14px }\n._isViewed_1c4mo_2 { border-color: var(--line); }\n._isViewed_1c4mo_2 ._head_1c4mo_3 { opacity: 0.72; }\n._head_1c4mo_3 { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel-2); min-height: 38px; }\n._toggle_1c4mo_5 { border: 0; background: transparent; color: var(--dim); cursor: pointer; }\n._path_1c4mo_6 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font: 12px var(--mono); }\n._dir_1c4mo_7 { color: var(--faint); }\n._oldPath_1c4mo_8 { color: var(--faint); text-decoration: line-through; }\n._arrow_1c4mo_9 { margin: 0 4px; color: var(--faint); }\n._fileIcon_1c4mo_10 { margin-right: -2px; }\n._path_1c4mo_6 b { font-weight: 600; }\n._viewed_1c4mo_12 { flex: none; display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 3px 7px; border: 1px solid var(--line); border-radius: 5px; color: var(--dim); font: 11px var(--sans); cursor: pointer; user-select: none; }\n._viewed_1c4mo_12:hover { border-color: var(--line-strong); color: var(--ink); }\n._viewed_1c4mo_12 input { width: 13px; height: 13px; accent-color: var(--accent); margin: 0; }\n._locate_1c4mo_15 { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: transparent; color: var(--dim); }\n._locate_1c4mo_15:hover { border-color: var(--line-strong); background: var(--blue-soft); color: var(--blue); }\n._locate_1c4mo_15:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }\n._badge_1c4mo_18 { flex: none; font-size: 10px; padding: 1px 4px; border-radius: 3px; }\n._badge_added_1c4mo_19 { color: var(--green); background: var(--green-soft); }\n._badge_removed_1c4mo_20 { color: var(--red); background: var(--red-soft); }\n._badge_modified_1c4mo_21 { color: var(--amber); background: var(--amber-soft); }\n._badge_renamed_1c4mo_22 { color: var(--blue); background: var(--blue-soft); }\n._openAll_1c4mo_23 { flex: none; margin-left: 8px; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._openAll_1c4mo_23:hover:not(:disabled) { border-color: var(--line-strong); color: var(--ink); }\n._openAll_1c4mo_23[aria-pressed='true'] { border-color: var(--line-strong); background: var(--panel-2); color: var(--ink); }\n._openAll_1c4mo_23:disabled { opacity: 0.6; cursor: progress; }\n._copyPath_1c4mo_27 { flex: none; padding: 2px 7px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); color: var(--dim); font: 11px var(--sans); white-space: nowrap; }\n._copyPath_1c4mo_27:hover { border-color: var(--line-strong); color: var(--ink); }\n._fullError_1c4mo_29 { display: flex; align-items: center; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--red); background: var(--red-soft); color: var(--red); font: 11px var(--sans); }\n._fullError_1c4mo_29 button { margin-left: auto; padding: 2px 8px; border: 1px solid var(--red); border-radius: 5px; background: var(--panel); color: var(--red); font: 11px var(--sans); cursor: pointer; }\n._stat_1c4mo_31 { margin-left: auto; display: flex; gap: 6px; flex: none; font: 11px var(--mono); }\n._plus_1c4mo_32 { color: var(--green); }._minus_1c4mo_32 { color: var(--red); }\n._body_1c4mo_33 { font: 12px/22px var(--mono); position: relative; }\n._row_1c4mo_34 { display: grid; grid-template-columns: 48px 48px minmax(0, 1fr); min-height: 22px; }\n._splitMode_1c4mo_35 ._row_1c4mo_34 { grid-template-columns: 48px minmax(0, 1fr) 48px minmax(0, 1fr); }\n._gutter_1c4mo_36 { display: flex; align-items: flex-start; position: relative; border-right: 1px solid var(--line); background: var(--panel-2); user-select: none; color: var(--dim); }\n._lineNo_1c4mo_37 { width: 100%; line-height: 22px; padding: 0 5px 0 0; color: inherit; font: 10px/22px var(--mono); text-align: right; }\n._commentAdd_1c4mo_38 { position: absolute; left: -1px; top: 0; z-index: 2; width: 20px; height: 22px; padding: 0; opacity: 0; border: 0; border-radius: 4px; background: var(--blue); color: var(--panel); font-size: 18px; cursor: pointer; }\n._row_1c4mo_34:hover ._commentAdd_1c4mo_38, ._commentAdd_1c4mo_38:focus-visible { opacity: 1; }\n._cell_1c4mo_40 { min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; height: 22px; }\n._cell_1c4mo_40::-webkit-scrollbar { display: none; }\n._code_1c4mo_42 { display: block; position: relative; height: 22px; white-space: pre; tab-size: 4; padding: 0 12px 0 20px; }\n._source_1c4mo_43 { display: block; white-space: inherit; tab-size: 4; }\n._picked_1c4mo_44 { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }\n._source_1c4mo_43 mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }\n._cell_1c4mo_40[data-scroll-side='before'] ._code_1c4mo_42 { min-width: max(100%, var(--before-w)); }\n._cell_1c4mo_40[data-scroll-side='after'] ._code_1c4mo_42 { min-width: max(100%, var(--after-w)); }\n._sign_1c4mo_48 { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }\n._add_1c4mo_49 { background: var(--green-soft); --chg: var(--chg-add); }\n._del_1c4mo_50 { background: var(--red-soft); --chg: var(--chg-del); }\n._blank_1c4mo_51 { background: var(--bg-soft); }\n._add_1c4mo_49 ._sign_1c4mo_48 { color: var(--green); }._del_1c4mo_50 ._sign_1c4mo_48 { color: var(--red); }\n._target_1c4mo_53 { box-shadow: inset 3px 0 var(--amber); background: var(--amber-soft); }\n._wrap_1c4mo_54 ._cell_1c4mo_40, ._wrap_1c4mo_54 ._code_1c4mo_42 { height: auto; min-height: 22px; }\n._wrap_1c4mo_54 ._cell_1c4mo_40 ._code_1c4mo_42 { min-width: 0; }\n._wrap_1c4mo_54 ._code_1c4mo_42 { white-space: pre-wrap; overflow-wrap: anywhere; }\n/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */\n._gap_1c4mo_58 { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }\n._gapNav_1c4mo_59 { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }\n._gapNav_1c4mo_59 button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }\n._gapNav_1c4mo_59 button + button { border-left: 1px solid var(--line); }\n._gapNav_1c4mo_59 button:hover { background: var(--panel-3); color: var(--ink); }\n._gapLabel_1c4mo_63 { padding: 0; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }\n._gapLabel_1c4mo_63:hover { color: var(--ink); }\n._gapHint_1c4mo_65 { margin-left: auto; padding-right: 10px; color: var(--faint); font: 10px var(--sans); }\n._hunkHead_1c4mo_66 { min-height: 26px; padding: 3px 12px; background: color-mix(in srgb, var(--blue) 7%, var(--panel-2)); color: var(--dim); font: 11px/20px var(--mono); }\n._hunkCurrent_1c4mo_67 { color: var(--ink); box-shadow: inset 3px 0 var(--amber); }\n._clean_1c4mo_68 { padding: 12px; color: var(--dim); font: 12px var(--sans); }\n._hunkHead_1c4mo_66 { display: flex; align-items: center; gap: 10px; }\n._hunkDone_1c4mo_70 { color: var(--faint); }\n._pasteError_1c4mo_71 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._inlineThread_1c4mo_72 { display: flex; flex-direction: column; gap: 8px; margin: 6px 12px 10px; }\n._inlineComment_1c4mo_73 { margin: 8px 12px; padding: 12px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel); font: 12px var(--sans); }\n._inlineComment_1c4mo_73 label { display: block; color: var(--ink); }\n._inlineComment_1c4mo_73 textarea { display: block; width: 100%; min-height: 90px; resize: vertical; padding: 10px; margin: 8px 0; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--bg); color: var(--ink); font: 12px/1.6 var(--sans); }\n._inlineComment_1c4mo_73 > div { display: flex; gap: 8px; justify-content: flex-end; }\n._inlineComment_1c4mo_73 ._shortcut_1c4mo_77 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._scrollbars_1c4mo_78 { position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr); border-top: 1px solid var(--line); background: var(--panel-2); }\n._scrollbars_1c4mo_78[data-split='true'] { grid-template-columns: repeat(2, minmax(0, 1fr)); }\n._railWrap_1c4mo_80 { position: relative; margin-left: 96px; min-width: 0; height: 15px; background: var(--panel-2); }\n._scrollbar_1c4mo_78 { min-width: 0; height: 15px; overflow-x: scroll; overflow-y: hidden; font: 12px var(--mono); scrollbar-width: none; }\n._scrollbars_1c4mo_78[data-split='true'] ._railWrap_1c4mo_80 { margin-left: 48px; }\n._scrollbar_1c4mo_78::-webkit-scrollbar { display: none; }\n._scrollThumb_1c4mo_84 { display: none; position: absolute; left: 0; top: 3px; height: 8px; border-radius: 4px; background: var(--line-strong); cursor: grab; touch-action: none; }\n._scrollThumb_1c4mo_84:hover { background: var(--faint); }\n._scrollThumb_1c4mo_84:active { cursor: grabbing; }\n._beforeTrack_1c4mo_87 { width: max(100%, var(--before-w)); height: 1px; }\n._afterTrack_1c4mo_88 { width: max(100%, var(--after-w)); height: 1px; }\n@media(max-width: 650px) { ._gap_1c4mo_58 em { display: none; } ._viewed_1c4mo_12 span { display: none; } ._path_1c4mo_6 { font-size: 11px; } }\n\n\n/* 正文未到：保留卡片头，正文画骨架行。 */\n._pending_1c4mo_93 { display: flex; flex-direction: column; gap: 9px; padding: 14px 16px 18px; border-top: 1px solid var(--line-soft, var(--line)); }\n._pending_1c4mo_93 span { display: block; height: 13px; border-radius: 3px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _pendingPulse_1c4mo_1 1.3s ease-in-out infinite; }\n@keyframes _pendingPulse_1c4mo_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._pending_1c4mo_93 span { animation: none; } }\n\n/* 行内已有评论：点一下把右侧 Comments 定位到对应线程。 */\n._threadBubble_1c4mo_99 { display: flex; align-items: flex-start; gap: 8px; width: calc(100% - 24px); margin: 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel); text-align: left; }\n._threadBubble_1c4mo_99:hover { border-color: var(--blue); background: var(--panel-2); }\n._threadBubbleResolved_1c4mo_101 { opacity: 0.72; }\n._threadAvatar_1c4mo_102, ._threadAvatarFallback_1c4mo_102 { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._threadAvatarFallback_1c4mo_102 { display: grid; place-items: center; background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._threadBubbleBody_1c4mo_104 { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }\n._threadBubbleHead_1c4mo_105 { display: flex; align-items: center; gap: 6px; min-width: 0; }\n._threadBubbleHead_1c4mo_105 b { color: var(--ink); font-size: 11px; font-weight: 600; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 time { color: var(--faint); font-size: 10px; white-space: nowrap; }\n._threadBubbleHead_1c4mo_105 em { padding: 0 5px; border-radius: 99px; font: 9px/1.5 var(--mono); font-style: normal; white-space: nowrap; }\n._threadPending_1c4mo_109 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._threadResolved_1c4mo_110 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._threadReplies_1c4mo_111 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._threadBubbleText_1c4mo_112 { display: -webkit-box; overflow: hidden; color: var(--dim); font-size: 11.5px; line-height: 1.5; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; white-space: pre-wrap; }\n._comment_1scln_1 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._head_1scln_2 { display: flex; align-items: center; gap: 8px; min-height: 18px; padding: 10px 12px 0; }\n._avatar_1scln_3 { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 9px/1 var(--mono); }\n._where_1scln_4 { max-width: 100%; padding: 0; border: 0; background: none; color: var(--blue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11px/1.6 var(--mono); text-align: left; }\n._where_1scln_4:hover { text-decoration: underline; }\n._head_1scln_2 time { margin-left: auto; color: var(--faint); font: 10.5px/1.6 var(--mono); white-space: nowrap; }\n._actions_1scln_7 { display: flex; align-items: center; justify-content: flex-end; gap: 2px; padding: 2px 12px 9px; }\n._actions_1scln_7 > :first-child { margin-right: auto; }\n._actions_1scln_7 ._btn_1scln_9 { height: 24px; padding: 0 6px; font-size: 11px; }\n._confirm_1scln_10 { margin-right: auto; color: var(--dim); font-size: 11px; }\n._shortcut_1scln_11 { margin-right: auto; color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._error_1scln_12 { margin: 4px 0 0; color: var(--red); font-size: 11px; }\n._resolved_1scln_13 { background: var(--panel-2); }\n._edit_1scln_14 { padding: 8px 10px 4px; }\n._edit_1scln_14 textarea { width: 100%; min-height: 64px; resize: vertical; font-size: 12.5px; }\n._compact_1scln_16 { border-radius: 5px; margin: 0; }\n._compact_1scln_16 ._actions_1scln_7 { padding: 0 6px 6px; }\n@media(max-width: 650px) { ._head_1scln_2 time { display: none; } }\n._range_1sauz_1 {\n  position: relative;\n  flex: none;\n}\n\n._trigger_1sauz_6 {\n  display: inline-flex;\n  align-items: center;\n  gap: 6px;\n  height: 28px;\n  max-width: 230px;\n  padding: 0 8px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--ink);\n  cursor: pointer;\n  white-space: nowrap;\n}\n\n._trigger_1sauz_6:hover:not(:disabled),\n._trigger_1sauz_6[aria-expanded=\"true\"] {\n  border-color: var(--line-strong);\n  background: var(--panel-2);\n}\n\n._trigger_1sauz_6:disabled {\n  cursor: progress;\n}\n\n._kicker_1sauz_31 {\n  flex: none;\n  color: var(--faint);\n  font-size: 11px;\n}\n\n._value_1sauz_37 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._trigger_1sauz_6 svg {\n  flex: none;\n  color: var(--faint);\n}\n\n._spinner_1sauz_50 {\n  width: 11px;\n  height: 11px;\n  border: 1.5px solid var(--line-strong);\n  border-top-color: var(--accent);\n  border-radius: 50%;\n  animation: _spin_1sauz_50 0.7s linear infinite;\n}\n\n@keyframes _spin_1sauz_50 {\n  to { transform: rotate(360deg); }\n}\n\n._menu_1sauz_63 {\n  position: absolute;\n  z-index: 50;\n  top: calc(100% + 6px);\n  left: 0;\n  width: min(380px, 76vw);\n  max-height: min(62vh, 520px);\n  overflow: auto;\n  padding: 6px;\n  border: 1px solid var(--line-strong);\n  border-radius: 10px;\n  background: var(--panel);\n  box-shadow: 0 16px 38px rgb(0 0 0 / 22%);\n}\n\n._option_1sauz_78 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 100%;\n  padding: 7px 8px;\n  border: 0;\n  border-radius: 6px;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  cursor: pointer;\n}\n\n._optionActive_1sauz_92 {\n  background: var(--panel-2);\n}\n\n._option_1sauz_78[aria-selected=\"true\"] {\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._optionMain_1sauz_100 {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  min-width: 0;\n  flex: 1;\n}\n\n._optionMain_1sauz_100 b {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: 12px;\n  font-weight: 600;\n}\n\n._optionMain_1sauz_100 small {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._option_1sauz_78 code {\n  flex: none;\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._tag_1sauz_130 {\n  flex: none;\n  padding: 1px 5px;\n  border: 1px solid var(--line);\n  border-radius: 999px;\n  color: var(--dim);\n  font-size: 9px;\n}\n\n._error_1sauz_139 {\n  display: flex;\n  align-items: flex-start;\n  gap: 8px;\n  margin: 4px 2px;\n  padding: 7px 8px;\n  border: 1px solid color-mix(in srgb, var(--red) 35%, var(--line));\n  border-radius: 6px;\n  background: color-mix(in srgb, var(--red) 8%, transparent);\n  color: var(--red);\n  font-size: 11px;\n}\n\n._error_1sauz_139 span {\n  flex: 1;\n  line-height: 1.4;\n}\n\n._retry_1sauz_157 {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n  flex: none;\n  padding: 2px 6px;\n  border: 1px solid var(--line);\n  border-radius: 4px;\n  background: var(--panel);\n  color: var(--ink);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 {\n  display: flex;\n  justify-content: space-between;\n  gap: 8px;\n  margin: 4px 4px 0;\n  padding-top: 6px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font-size: 10px;\n}\n\n._footer_1sauz_170 kbd {\n  padding: 0 3px;\n  border: 1px solid var(--line);\n  border-radius: 3px;\n  font: 9px var(--mono);\n}\n._stage_18zei_1 {\n  flex: 1;\n  min-width: 0;\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n}\n\n._head_18zei_9 {\n  flex: none;\n  height: auto;\n  min-height: 54px;\n  display: flex;\n  flex-wrap: wrap;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  padding: 8px 16px;\n  border-bottom: 1px solid var(--line-strong);\n  background: var(--panel);\n}\n\n._title_18zei_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n  color: var(--dim);\n  font-size: 13px;\n}\n\n._title_18zei_23 svg {\n  color: var(--faint);\n  flex: none;\n}\n\n._title_18zei_23 b {\n  color: var(--ink);\n  font-weight: 600;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n\n._count_18zei_45 {\n  flex: none;\n  padding: 2px 7px;\n  border-radius: 999px;\n  background: var(--panel-3);\n  color: var(--dim);\n  font: 11px var(--mono);\n}\n\n._controls_18zei_54 {\n  display: flex;\n  align-items: center;\n  gap: 6px;\n  flex: none;\n}\n\n/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */\n._nav_18zei_62 {\n  display: flex;\n  align-items: center;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n  flex: none;\n}\n\n._navBtn_18zei_71 {\n  display: grid;\n  place-items: center;\n  width: 26px;\n  height: 26px;\n  padding: 0;\n  border: 0;\n  background: var(--panel);\n  color: var(--dim);\n  cursor: pointer;\n}\n\n._navBtn_18zei_71:hover:not(:disabled) {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._navBtn_18zei_71:disabled {\n  opacity: 0.4;\n  cursor: not-allowed;\n}\n\n._navCount_18zei_93 {\n  padding: 0 6px;\n  border-inline: 1px solid var(--line);\n  color: var(--dim);\n  font: 10px/26px var(--mono);\n  white-space: nowrap;\n}\n\n._segmented_18zei_101 {\n  display: flex;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  overflow: hidden;\n}\n\n._segmented_18zei_101 button {\n  border: 0;\n  padding: 5px 9px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._segmented_18zei_101 button + button {\n  border-left: 1px solid var(--line);\n}\n\n._segmented_18zei_101 button[aria-pressed='true'] {\n  background: var(--accent-soft);\n  color: var(--accent);\n}\n\n._tool_18zei_126 {\n  padding: 5px 9px;\n  border: 1px solid var(--line);\n  border-radius: 6px;\n  background: var(--panel);\n  color: var(--dim);\n  font-size: 12px;\n  cursor: pointer;\n}\n\n._tool_18zei_126:hover {\n  color: var(--ink);\n  border-color: var(--line-strong);\n}\n\n._tool_18zei_126[aria-pressed='true'] {\n  border-color: var(--accent);\n  color: var(--accent);\n}\n\n._scroll_18zei_146 {\n  flex: 1 1 0px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior-y: contain;\n  /* 高度变化交给浏览器锚定；脚本不再写 scrollTop，避免双重补偿。 */\n  overflow-anchor: auto;\n  background: var(--bg);\n}\n\n._list_18zei_156 {\n  width: 100%;\n  margin: 0;\n  padding: 16px 16px 60px;\n  display: flex;\n  flex-direction: column;\n  /* 间距放进卡片 margin（FILE_GAP）：占位高度可以整段相加，跳过文件不漂移。 */\n  gap: 0;\n}\n\n._empty_18zei_166 {\n  padding: 90px 20px;\n  text-align: center;\n  color: var(--dim);\n}\n\n._empty_18zei_166 p {\n  margin: 0 0 6px;\n  color: var(--ink);\n  font-size: 15px;\n}\n\n._empty_18zei_166 span {\n  font-size: 12px;\n  color: var(--faint);\n}\n\n._tail_18zei_183 {\n  padding: 10px 2px 0;\n  color: var(--faint);\n  font: 11px var(--mono);\n}\n\n@media (max-width: 900px) {\n  ._head_18zei_9 {\n    height: auto;\n    min-height: 50px;\n    padding: 6px 10px;\n    flex-wrap: wrap;\n  }\n  ._list_18zei_156 {\n    padding: 10px 8px 60px;\n  }\n  ._tool_18zei_126 {\n    padding: 5px 7px;\n  }\n}\n\n._truncated_18zei_204 {\n  padding: 8px 18px;\n  border-bottom: 1px solid var(--line);\n  background: var(--amber-soft);\n  color: var(--amber);\n  font-size: 12px;\n}\n\n/* 文件列表还没到：先画三张卡片骨架，说明正在读取。 */\n._skeletonCards_18zei_213 { display: flex; flex-direction: column; gap: 14px; padding: 4px 16px 16px; }\n._skeletonCard_18zei_213 { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 0 0 16px; overflow: hidden; }\n._skeletonHead_18zei_215 { display: flex; gap: 10px; padding: 13px 16px; border-bottom: 1px solid var(--line); }\n._skeletonHead_18zei_215 span:first-child { width: 46%; height: 13px; border-radius: 3px; }\n._skeletonHead_18zei_215 span:last-child { width: 12%; height: 13px; border-radius: 3px; margin-left: auto; }\n._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_18zei_1 1.3s ease-in-out infinite; }\n._skeletonLine_18zei_218 { display: block; height: 12px; margin: 11px 16px 0; border-radius: 3px; }\n@keyframes _skeletonPulse_18zei_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeletonHead_18zei_215 span, ._skeletonLine_18zei_218 { animation: none; } }\n._panel_k3s5j_1 {\n  display: flex;\n  flex-direction: column;\n  min-height: 0;\n  height: auto;\n  flex: 1;\n}\n\n._head_k3s5j_9 {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 10px;\n  padding: 13px 12px 9px;\n}\n\n._title_k3s5j_17 {\n  font-size: 14px;\n  font-weight: 600;\n  letter-spacing: 0;\n}\n\n._sub_k3s5j_23 {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  color: var(--faint);\n  font: 10px/1.4 var(--mono);\n}\n\n._toggle_k3s5j_31 {\n  flex: none;\n  height: 24px;\n  padding: 0 7px;\n  font-size: 10px;\n}\n\n._toggle_k3s5j_31[aria-pressed='true'] {\n  color: var(--accent);\n  background: var(--accent-soft);\n}\n\n._expandAll_k3s5j_43 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 21px;\n  height: 19px;\n  border: 1px solid transparent;\n  border-radius: 4px;\n  background: transparent;\n  color: var(--faint);\n}\n\n._expandAll_k3s5j_43:hover {\n  border-color: var(--line);\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n._fileRowFlash_k3s5j_62 {\n  background: var(--accent-soft);\n  box-shadow: inset 2px 0 0 var(--accent);\n}\n\n._scroll_k3s5j_67 {\n  flex: 1;\n  min-height: 0;\n  overflow: auto;\n  padding: 3px 0 8px;\n}\n\n._tree_k3s5j_74 {\n  padding: 2px 0;\n}\n\n._dir_k3s5j_78 {\n  margin: 0;\n}\n\n._dirRow_k3s5j_82 {\n  display: flex;\n  align-items: center;\n  gap: 4px;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  cursor: pointer;\n  list-style: none;\n  color: var(--ink);\n  font-size: 12.5px;\n}\n\n._dirRow_k3s5j_82::-webkit-details-marker {\n  display: none;\n}\n\n._dirRow_k3s5j_82:hover {\n  background: var(--panel-2);\n}\n\n._chevron_k3s5j_103 {\n  flex: none;\n  transition: transform 0.12s;\n  color: var(--faint);\n}\n\ndetails[open] > ._dirRow_k3s5j_82 > ._chevron_k3s5j_103 {\n  transform: rotate(90deg);\n}\n\n._folder_k3s5j_113 {\n  flex: none;\n  color: var(--blue);\n}\n\n._dirName_k3s5j_118 {\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._count_k3s5j_124 {\n  margin-left: auto;\n  padding: 1px 5px;\n  border-radius: 99px;\n  background: var(--panel-2);\n  color: var(--faint);\n  font: 9px/1.4 var(--mono);\n}\n\n._fileRow_k3s5j_62 {\n  display: flex;\n  align-items: center;\n  gap: 5px;\n  width: 100%;\n  height: 25px;\n  font-weight: 500;\n  padding-right: 10px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  text-align: left;\n  font-size: 12.5px;\n}\n\n._fileRow_k3s5j_62:hover {\n  background: var(--panel-2);\n  color: var(--ink);\n}\n\n/* 正在 diff 面板里显示的文件：灰色。点开的那一个：蓝色。 */\n._fileRowOnScreen_k3s5j_154, ._fileRowOnScreen_k3s5j_154:hover { background: var(--panel-2); }\n._fileRowOnScreen_k3s5j_154 ._fileName_k3s5j_155, ._fileRowOnScreen_k3s5j_154 ._fileIcon_k3s5j_155 { color: var(--dim); }\n._fileRowActive_k3s5j_156, ._fileRowActive_k3s5j_156:hover { background: var(--blue-soft); box-shadow: inset 2px 0 var(--blue); }\n._fileRowActive_k3s5j_156 ._fileName_k3s5j_155, ._fileRowActive_k3s5j_156 ._fileIcon_k3s5j_155 { color: var(--blue); }\n\n._fileIcon_k3s5j_155 {\n  flex: none;\n}\n\n._fileRowDone_k3s5j_163 ._fileIcon_k3s5j_155 {\n  opacity: .55;\n}\n\n._fileName_k3s5j_155 {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n\n._status_k3s5j_174 {\n  font: 700 9px/1 var(--mono);\n  padding: 1px 4px;\n  border-radius: 3px;\n}\n\n._added_k3s5j_180 {\n  color: var(--green);\n  background: var(--green-soft);\n}\n\n._removed_k3s5j_185 {\n  color: var(--red);\n  background: var(--red-soft);\n}\n\n._modified_k3s5j_190 {\n  color: var(--amber);\n  background: var(--amber-soft);\n}\n\n._renamed_k3s5j_195 {\n  color: var(--blue);\n  background: var(--blue-soft);\n}\n\n._unchanged_k3s5j_200 {\n  color: var(--faint);\n}\n\n._diffstat_k3s5j_204 {\n  margin-left: auto;\n  display: flex;\n  gap: 4px;\n  font: 10px/1 var(--mono);\n}\n\n._plus_k3s5j_211 {\n  color: var(--green);\n}\n\n._minus_k3s5j_215 {\n  color: var(--red);\n}\n\n\n._empty_k3s5j_220 {\n  padding: 24px 14px;\n  color: var(--faint);\n  font-size: 11.5px;\n}\n\n._summaryWrap_k3s5j_226 {\n  flex: none;\n  padding: 8px 14px 10px;\n  border-bottom: 1px solid var(--line);\n}\n\n._summaryBar_k3s5j_232 {\n  display: flex;\n  height: 4px;\n  gap: 1px;\n  overflow: hidden;\n  border-radius: 4px;\n  background: var(--panel-2);\n}\n\n._summaryBar_k3s5j_232 i {\n  display: block;\n  min-width: 2px;\n}\n\n._summaryAdded_k3s5j_246 { background: var(--green); }\n._summaryModified_k3s5j_247 { background: var(--amber); }\n._summaryRemoved_k3s5j_248 { background: var(--red); }\n\n._summaryLegend_k3s5j_250 {\n  display: flex;\n  gap: 9px;\n  margin-top: 6px;\n  color: var(--faint);\n  font: 8.5px/1 var(--mono);\n}\n\n._summaryLegend_k3s5j_250 span {\n  display: inline-flex;\n  align-items: center;\n  gap: 3px;\n}\n\n._summaryLegend_k3s5j_250 i {\n  width: 5px;\n  height: 5px;\n  border-radius: 1px;\n}\n\n._legendAdded_k3s5j_270 { background: var(--green); }\n._legendModified_k3s5j_271 { background: var(--amber); }\n._legendRemoved_k3s5j_272 { background: var(--red); }\n\n._factCount_k3s5j_274 {\n  display: inline-flex;\n  gap: 5px;\n  color: var(--faint);\n  font: 10px/1.3 var(--mono);\n  white-space: nowrap;\n}\n\n._factCount_k3s5j_274 b {\n  color: var(--dim);\n  font-weight: 650;\n}\n\n._filterInput_k3s5j_287 { margin: 0 10px 8px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: 5px; color: var(--ink); background: var(--panel); font: 12px var(--sans); }\n\n._dirRowDone_k3s5j_289 ._dirName_k3s5j_118 {\n  color: var(--faint);\n}\n\n/* 当前文件所在的目录（含压缩链）：只换字色，不抢文件行的蓝色背景。 */\n._dirRowActive_k3s5j_294 ._dirName_k3s5j_118,\n._dirRowActive_k3s5j_294 ._folder_k3s5j_113 {\n  color: var(--blue);\n}\n\n._dirRowDone_k3s5j_289 ._folder_k3s5j_113 {\n  color: var(--faint);\n}\n\n._fileRowDone_k3s5j_163 ._fileName_k3s5j_155 {\n  color: var(--faint);\n  text-decoration: line-through;\n  text-decoration-color: var(--line-strong);\n}\n\n._check_k3s5j_309 {\n  flex: none;\n  margin-left: 4px;\n  color: var(--green);\n  font-size: 10px;\n}\n\n._foot_k3s5j_316 {\n  flex: none;\n  padding: 8px 12px;\n  border-top: 1px solid var(--line);\n  color: var(--faint);\n  font: 10px var(--mono);\n}\n\n._commentCount_k3s5j_324 { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--blue); font: 10px/1 var(--mono); }\n._commentCount_k3s5j_324 + ._count_k3s5j_124 { margin-left: 4px; }\n\n/* 点击瞬间的占位行：文件名还没到，先给行高与节奏，不留一整屏空白。 */\n._skeleton_k3s5j_328 { display: flex; flex-direction: column; gap: 9px; padding: 12px 12px 16px; }\n._skeleton_k3s5j_328 span { display: block; height: 17px; border-radius: 4px; background: linear-gradient(90deg, var(--panel-2) 0%, var(--line) 50%, var(--panel-2) 100%); background-size: 220% 100%; animation: _skeletonPulse_k3s5j_1 1.3s ease-in-out infinite; }\n@keyframes _skeletonPulse_k3s5j_1 { from { background-position: 100% 0; } to { background-position: -100% 0; } }\n@media (prefers-reduced-motion: reduce) { ._skeleton_k3s5j_328 span { animation: none; } }\n\n/* 文件列表自己的展开/收起开关：列表头部右端。 */\n._collapsePane_k3s5j_334 {\n  flex: none;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  width: 22px;\n  height: 22px;\n  padding: 0;\n  border: 1px solid transparent;\n  border-radius: 5px;\n  background: transparent;\n  color: var(--faint);\n  cursor: pointer;\n}\n._collapsePane_k3s5j_334:hover { border-color: var(--line); background: var(--panel-2); color: var(--ink); }\n._root_1rsdw_1 { padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }\n._input_1rsdw_2 {\n  display: block;\n  width: 100%;\n  min-height: 64px;\n  max-height: 180px;\n  padding: 2px;\n  border: 0;\n  background: transparent;\n  color: var(--ink);\n  font: 12.5px/1.6 var(--sans);\n  resize: none;\n  overflow-y: auto;\n}\n._input_1rsdw_2:focus { outline: none; }\n._input_1rsdw_2::placeholder { color: var(--faint); }\n._footer_1rsdw_17 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }\n._hint_1rsdw_18 { color: var(--faint); font-size: 10.5px; }\n._error_1rsdw_19 { color: var(--red); font-size: 10.5px; }\n._actions_1rsdw_20 { display: flex; align-items: center; gap: 8px; }\n._shortcut_1rsdw_21 { color: var(--faint); font-size: 10.5px; white-space: nowrap; }\n._panel_105y6_1 { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--panel); }\n._head_105y6_2 { display: flex; flex: none; align-items: center; gap: 6px; height: 43px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }\n._title_105y6_3 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; }\n._title_105y6_3 svg { color: var(--faint); }\n._count_105y6_5 { min-width: 16px; padding: 1px 5px; border-radius: 99px; background: var(--blue-soft); color: var(--blue); font: 9px/1.4 var(--mono); text-align: center; }\n._close_105y6_6 { margin-left: auto; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 20px; line-height: 1; }\n._close_105y6_6:hover { background: var(--panel-2); color: var(--ink); }\n\n._toolbar_105y6_9 { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--line); }\n._filters_105y6_10 { display: flex; min-width: 0; flex: 1; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._filters_105y6_10 button { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 24px; padding: 0 5px; border: 0; border-radius: 5px; background: transparent; color: var(--dim); font-size: 11px; white-space: nowrap; }\n._filters_105y6_10 button:hover { color: var(--ink); }\n._filters_105y6_10 button span { color: var(--faint); font: 9.5px var(--mono); }\n._filters_105y6_10 ._filterOn_105y6_14 { background: var(--panel); color: var(--ink); box-shadow: var(--shadow-soft); }\n._filters_105y6_10 ._filterOn_105y6_14 span { color: var(--blue); }\n._refresh_105y6_16 { flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--dim); }\n._refresh_105y6_16:hover { border-color: var(--blue); color: var(--blue); }\n\n._body_105y6_19 { flex: 1; min-height: 0; overflow: auto; padding: 10px 12px 14px; }\n._general_105y6_20 { margin-bottom: 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--panel-2); }\n._general_105y6_20 summary { padding: 7px 9px; color: var(--dim); font-size: 11px; cursor: pointer; }\n._general_105y6_20 > div { border: 0; border-top: 1px solid var(--line); border-radius: 0; background: transparent; }\n\n._warning_105y6_24 { margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--amber-line); border-radius: 6px; background: var(--amber-soft); color: var(--amber); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; padding: 7px 9px; border: 1px solid var(--red-line); border-radius: 6px; background: var(--red-soft); color: var(--red); font-size: 10.5px; line-height: 1.5; }\n._error_105y6_25 span { min-width: 0; flex: 1; overflow-wrap: anywhere; }\n._error_105y6_25 button { flex: none; height: 22px; padding: 0 7px; border: 1px solid var(--red-line); border-radius: 4px; background: var(--panel); color: var(--red); font-size: 10.5px; }\n\n._skeleton_105y6_29 { display: flex; flex-direction: column; gap: 8px; }\n._skeleton_105y6_29 > div { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 7px; }\n._skeleton_105y6_29 span { height: 8px; border-radius: 4px; background: var(--panel-3); animation: _pulse_105y6_1 1.3s ease-in-out infinite; }\n._skeleton_105y6_29 span:nth-child(1) { width: 62%; }\n._skeleton_105y6_29 span:nth-child(2) { width: 88%; }\n._skeleton_105y6_29 span:nth-child(3) { width: 74%; }\n@keyframes _pulse_105y6_1 { 50% { opacity: 0.45; } }\n\n._empty_105y6_37 { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 42px 20px; color: var(--dim); font-size: 12px; text-align: center; }\n._emptyIcon_105y6_38 { display: grid; place-items: center; width: 40px; height: 40px; margin-bottom: 6px; border: 1px solid var(--line); border-radius: 50%; background: var(--panel-2); color: var(--faint); }\n._empty_105y6_37 b { color: var(--ink); font-size: 13px; font-weight: 600; }\n._empty_105y6_37 span:last-child { color: var(--faint); font-size: 11.5px; }\n\n._threads_105y6_42 { display: flex; flex-direction: column; gap: 8px; }\n._thread_105y6_42 { min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._threadFocus_105y6_44 { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue-soft); }\n._threadResolved_105y6_45 { background: var(--panel-2); }\n._threadHead_105y6_46 { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 4px 6px 4px 4px; border-bottom: 1px solid transparent; }\n._threadResolved_105y6_45 ._threadHead_105y6_46 { border-bottom-color: var(--line); }\n._threadToggle_105y6_48 { flex: none; display: grid; place-items: center; width: 20px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--faint); }\n._threadToggle_105y6_48:hover { background: var(--panel-3); color: var(--ink); }\n._chevron_105y6_50 { transform: rotate(-90deg); transition: transform 0.12s ease; }\n._chevronOpen_105y6_51 { transform: rotate(0deg); }\n._where_105y6_52 { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 5px; padding: 0; border: 0; background: transparent; text-align: left; }\n._where_105y6_52:hover { text-decoration: underline; }\n._where_105y6_52 span { min-width: 0; overflow: hidden; color: var(--blue); font: 10.5px/1.5 var(--mono); text-overflow: ellipsis; white-space: nowrap; }\n._where_105y6_52 em { flex: none; color: var(--faint); font: 10px/1.5 var(--mono); font-style: normal; }\n._where_105y6_52:disabled span { color: var(--dim); text-decoration: none; }\n._whereStatic_105y6_57 { flex: 1; color: var(--dim); font-size: 11px; }\n._badges_105y6_58 { flex: none; display: flex; align-items: center; gap: 4px; }\n._pendingBadge_105y6_59, ._resolvedBadge_105y6_59 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); white-space: nowrap; }\n._pendingBadge_105y6_59 { border: 1px solid var(--amber-line); background: var(--amber-soft); color: var(--amber); }\n._resolvedBadge_105y6_59 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._outOfRange_105y6_62 { margin: 0; padding: 5px 9px; border-bottom: 1px solid var(--line); background: var(--amber-soft); color: var(--amber); font-size: 10px; }\n\n._snippet_105y6_64 { max-height: 78px; margin: 0; padding: 6px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); color: var(--dim); font: 10px/1.55 var(--mono); white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }\n._commentList_105y6_65 { display: flex; flex-direction: column; }\n._comment_105y6_65 { padding: 7px 9px 8px; border-bottom: 1px solid var(--line); }\n._comment_105y6_65:last-child { border-bottom: 0; }\n._commentHead_105y6_68 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._avatar_105y6_69, ._avatarFallback_105y6_69 { flex: none; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--line); object-fit: cover; }\n._avatarFallback_105y6_69 { background: var(--panel-3); color: var(--dim); font: 9px/1 var(--mono); }\n._commentHead_105y6_68 b { min-width: 0; overflow: hidden; color: var(--ink); font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._commentHead_105y6_68 time { flex: none; color: var(--faint); font-size: 10px; }\n\n._threadFoot_105y6_74 { display: flex; align-items: center; gap: 6px; padding: 6px 9px 8px; }\n._resolveBtn_105y6_75, ._replyBtn_105y6_75 { height: 24px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--panel); color: var(--dim); font-size: 10.5px; }\n._resolveBtn_105y6_75:hover, ._replyBtn_105y6_75:hover { border-color: var(--blue); color: var(--blue); }\n._replyBtn_105y6_75 { margin-left: auto; }\n._replyForm_105y6_78 { padding: 0 9px 9px; }\n._replyInput_105y6_79 { width: 100%; min-height: 52px; padding: 7px 8px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--panel-2); color: var(--ink); font: 11.5px/1.5 var(--sans); resize: vertical; }\n._replyInput_105y6_79:focus { outline: none; border-color: var(--blue); }\n._replyActions_105y6_81 { display: flex; justify-content: flex-end; gap: 6px; margin-top: 6px; }\n\n._more_105y6_83 { width: 100%; margin-top: 8px; height: 28px; border: 1px dashed var(--line-strong); border-radius: 6px; background: transparent; color: var(--dim); font-size: 11px; }\n._more_105y6_83:hover { border-color: var(--blue); color: var(--blue); }\n\n._foot_105y6_86 { flex: none; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); background: var(--panel); }\n._footCount_105y6_87 { color: var(--dim); font-size: 12px; }\n._foot_105y6_86 button { margin-left: auto; }\n\n@media (max-width: 1100px) {\n  ._filters_105y6_10 button { font-size: 10.5px; }\n}\n\n/* 已有 Review：在线程之前给一个紧凑摘要，避免把决策藏进 GitHub 原页面。 */\n._reviews_105y6_95 { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }\n._reviewsHead_105y6_96 { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); }\n._reviewsHead_105y6_96 b { font-size: 11px; font-weight: 600; }\n._reviewsHead_105y6_96 span { min-width: 15px; padding: 1px 5px; border-radius: 99px; background: var(--panel-3); color: var(--dim); font: 9px/1.4 var(--mono); text-align: center; }\n._review_105y6_95 { padding: 8px 9px; border-bottom: 1px solid var(--line); }\n._review_105y6_95:last-child { border-bottom: 0; }\n._reviewHead_105y6_101 { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }\n._reviewHead_105y6_101 b { min-width: 0; overflow: hidden; font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }\n._reviewHead_105y6_101 time { flex: none; margin-left: auto; color: var(--faint); font-size: 10px; }\n._reviewState_105y6_104 { flex: none; padding: 1px 5px; border-radius: 99px; font: 9px/1.5 var(--mono); }\n._approved_105y6_105 { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }\n._changes_105y6_106 { border: 1px solid var(--red-line); background: var(--red-soft); color: var(--red); }\n._commented_105y6_107 { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }\n._results_1ok5f_1 { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }\n._panel_1ok5f_2 { max-height: none; }\n._group_1ok5f_3 { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }\n._group_1ok5f_3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n._group_1ok5f_3 b { margin-left: auto; color: var(--faint); font-weight: 500; }\n._hit_1ok5f_6 { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }\n._hit_1ok5f_6:hover { background: var(--panel-2); }\n._hitAdd_1ok5f_8 { background: color-mix(in srgb, var(--green) 7%, transparent); box-shadow: inset 2px 0 var(--green); }\n._hitAdd_1ok5f_8:hover { background: color-mix(in srgb, var(--green) 12%, transparent); }\n._hitDel_1ok5f_10 { background: color-mix(in srgb, var(--red) 7%, transparent); box-shadow: inset 2px 0 var(--red); }\n._hitDel_1ok5f_10:hover { background: color-mix(in srgb, var(--red) 12%, transparent); }\n._active_1ok5f_12, ._active_1ok5f_12:hover { background: var(--blue-soft); }\n._line_1ok5f_13 { color: var(--faint); font: 10px/1.5 var(--mono); text-align: right; }\n._kind_1ok5f_14 { font-size: 10px; white-space: nowrap; text-align: center; }\n._kindAdd_1ok5f_15 { padding: 0 3px; border-radius: 3px; background: var(--green-soft); color: var(--green); font-weight: 600; }\n._kindDel_1ok5f_16 { padding: 0 3px; border-radius: 3px; background: var(--red-soft); color: var(--red); font-weight: 600; }\n._kindContext_1ok5f_17 { color: var(--faint); }\n._code_1ok5f_18 { overflow: hidden; text-overflow: ellipsis; white-space: pre; tab-size: 4; color: var(--dim); font: 11px/1.6 var(--mono); }\n._active_1ok5f_12 ._code_1ok5f_18 { color: var(--ink); }\n._code_1ok5f_18 mark { padding: 0; border-radius: 2px; background: var(--amber-soft); color: var(--ink); box-shadow: inset 0 -1px var(--amber-line); }\n._more_1ok5f_21 { width: 100%; padding: 8px; border: 0; border-top: 1px solid var(--line); background: var(--panel); color: var(--blue); font-size: 11px; }\n._more_1ok5f_21:hover { background: var(--panel-2); }\n@media(max-width: 650px) {\n  ._kind_1ok5f_14 { display: none; }\n  ._hit_1ok5f_6 { grid-template-columns: 30px minmax(0, 1fr); }\n}\n\n._panel_1ok5f_2 ._group_1ok5f_3 { padding: 4px 10px 3px; font-size: 10px; }\n._panel_1ok5f_2 ._hit_1ok5f_6 { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }\n._panel_1ok5f_2 ._line_1ok5f_13 { font-size: 9.5px; }\n._panel_1ok5f_2 ._kind_1ok5f_14 { font-size: 9.5px; }\n._panel_1ok5f_2 ._code_1ok5f_18 { font-size: 10.5px; line-height: 1.5; }\n._root_1l5hd_1 {\n  position: fixed;\n  top: calc(var(--top-h) + 10px);\n  left: 50%;\n  transform: translateX(-50%);\n  z-index: 90;\n  display: flex;\n  flex-direction: column;\n  width: min(720px, calc(100vw - 24px));\n  max-height: min(70vh, 640px);\n  overflow: hidden;\n  border: 1px solid var(--line-strong);\n  border-radius: 9px;\n  background: var(--panel);\n  box-shadow: var(--shadow);\n}\n._bar_1l5hd_17 { display: flex; align-items: center; gap: 7px; flex: none; padding: 7px 9px; border-bottom: 1px solid var(--line); color: var(--faint); }\n._input_1l5hd_18 { flex: 1; min-width: 0; height: 28px; border: 0; outline: none; background: transparent; color: var(--ink); font: 13px var(--sans); }\n._input_1l5hd_18::placeholder { color: var(--faint); }\n._exact_1l5hd_20 { flex: none; height: 22px; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; background: transparent; color: var(--faint); font: 600 10.5px var(--mono); }\n._exact_1l5hd_20:hover { border-color: var(--line-strong); color: var(--ink); }\n._exactOn_1l5hd_22 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._count_1l5hd_23 { flex: none; color: var(--faint); font: 10.5px var(--mono); white-space: nowrap; }\n._icon_1l5hd_24 { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--dim); font-size: 14px; }\n._icon_1l5hd_24:hover:not(:disabled) { background: var(--panel-2); color: var(--ink); }\n._icon_1l5hd_24:disabled { color: var(--faint); opacity: .5; }\n._empty_1l5hd_27 { margin: 0; padding: 28px 16px; color: var(--faint); font-size: 12px; text-align: center; }\n@media(max-width: 650px) {\n  ._root_1l5hd_1 { top: calc(var(--top-h) + 6px); width: calc(100vw - 12px); max-height: 76vh; }\n}\n._panel_frupa_1 { flex: none; display: flex; flex-direction: column; min-height: 0; border-top: 1px solid var(--line); background: var(--panel); }\n._open_frupa_2 { flex: 0 0 var(--symbol-height, 300px); min-height: 120px; max-height: calc(100% - 150px); }\n._resizer_frupa_3 { flex: none; height: 5px; margin-bottom: -1px; border-bottom: 1px solid var(--line); cursor: row-resize; background: transparent; }\n._resizer_frupa_3:hover, ._resizer_frupa_3:focus-visible { background: var(--blue-soft); outline: none; }\n._head_frupa_5 { display: flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 8px 0 6px; }\n._headToggle_frupa_6 { display: flex; align-items: center; gap: 5px; min-width: 0; flex: 1; height: 100%; padding: 0; border: 0; background: transparent; color: var(--ink); text-align: left; font: 600 12px var(--sans); }\n._headToggle_frupa_6:hover ._title_frupa_7 { color: var(--blue); }\n._chevron_frupa_8 { flex: none; color: var(--faint); transition: transform .12s; }\n._chevronOpen_frupa_9 { transform: rotate(90deg); }\n._title_frupa_7 { flex: none; }\n._current_frupa_11 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font: 10px var(--mono); }\n._count_frupa_12 { flex: none; padding: 1px 5px; border-radius: 99px; background: var(--panel-2); color: var(--faint); font: 9px/1.4 var(--mono); }\n._tools_frupa_13 { display: flex; align-items: center; gap: 3px; flex: none; }\n._flag_frupa_14 { height: 19px; padding: 0 4px; border: 1px solid transparent; border-radius: 4px; background: transparent; color: var(--faint); font: 600 10px var(--mono); }\n._flag_frupa_14:hover { border-color: var(--line); color: var(--ink); }\n._flagOn_frupa_16 { border-color: var(--blue); background: var(--blue-soft); color: var(--blue); }\n._clear_frupa_17 { display: grid; place-items: center; width: 19px; height: 19px; padding: 0; border: 0; border-radius: 3px; background: transparent; color: var(--faint); }\n._clear_frupa_17:hover { background: var(--panel-2); color: var(--ink); }\n._body_frupa_19 { display: flex; flex-direction: column; flex: 1; min-height: 0; border-top: 1px solid var(--line); }\n._empty_frupa_20 { margin: 0; padding: 12px 10px; color: var(--faint); font-size: 11px; line-height: 1.6; }\n._shell_1lajk_1 { display: grid; grid-template-columns: minmax(0, 1fr) min(var(--review-width), 48vw); grid-template-rows: minmax(0, 1fr); height: 100%; width: 100%; min-height: 0; background: var(--bg); }\n._shell_1lajk_1[data-right='false'] { grid-template-columns: minmax(0, 1fr); }\n._workspace_1lajk_3 { display: flex; flex-direction: column; min-height: 0; min-width: 0; }\n._main_1lajk_4 { flex: 1 1 0px; min-height: 0; min-width: 0; display: flex; align-items: stretch; }\n._left_1lajk_5 { position: relative; flex: none; width: var(--left-width, var(--left-w)); min-width: 0; border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }\n._right_1lajk_6 { position: relative; min-width: 0; min-height: 0; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; z-index: 30; }\n._resizer_1lajk_7, ._leftResizer_1lajk_7 { position: absolute; top: 0; bottom: 0; width: 8px; z-index: 40; cursor: col-resize; touch-action: none; }\n._resizer_1lajk_7 { left: -4px; }\n._leftResizer_1lajk_7 { right: -4px; }\n._resizer_1lajk_7::after, ._leftResizer_1lajk_7::after { content: ''; position: absolute; inset: 0 3px; background: transparent; }\n._resizer_1lajk_7:hover::after, ._leftResizer_1lajk_7:hover::after, ._resizer_1lajk_7:focus-visible::after, ._leftResizer_1lajk_7:focus-visible::after, ._shell_1lajk_1[data-resizing='true'] ._resizer_1lajk_7::after, ._shell_1lajk_1[data-resizing='true'] ._leftResizer_1lajk_7::after { background: var(--blue); }\n._resizer_1lajk_7:focus-visible, ._leftResizer_1lajk_7:focus-visible { outline: none; }\n._shell_1lajk_1[data-resizing='true'] { cursor: col-resize; user-select: none; }\n._splash_1lajk_14 { height: 100%; display: grid; place-content: center; justify-items: center; gap: 12px; background: var(--panel); color: var(--dim); text-align: center; padding: 24px; }\n._splash_1lajk_14 h1 { font-size: 20px; color: var(--ink); margin: 0; }\n._splash_1lajk_14 p { margin: 0; font-size: 13px; max-width: 700px; }\n._mark_1lajk_17 { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--ink); color: var(--panel); font: 700 14px var(--mono); }\n._error_1lajk_18 { color: var(--red); }\n._overlay_1lajk_19 { position: fixed; inset: 0; z-index: 80; border: 0; padding: 0; background: rgb(31 35 40 / 35%); }\n._drawerLeft_1lajk_20, ._drawerRight_1lajk_20 { position: fixed; top: 0; bottom: 0; z-index: 81; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; min-height: 0; }\n._drawerLeft_1lajk_20 { left: 0; width: min(340px, 88vw); border-right: 1px solid var(--line); }\n._drawerRight_1lajk_20 { right: 0; width: min(420px, 94vw); border-left: 1px solid var(--line); }\n@media(max-width: 1000px) { ._shell_1lajk_1 { grid-template-columns: minmax(0, 1fr); }._left_1lajk_5, ._right_1lajk_6 { display: none; } }\n@media(prefers-reduced-motion: reduce) { ._shell_1lajk_1 *, ._shell_1lajk_1 *::before, ._shell_1lajk_1 *::after { scroll-behavior: auto !important; transition: none !important; } }\n\n/* 正文已可用但后台升级失败：保留可读内容，只给一条可重试的提示。 */\n._errorBar_1lajk_27 { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--red) 8%, var(--panel)); color: var(--red); font-size: 12px; }\n._errorBar_1lajk_27 span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }\n\n/* 左栏收起后的窄轨道：开关仍在文件列表一侧，不占全局工具条。 */\n._leftRail_1lajk_31 { flex: none; width: 26px; border-right: 1px solid var(--line); background: var(--panel); display: flex; justify-content: center; padding-top: 10px; }\n._leftRail_1lajk_31 button { display: grid; place-items: center; width: 20px; height: 26px; padding: 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); color: var(--dim); cursor: pointer; }\n._leftRail_1lajk_31 button:hover { border-color: var(--line-strong); color: var(--ink); }\n"}
 #root, #root > div { height: 100%; min-height: 0; }`;
   let active = null;
   let tabEl = null;
@@ -26032,7 +26020,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.41.8",
+      version: "0.4.41.9",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
