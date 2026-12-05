@@ -41,9 +41,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 版本由根 package.json 的 packageManager 决定（workspace 用 pnpm 10）。
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -68,9 +67,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # 版本由根 package.json 的 packageManager 决定（workspace 用 pnpm 10）。
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
@@ -116,9 +114,8 @@ jobs:
           go-version: '1.24'
           check-latest: true
 
+      # 版本由根 package.json 的 packageManager 决定（workspace 用 pnpm 10）。
       - uses: pnpm/action-setup@v4
-        with:
-          version: 9
 
       - uses: actions/setup-node@v4
         with:
