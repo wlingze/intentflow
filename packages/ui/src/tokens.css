@@ -30,6 +30,9 @@
   --chg-add: rgba(46, 160, 67, 0.62);
   --chg-del: rgba(248, 81, 73, 0.55);
   --word-hl: rgba(56, 139, 253, 0.35);
+  /* 括号配对：描边 + 极浅底色，叠在增删行底色上仍能看清原色。 */
+  --bracket: #c9a6ff;
+  --bracket-soft: rgba(184, 153, 255, 0.22);
 
   /* 代码高亮：深色底上保持 ≥ 4.5:1 的正文对比度。 */
   --tok-keyword: #ff7b72;
@@ -86,6 +89,8 @@
   --chg-add: #7ee2a8;
   --chg-del: #ffa198;
   --word-hl: #c2e0ff;
+  --bracket: #6f42c1;
+  --bracket-soft: rgba(111, 66, 193, 0.16);
 
   --tok-keyword: #cf222e;
   --tok-string: #0a3069;
@@ -133,6 +138,8 @@
     --chg-add: #7ee2a8;
     --chg-del: #ffa198;
     --word-hl: #c2e0ff;
+    --bracket: #6f42c1;
+    --bracket-soft: rgba(111, 66, 193, 0.16);
 
     --tok-keyword: #cf222e;
     --tok-string: #0a3069;
