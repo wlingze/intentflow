@@ -19,6 +19,8 @@ func BuildPatch(data []byte, label string) (contract.CodeBundle, error) {
 	}
 	keep := allocate(sizes, MaxTotalBytes)
 	bundle := contract.CodeBundle{Root: label, Files: make([]contract.CodeFile, 0, len(parsed.Files)), Skipped: []string{}}
+	// patch 只包含 hunk，未改区间是空占位行。
+	partial := true
 	for index, file := range parsed.Files {
 		status := contract.CodeStatusModified
 		switch file.Status {
@@ -35,6 +37,7 @@ func BuildPatch(data []byte, label string) (contract.CodeBundle, error) {
 			Path:     file.Path,
 			Status:   status,
 			Language: languageOf(file.Path),
+			Partial:  &partial,
 		}
 		if file.Binary {
 			code.Language = "binary"

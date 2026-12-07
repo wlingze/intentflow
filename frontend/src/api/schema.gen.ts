@@ -402,6 +402,8 @@ export interface components {
             language: string;
             before: string;
             after: string;
+            /** @description File body only contains patch hunks; gaps are empty placeholder lines. */
+            partial?: boolean;
         };
         CodeBundle: {
             root: string;

@@ -541,6 +541,10 @@ components:
         language: { type: string }
         before: { type: string }
         after: { type: string }
+        # patch/PR 重建的正文：hunk 外是空占位行，不是真实内容。
+        partial:
+          type: boolean
+          description: File body only contains patch hunks; gaps are empty placeholder lines.
 
     CodeBundle:
       type: object

@@ -109,12 +109,15 @@ func Fit(root string, files []contract.CodeFile) contract.CodeBundle {
 	}
 	keep := allocate(sizes, MaxTotalBytes)
 	bundle := contract.CodeBundle{Root: root, Files: make([]contract.CodeFile, 0, len(files)), Skipped: []string{}}
+	// Fit 只服务 patch 输入：hunk 外是空占位行。
+	partial := true
 	for i, file := range files {
 		if !keep[i] || sizes[i] > MaxFileBytes {
 			bundle.Truncated = true
 			bundle.Skipped = append(bundle.Skipped, file.Path)
 			file.Before, file.After = "", ""
 		}
+		file.Partial = &partial
 		bundle.Files = append(bundle.Files, file)
 	}
 	return bundle

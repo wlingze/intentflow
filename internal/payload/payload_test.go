@@ -98,6 +98,9 @@ func TestFitSortsAndAppliesBudgets(t *testing.T) {
 	if bundle.Files[2].After != "" || !bundle.Truncated || len(bundle.Skipped) != 1 || bundle.Skipped[0] != "big.go" {
 		t.Fatalf("truncate = %+v skipped=%v", bundle.Files[2], bundle.Skipped)
 	}
+	if bundle.Files[0].Partial == nil || !*bundle.Files[0].Partial {
+		t.Fatalf("Fit 必须标记 patch 重建的正文: %+v", bundle.Files[0])
+	}
 }
 
 // 增量构建只接收改动路径，未改文件不参与分配与排序。
@@ -109,6 +112,9 @@ func TestBuildChangesUsesOnlyProvidedPaths(t *testing.T) {
 	)
 	if len(bundle.Files) != 2 || bundle.Files[0].Path != "a.go" || bundle.Files[1].Path != "b.go" {
 		t.Fatalf("files = %+v", bundle.Files)
+	}
+	if bundle.Files[0].Partial != nil {
+		t.Fatalf("目录快照不应标记 partial: %+v", bundle.Files[0])
 	}
 	if bundle.Files[0].Status != contract.CodeStatusModified || bundle.Files[1].Status != contract.CodeStatusAdded {
 		t.Fatalf("status = %+v", bundle.Files)
