@@ -45,4 +45,5 @@ export {
 } from './fileWindow';
 export { GAP_HEIGHT, HUNK_HEIGHT, LINE_HEIGHT, estimateItem, type HeightableItem } from './cardHeights';
 export { codeColumns } from './codeColumns';
+export { bracketIndex, type BracketChar, type BracketIndex, type BracketPair } from './brackets';
 export { clearCodeSelection, codeSelection, setCodeSelection } from './codeSelection';
