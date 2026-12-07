@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { Button, cx, relativeTime, useDiffWindow, useImagePaste } from '@intentflow/ui';
 import {
+  bracketIndex,
   clearCodeSelection,
   codeColumns,
   diffSections,
@@ -11,6 +12,7 @@ import {
   inlineMarks,
   setCodeSelection,
   splitPairs,
+  type BracketIndex,
   type DiffLine,
   type DiffRow,
   type DiffSection,
@@ -21,6 +23,8 @@ import {
   type SplitPair,
 } from '@intentflow/ui/diff';
 import { appQuery } from '../lib/dom';
+import { markChar } from '../lib/bracketMark';
+import { setBracketHighlight, useBracketHighlight, type BracketPoint } from '../lib/bracketHighlight';
 import { hashText } from '../lib/hash';
 import { ensureLanguage, grammarReady, highlight, linePainter } from '@intentflow/ui/highlight';
 import { FileIcon } from '@intentflow/ui/file-icon';
@@ -139,14 +143,9 @@ function charIndexAtPoint(source: HTMLElement, target: EventTarget | null, x: nu
   return hit >= 0 || scope === source ? hit : scan(source);
 }
 
-// Single click on code picks the identifier under the pointer. A drag-select
-// is left alone, so copying text does not change the highlight.
-function wordAtPoint(event: ReactMouseEvent<HTMLElement>, source: HTMLElement, line: string): string | null {
-  if (event.detail !== 1) return null;
-  if (!source.contains(event.target as Node)) return '';
-  if (!line) return '';
-  const selection = window.getSelection();
-  if (selection && !selection.isCollapsed && selection.toString().trim()) return null;
+// Pointer position → 行内字符下标。先试 caretRangeFromPoint；Shadow DOM 里它
+// 只返回宿主节点，再按字符矩形找最近的字符。
+function caretIndexAtPoint(event: ReactMouseEvent<HTMLElement>, source: HTMLElement): number {
   const doc = document as CaretDocument;
   let container: Node | null = null;
   let offset = 0;
@@ -169,6 +168,18 @@ function wordAtPoint(event: ReactMouseEvent<HTMLElement>, source: HTMLElement, l
     index = before.toString().length;
   }
   if (index < 0) index = charIndexAtPoint(source, event.target, event.clientX, event.clientY);
+  return index;
+}
+
+// Single click on code picks the identifier under the pointer. A drag-select
+// is left alone, so copying text does not change the highlight.
+function wordAtPoint(event: ReactMouseEvent<HTMLElement>, source: HTMLElement, line: string, caret: number): string | null {
+  if (event.detail !== 1) return null;
+  if (!source.contains(event.target as Node)) return '';
+  if (!line) return '';
+  const selection = window.getSelection();
+  if (selection && !selection.isCollapsed && selection.toString().trim()) return null;
+  let index = caret;
   if (index < 0) return '';
   if (index >= line.length) index = line.length - 1;
   if (!isWordChar(line[index]) && index > 0 && isWordChar(line[index - 1])) index--;
@@ -178,6 +189,58 @@ function wordAtPoint(event: ReactMouseEvent<HTMLElement>, source: HTMLElement, l
   while (start > 0 && isWordChar(line[start - 1])) start--;
   while (end < line.length && isWordChar(line[end])) end++;
   return line.slice(start, end);
+}
+
+// 行首偏移表：行号 → 整份文本里的下标。括号配对与行内列号互转都用它。
+function lineStarts(text: string): number[] {
+  const starts = [0];
+  for (let index = 0; index < text.length; index++) {
+    if (text.charCodeAt(index) === 10) starts.push(index + 1);
+  }
+  return starts;
+}
+
+// 整份文本下标 → 行号 + 行内列号。
+function offsetPoint(starts: number[], offset: number): BracketPoint {
+  let low = 0;
+  let high = starts.length - 1;
+  let found = 0;
+  while (low <= high) {
+    const middle = (low + high) >> 1;
+    if (starts[middle] <= offset) { found = middle; low = middle + 1; }
+    else high = middle - 1;
+  }
+  return { line: found + 1, column: offset - starts[found] };
+}
+
+type ShadowSelection = { getSelection?: () => Selection | null };
+
+// 工作台可能挂在 Shadow DOM 里（油猴），document.getSelection() 取不到内部选区。
+function selectionFor(root: HTMLElement): Selection | null {
+  const candidates: (Selection | null)[] = [document.getSelection()];
+  const scope = root.getRootNode() as ShadowSelection;
+  if (typeof scope.getSelection === 'function') candidates.push(scope.getSelection());
+  for (const selection of candidates) {
+    if (selection?.focusNode && root.contains(selection.focusNode)) return selection;
+  }
+  return null;
+}
+
+// 选区焦点落在哪一行哪一列；焦点不在本卡片的代码区时返回 null。
+function selectionCaret(root: HTMLElement): { side: Side; line: number; column: number; text: string } | null {
+  const selection = selectionFor(root);
+  const focus = selection?.focusNode;
+  if (!selection || !focus || focus.nodeType !== Node.TEXT_NODE) return null;
+  const source = focus.parentElement?.closest<HTMLElement>('[data-source]');
+  const code = source?.closest<HTMLElement>('[data-line][data-side]');
+  if (!source || !code || !root.contains(source)) return null;
+  const side = code.dataset.side;
+  const line = Number(code.dataset.line);
+  if ((side !== 'before' && side !== 'after') || !Number.isFinite(line) || line < 1) return null;
+  const range = document.createRange();
+  range.selectNodeContents(source);
+  range.setEnd(focus, selection.focusOffset);
+  return { side, line, column: range.toString().length, text: source.textContent ?? '' };
 }
 
 function lineOf(row: Element | null, side: Side): HTMLElement | null {
@@ -407,6 +470,57 @@ export const FileDiffCard = memo(function FileDiffCard({
   const painters = useMemo(() => showBody && !heavy && grammar
     ? { before: linePainter(file.before ?? '', file.language), after: linePainter(fullText ?? file.after ?? '', file.language) }
     : null, [showBody, heavy, file, fullText, grammar]);
+  const fileKey = `${file.path}#${digest}`;
+  const bracketMark = useBracketHighlight();
+  // 括号索引按需建立：大文件首屏不为每张卡片扫全文。
+  const bracketAt = useMemo(() => {
+    const texts: Record<Side, string> = {
+      before: file.before ?? '',
+      // 完整文件加载后 diff 行文本来自全文（已归一化换行），索引也必须用同一份。
+      after: fullText ? fullText.replace(/\r\n/g, '\n') : (file.after ?? ''),
+    };
+    const starts: Record<Side, number[]> = { before: lineStarts(texts.before), after: lineStarts(texts.after) };
+    const indexes: Record<Side, BracketIndex | null> = { before: null, after: null };
+    return (side: Side, line: number, column: number, text: string): [BracketPoint, BracketPoint] | null => {
+      const source = texts[side];
+      const offsets = starts[side];
+      const start = offsets[line - 1];
+      if (start === undefined) return null;
+      const end = line < offsets.length ? offsets[line] - 1 : source.length;
+      // 行号与渲染文本对不上（占位行、全文未加载）时不猜。
+      if (source.slice(start, end) !== text) return null;
+      const index = (indexes[side] ??= bracketIndex(source));
+      const pair = index.caretPair(start + Math.min(column, text.length));
+      if (!pair) return null;
+      return [offsetPoint(offsets, pair.open), offsetPoint(offsets, pair.close)];
+    };
+  }, [file.before, file.after, fullText]);
+  const applyBracket = useCallback((side: Side, line: number, column: number, text: string) => {
+    const points = bracketAt(side, line, column, text);
+    setBracketHighlight(points ? { file: fileKey, side, points } : null);
+  }, [bracketAt, fileKey]);
+  useEffect(() => {
+    if (!showBody) return;
+    const element = root.current;
+    if (!element) return;
+    // 选区/方向键移动后重算；焦点不在本卡片时代码直接返回。
+    const onSelection = () => {
+      const caret = selectionCaret(element);
+      if (caret) applyBracket(caret.side, caret.line, caret.column, caret.text);
+    };
+    // 点到代码区以外（评论框、侧栏、另一张卡片）就撤掉强调。
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest('[data-source]')) return;
+      setBracketHighlight(null);
+    };
+    document.addEventListener('selectionchange', onSelection);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    return () => {
+      document.removeEventListener('selectionchange', onSelection);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+    };
+  }, [showBody, applyBracket]);
   const items = useMemo(() => {
     const out: Item[] = [];
     for (const section of sections) {
@@ -656,9 +770,17 @@ export const FileDiffCard = memo(function FileDiffCard({
   const renderGutter = (side: Side, line?: DiffLine) => <div className={styles.gutter}>
     {line && <><button type="button" className={styles.commentAdd} title={`评论 ${side === 'before' ? 'L' : 'R'}${line.n}`} aria-label={`评论 ${side === 'before' ? 'L' : 'R'}${line.n}`} onMouseDown={() => { /* keep the picked range for the comment quote */ }} onClick={() => startComment(side, line)}>+</button><span className={styles.lineNo}>{line.n}</span></>}
   </div>;
-  const paintLine = (side: Side, line: DiffLine) => painters
-    ? painters[side].paint(line.n, line.text, word, marks[side].get(line.n))
-    : highlight(line.text, file.language, word, marks[side].get(line.n));
+  const paintLine = (side: Side, line: DiffLine) => {
+    const html = painters
+      ? painters[side].paint(line.n, line.text, word, marks[side].get(line.n))
+      : highlight(line.text, file.language, word, marks[side].get(line.n));
+    if (!bracketMark || bracketMark.file !== fileKey || bracketMark.side !== side) return html;
+    let marked = html;
+    for (const point of bracketMark.points) {
+      if (point.line === line.n) marked = markChar(marked, point.column, styles.bracket);
+    }
+    return marked;
+  };
   const cell = (rowIndex: number, side: Side, line?: DiffLine, change?: 'add' | 'del') => <div data-scroll-side={line ? (layout === 'unified' ? 'after' : side) : undefined} className={cx(styles.cell, change && styles[change], !line && styles.blank)}>
     {line && <span className={cx(styles.code, targetLine === line.n && targetSide === side && styles.target, isPicked(picked, rowIndex, side) && styles.picked)} data-side={side} data-line={line.n} onPointerDown={(event) => { pointerStart.current = { x: event.clientX, y: event.clientY }; }} onClick={(event) => {
       const start = pointerStart.current;
@@ -667,7 +789,9 @@ export const FileDiffCard = memo(function FileDiffCard({
       const source = event.currentTarget.querySelector<HTMLElement>('[data-source]');
       if (!source) return;
       if (pickedRef.current) { setPicked(null); clearCodeSelection(); }
-      const selected = wordAtPoint(event, source, line.text);
+      const caret = event.detail === 1 ? caretIndexAtPoint(event, source) : -1;
+      if (caret >= 0) applyBracket(side, line.n, caret, line.text);
+      const selected = wordAtPoint(event, source, line.text, caret);
       if (selected !== null) onWord(selected);
     }}><span className={styles.sign} aria-hidden>{change === 'add' ? '+' : change === 'del' ? '−' : ' '}</span><span className={styles.source} data-source dangerouslySetInnerHTML={{ __html: paintLine(side, line) || '&nbsp;' }} /></span>}
   </div>;

@@ -43,6 +43,8 @@
 .source { display: block; white-space: inherit; tab-size: 4; }
 .picked { background: color-mix(in srgb, var(--blue) 18%, transparent); box-shadow: inset 2px 0 var(--blue); }
 .source mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }
+/* 括号配对：只给字符本身描边，不整行变色；半透明底色仍透出增删行底色。 */
+.bracket { border-radius: 2px; background: var(--bracket-soft); box-shadow: 0 0 0 1.5px var(--bracket); }
 .cell[data-scroll-side='before'] .code { min-width: max(100%, var(--before-w)); }
 .cell[data-scroll-side='after'] .code { min-width: max(100%, var(--after-w)); }
 .sign { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }
