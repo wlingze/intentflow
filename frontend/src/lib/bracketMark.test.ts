@@ -35,6 +35,12 @@ describe('markChar', () => {
     expect(html).toBe(`${OPEN}{</span>(x)${OPEN}}</span>`);
   });
 
+  it('附加属性写在高亮节点上', () => {
+    expect(markChar('f(a)', 1, CLS, ' data-bracket-weak="1" title="内部已折叠/截断"')).toBe(
+      `f${OPEN.slice(0, -1)} data-bracket-weak="1" title="内部已折叠/截断">(</span>a)`,
+    );
+  });
+
   it('越界或空内容不改动', () => {
     expect(markChar('ab', 2, CLS)).toBe('ab');
     expect(markChar('ab', -1, CLS)).toBe('ab');
