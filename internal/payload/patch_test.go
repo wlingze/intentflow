@@ -37,4 +37,9 @@ diff --git a/README.md b/README.md
 	if app.Before != "old\nkeep" || app.After != "new\nkeep" {
 		t.Fatalf("app text = %q -> %q", app.Before, app.After)
 	}
+	for _, file := range bundle.Files {
+		if file.Partial == nil || !*file.Partial {
+			t.Fatalf("patch 正文必须标记 partial: %+v", file)
+		}
+	}
 }

@@ -50,6 +50,8 @@ function codeBundle(files, label) {
       language: file.binary ? 'binary' : languageOf(file.path),
       ...(file.oldPath ? { old_path: file.oldPath } : {}),
       path: file.path,
+      // patch 只包含 hunk，未改区间是空占位行。
+      partial: true,
       status: file.status,
     };
     if (!keep[index]) {

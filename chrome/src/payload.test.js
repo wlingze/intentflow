@@ -20,6 +20,8 @@ test('preview and loaded payloads share one comparison id', async () => {
   // 预览是同步的：点击时就能拿到完整 payload 形状。
   assert.equal(preview.payload.code.files.length, 2);
   assert.equal(preview.revisions.revisions[0].files, 2);
+  assert.equal(loaded.payload.code.files[0].partial, true);
+  assert.equal(preview.payload.code.files[0].partial, true);
 });
 
 test('without a comparison key the id still follows the content', async () => {

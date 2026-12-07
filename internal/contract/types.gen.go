@@ -272,12 +272,15 @@ type CodeBundle struct {
 
 // CodeFile defines model for CodeFile.
 type CodeFile struct {
-	After    string     `json:"after"`
-	Before   string     `json:"before"`
-	Language string     `json:"language"`
-	OldPath  *string    `json:"old_path,omitempty"`
-	Path     string     `json:"path"`
-	Status   CodeStatus `json:"status"`
+	After    string  `json:"after"`
+	Before   string  `json:"before"`
+	Language string  `json:"language"`
+	OldPath  *string `json:"old_path,omitempty"`
+
+	// Partial File body only contains patch hunks; gaps are empty placeholder lines.
+	Partial *bool      `json:"partial,omitempty"`
+	Path    string     `json:"path"`
+	Status  CodeStatus `json:"status"`
 }
 
 // CodeStatus defines model for CodeStatus.
