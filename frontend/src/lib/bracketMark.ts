@@ -9,9 +9,9 @@
 // 与 packages/ui/src/highlight.ts 的 escapeHtml 保持一致。
 const ENTITY = /&(?:amp|lt|gt|quot|#x27|#39);/y;
 
-export function markChar(html: string, index: number, className: string): string {
+export function markChar(html: string, index: number, className: string, attributes = ''): string {
   if (index < 0 || !html) return html;
-  const open = `<span class="${className}" data-bracket="1">`;
+  const open = `<span class="${className}" data-bracket="1"${attributes}>`;
   let text = 0;
   let cursor = 0;
   while (cursor < html.length) {

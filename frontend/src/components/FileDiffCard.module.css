@@ -45,6 +45,8 @@
 .source mark { padding: 0; border-radius: 2px; background: var(--word-hl); color: var(--ink); }
 /* 括号配对：只给字符本身描边，不整行变色；半透明底色仍透出增删行底色。 */
 .bracket { border-radius: 2px; background: var(--bracket-soft); box-shadow: 0 0 0 1.5px var(--bracket); }
+/* 找不到配对：不撑高行距，只用暗色虚线框提示「内部已折叠/截断」。 */
+.bracketWeak { background: transparent; box-shadow: none; outline: 1px dashed var(--faint); outline-offset: 0; color: var(--dim); cursor: help; }
 .cell[data-scroll-side='before'] .code { min-width: max(100%, var(--before-w)); }
 .cell[data-scroll-side='after'] .code { min-width: max(100%, var(--after-w)); }
 .sign { position: absolute; left: 0; width: 20px; text-align: center; user-select: none; color: var(--dim); }
