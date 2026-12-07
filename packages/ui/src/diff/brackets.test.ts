@@ -129,3 +129,69 @@ describe('bracketIndex: 字符串与注释按字符配对', () => {
     expect(index.matchAt(at(text, 'pick(') + 4)).toEqual({ open: at(text, 'pick(') + 4, close: text.length - 1 });
   });
 });
+
+describe('bracketIndex: 可信区间边界', () => {
+  it('跨截断不配对：开括号和闭括号分属两个区间', () => {
+    const text = 'f(\nCUT\n)\ng(h)';
+    const cut = text.indexOf('CUT');
+    const close = text.indexOf(')', cut);
+    const ranges = [
+      { start: 0, end: cut },
+      { start: close, end: close + 1 },
+      { start: text.indexOf('g'), end: text.length },
+    ];
+    const index = bracketIndex(text, ranges);
+    const open = text.indexOf('(');
+    expect(index.matchAt(open)).toBeNull();
+    expect(index.caretTarget(open)).toEqual({ kind: 'unmatched', offset: open });
+    expect(index.caretTarget(close)).toEqual({ kind: 'unmatched', offset: close });
+    // 同一区间内的 h(g) 不受影响。
+    expect(index.caretTarget(text.indexOf('g') + 1)).toEqual({
+      kind: 'pair',
+      open: text.indexOf('g') + 1,
+      close: text.indexOf('h') + 1,
+    });
+  });
+
+  it('多个区间各自配对，互不影响', () => {
+    const text = 'f(a)\nCUT\ng(b)\nCUT\nh(c)';
+    const ranges = [
+      { start: 0, end: text.indexOf('\n') },
+      { start: text.indexOf('g'), end: text.indexOf('g') + 4 },
+      { start: text.indexOf('h'), end: text.length },
+    ];
+    const index = bracketIndex(text, ranges);
+    for (const [open, close] of [[1, 3], [text.indexOf('g') + 1, text.indexOf('g') + 3], [text.indexOf('h') + 1, text.length - 1]]) {
+      expect(index.caretTarget(open)).toEqual({ kind: 'pair', open, close });
+    }
+  });
+
+  it('截断后再加载内容：同一位置从 unmatched 恢复为 pair', () => {
+    const text = 'run(\nearlier\n)\nnext()';
+    const close = text.indexOf(')', text.indexOf('run('));
+    const open = text.indexOf('run(') + 3;
+    const split = bracketIndex(text, [
+      { start: 0, end: text.indexOf('\n') },
+      { start: close, end: close + 1 },
+    ]);
+    expect(split.caretTarget(open)).toEqual({ kind: 'unmatched', offset: open });
+    const loaded = bracketIndex(text, [{ start: 0, end: text.length }]);
+    expect(loaded.caretTarget(open)).toEqual({ kind: 'pair', open, close });
+  });
+
+  it('区间之外的字符不参与配对，也不返回 unmatched', () => {
+    const text = 'a(b\nCUT)c(d)';
+    const cut = text.indexOf('CUT');
+    const index = bracketIndex(text, [
+      { start: 0, end: cut },
+      { start: cut + 5, end: text.length },
+    ]);
+    // 区间之间的字符即使长得像括号也忽略。
+    const outside = text.indexOf(')', cut);
+    expect(outside).toBe(cut + 3);
+    expect(index.caretTarget(outside)).toBeNull();
+    expect(index.matchAt(-1)).toBeNull();
+    expect(index.matchAt(text.length)).toBeNull();
+    expect(index.caretTarget(text.length + 1)).toBeNull();
+  });
+});
