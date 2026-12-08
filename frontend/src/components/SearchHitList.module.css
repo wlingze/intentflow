@@ -1,6 +1,14 @@
 .results { flex: 1 1 auto; min-height: 0; max-height: min(56vh, 540px); overflow: auto; padding: 3px 0 6px; }
 .panel { max-height: none; }
 .group { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; padding: 7px 12px 5px; background: var(--panel-2); color: var(--dim); font: 10.5px var(--mono); }
+.groupToggle { width: 100%; border: 0; text-align: left; cursor: pointer; }
+.groupToggle:hover { background: var(--panel-3); }
+.groupToggle:focus-visible { outline: 1px solid var(--blue); outline-offset: -1px; }
+.groupChevron { flex: none; color: var(--faint); transition: transform .12s ease; }
+.groupChevronOpen { transform: rotate(90deg); }
+.groupBody { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .16s ease; }
+.groupBody[data-collapsed='true'] { grid-template-rows: 0fr; }
+.groupBodyInner { min-height: 0; overflow: hidden; }
 .group span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .group b { margin-left: auto; color: var(--faint); font-weight: 500; }
 .hit { display: grid; grid-template-columns: 34px 40px minmax(0, 1fr); align-items: baseline; gap: 7px; width: 100%; padding: 5px 12px 5px 10px; border: 0; background: transparent; color: var(--dim); text-align: left; }
@@ -25,8 +33,11 @@
   .hit { grid-template-columns: 30px minmax(0, 1fr); }
 }
 
-.panel .group { padding: 4px 10px 3px; font-size: 10px; }
+.panel .group { position: static; padding: 4px 10px 3px; font-size: 10px; }
 .panel .hit { grid-template-columns: 28px 34px minmax(0, 1fr); gap: 6px; padding: 3px 10px 3px 8px; }
 .panel .line { font-size: 9.5px; }
 .panel .kind { font-size: 9.5px; }
 .panel .code { font-size: 10.5px; line-height: 1.5; }
+@media(prefers-reduced-motion: reduce) {
+  .groupBody, .groupChevron { transition: none; }
+}

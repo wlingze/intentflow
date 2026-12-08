@@ -35,6 +35,7 @@ export function SymbolPanel() {
   const [open, setOpen] = useState(initialOpen);
   const [limit, setLimit] = useState(200);
   const [active, setActive] = useState(-1);
+  const [collapsed, setCollapsed] = useState<Set<string>>(() => new Set());
   const [match, setMatch] = useState(() => loadMatch('symbol'));
   const [height, setHeight] = useState(initialHeight);
   const panel = useRef<HTMLElement>(null);
@@ -61,6 +62,15 @@ export function SymbolPanel() {
   const toggleWord = () => setMatch((current) => {
     const next = { ...current, wholeWord: !current.wholeWord };
     saveMatch('symbol', next);
+    return next;
+  });
+
+  // Fold state lives here, not in the list: switching files, scrolling or
+  // closing the panel must not expand the groups again.
+  const toggleGroup = (path: string) => setCollapsed((current) => {
+    const next = new Set(current);
+    if (next.has(path)) next.delete(path);
+    else next.add(path);
     return next;
   });
 
@@ -143,6 +153,9 @@ export function SymbolPanel() {
           activeIndex={active}
           onSelect={select}
           onMore={results.length > limit ? () => setLimit((value) => value + 200) : undefined}
+          collapsibleGroups
+          collapsedGroups={collapsed}
+          onToggleGroup={toggleGroup}
         />}
     </div>}
   </section>;
