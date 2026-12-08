@@ -69,6 +69,9 @@ interface MonitorPage {
   scanning: boolean;
   scanned_at?: string;
   error?: string;
+  version?: string;
+  commit?: string;
+  built_at?: string;
 }
 
 interface MonitorDetail {
@@ -527,8 +530,8 @@ export function DirIndex() {
         {data?.scanned_at && timeValue(data.scanned_at) > 0 && <> · {relativeTime(data.scanned_at, now)}更新</>}
         {loading && data && <> · 同步中…</>}
       </span>
-      {snapshot?.version && <span className={styles.build} title={snapshot.built_at ? `构建时间 ${snapshot.built_at}` : undefined}>
-        {snapshot.version}{snapshot.commit && snapshot.commit !== 'none' ? ` · ${snapshot.commit}` : ''}{snapshot.built_at && snapshot.built_at !== 'unknown' ? ` · ${snapshot.built_at.slice(0, 10)}` : ''}
+      {data?.version && <span className={styles.build} title={data.built_at ? `构建时间 ${data.built_at}` : undefined}>
+        {data.version}{data.commit && data.commit !== 'none' ? ` · ${data.commit}` : ''}{data.built_at && data.built_at !== 'unknown' ? ` · ${data.built_at.slice(0, 10)}` : ''}
       </span>}
     </Toolbar>
 
