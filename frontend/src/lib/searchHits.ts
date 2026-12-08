@@ -20,3 +20,25 @@ export function groupTotals(results: SearchHit[]): Map<string, number> {
   for (const hit of results) totals.set(hit.path, (totals.get(hit.path) ?? 0) + 1);
   return totals;
 }
+
+export interface HitGroup {
+  path: string;
+  hits: SearchHit[];
+  count: number;
+}
+
+// Hits arrive file by file in diff order. Keeps that order and the line order
+// inside each file so a group header can collapse every hit of one file.
+export function groupHits(results: SearchHit[]): HitGroup[] {
+  const groups: HitGroup[] = [];
+  for (const hit of results) {
+    const last = groups[groups.length - 1];
+    if (!last || last.path !== hit.path) {
+      groups.push({ path: hit.path, hits: [hit], count: 1 });
+      continue;
+    }
+    last.hits.push(hit);
+    last.count += 1;
+  }
+  return groups;
+}
