@@ -3,6 +3,7 @@ import { httpSource, type SourceUpdate, type WorkbenchSource } from '../lib/api'
 import { loadLocalReview, saveLocalReview } from '../lib/localReview';
 import { sameList } from '@intentflow/ui/virtual';
 import { loadPrefs, savePrefs } from '../lib/prefs';
+import { rangeOptionsFromRevisions } from '../lib/refresh';
 import type { Comment, DiffLayout, Payload, RangeOption, ReviewSession, ReviewSummary, RevisionList, Side, Thread, ThreadFilter, ThreadsPayload } from '../types';
 
 export interface CodeState {
@@ -424,6 +425,17 @@ export function AppProvider({ children, source = httpSource }: { children: React
     });
     return () => { cancelled = true; };
   }, [source, state.payload?.session.context.comparison_id, state.preview]);
+  // 独立页面没有 range 数据源：选择器选项跟着服务端 revision 列表走，
+  // 否则「全部改动」会配上一份「HEAD → 工作区」的 diff。
+  useEffect(() => {
+    if (source.range || !state.revisions) return;
+    const options = rangeOptionsFromRevisions(state.revisions);
+    if (!options.length) return;
+    dispatch({
+      type: 'range/options', options,
+      current: state.payload?.session.context.revision || state.revisions.current,
+    });
+  }, [source, state.revisions, state.payload?.session.context.revision]);
   // 范围切换：组件只 dispatch range/loading，取 diff、写地址栏都集中在这里。
   useEffect(() => {
     const id = state.range.loading;

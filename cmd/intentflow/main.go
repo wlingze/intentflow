@@ -1002,8 +1002,18 @@ func readRootFile(root, repoPath string, limit int64) ([]byte, error) {
 func (a *app) load(id string) (contract.Payload, error) {
 	started := time.Now()
 	defer func() { diag.Debugf("load 完成 id=%q elapsed=%s", id, time.Since(started).Round(time.Millisecond)) }()
+	// 提交、rebase、checkout 都会移动 HEAD；基线必须跟着重算，
+	// 否则「全部改动」会继续用旧基线，混进主分支自己的改动。
+	if _, err := a.syncHead(); err != nil {
+		return contract.Payload{}, err
+	}
 	if err := a.refreshWorktree(id); err != nil {
 		return contract.Payload{}, err
+	}
+	// 工作区干净时没有「HEAD → 工作区」可比：回落到 base..HEAD，
+	// 否则页面切到未提交改动只会得到空列表。
+	if id == "worktree" && a.worktreeEmpty() {
+		id = "range"
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -1024,6 +1034,70 @@ func (a *app) load(id string) (contract.Payload, error) {
 	a.cache[id], a.current = rev, rev
 	a.printCompare(rev.data)
 	return rev.data, nil
+}
+
+// syncHead 让 HEAD 与基线跟上仓库当前状态，并返回 HEAD 是否移动。
+// 显式 --head <ref> 不跟随，保证「比较某个固定提交」的语义稳定。
+func (a *app) syncHead() (bool, error) {
+	if a.folder || a.repo == nil {
+		return false, nil
+	}
+	if !a.headIsWorktree && !strings.EqualFold(a.opt.head, "HEAD") && a.opt.head != "." {
+		return false, nil
+	}
+	a.mu.Lock()
+	head := a.headSHA
+	a.mu.Unlock()
+	next, err := a.repo.Resolve("HEAD")
+	if err != nil || next == "" || next == head {
+		return false, nil
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if next == a.headSHA {
+		return false, nil
+	}
+	a.headSHA = next
+	if branch, err := a.repo.Branch(); err == nil && branch != "" {
+		a.branch = branch
+	}
+	if err := a.recomputeBaseLocked(); err != nil {
+		return true, err
+	}
+	// HEAD 动了，所有 revision 的正文都作废；worktree 由刷新重新构建。
+	for key := range a.cache {
+		delete(a.cache, key)
+	}
+	return true, nil
+}
+
+// recomputeBaseLocked 用当前 HEAD 重算基线。调用方需持有 a.mu。
+func (a *app) recomputeBaseLocked() error {
+	a.baseRef = a.opt.base
+	if a.baseRef != "" {
+		info, err := resolveExplicitBase(a.repo, a.baseRef, a.headSHA)
+		if err != nil {
+			return err
+		}
+		a.base, a.baseSHA = info, info.SHA
+		return nil
+	}
+	info, err := detectBase(a.repo, a.headSHA)
+	if err != nil {
+		return err
+	}
+	a.base, a.baseRef, a.baseSHA = info, info.Ref, info.SHA
+	return nil
+}
+
+// worktreeEmpty 表示工作区没有任何改动；显式 --head WORKTREE 时
+// 用户就是要看工作区，不回落。
+func (a *app) worktreeEmpty() bool {
+	if a.headIsWorktree || a.folder || a.repo == nil {
+		return false
+	}
+	dirty, err := a.repo.StatusFiles()
+	return err == nil && len(dirty) == 0
 }
 
 // refreshWorktree 在读取未提交改动前重算指纹；变了就重建缓存。
@@ -1052,10 +1126,14 @@ func (a *app) refreshWorktree(id string) error {
 	if state.Fingerprint == a.worktreeFP {
 		return nil // 另一个请求已经重建
 	}
-	// 提交会让 HEAD 移动；连同其它 revision 的缓存一起失效。
+	// 提交会让 HEAD 移动；连同其它 revision 的缓存一起失效，
+	// 基线也跟着重算（rebase 后 merge-base 会变）。
 	if a.headIsWorktree || strings.EqualFold(a.opt.head, "HEAD") || a.opt.head == "." {
 		if state.HEAD != "" && state.HEAD != a.headSHA {
 			a.headSHA = state.HEAD
+			if err := a.recomputeBaseLocked(); err != nil {
+				return err
+			}
 			for key := range a.cache {
 				if key != "worktree" {
 					delete(a.cache, key)
@@ -1095,9 +1173,29 @@ func (a *app) worktreeFingerprint() (string, error) {
 }
 
 func (a *app) payload() contract.Payload {
+	moved, err := a.syncHead()
+	if err != nil {
+		diag.Warnf("重算 HEAD 与基线失败: %v", err)
+	}
 	_ = a.refreshWorktree("")
 	a.mu.Lock()
+	id := "range"
+	if a.current != nil {
+		id = a.current.id
+	}
+	a.mu.Unlock()
+	// HEAD 移动后缓存已经作废；不能把 a.current 的旧正文当结果返回。
+	// 工作区变干净时「HEAD → 工作区」也没有内容，回落到 base..HEAD。
+	if moved || (id == "worktree" && a.worktreeEmpty()) {
+		if next, err := a.load(id); err == nil {
+			return next
+		}
+	}
+	a.mu.Lock()
 	defer a.mu.Unlock()
+	if a.current == nil {
+		return contract.Payload{}
+	}
 	return a.current.data
 }
 
@@ -1129,7 +1227,13 @@ func (a *app) revisions() (contract.RevisionList, error) {
 		c := commits[i]
 		revs = append(revs, contract.Revision{Id: "commit:" + c.Sha, Kind: contract.RevisionKindCommit, Label: c.Short + " " + c.Subject, Sha: c.Sha, Short: c.Short, Subject: c.Subject, Author: c.Author, Date: c.Date})
 	}
-	return contract.RevisionList{Base: a.baseRef, Head: a.opt.head, Current: a.current.id, Dirty: len(dirty) > 0, Revisions: revs}, nil
+	// Current 必须是本次列出的范围之一：工作区干净时不再提供 worktree，
+	// 当前值跟着回落到 base..HEAD，页面标题与实际比较才一致。
+	current := a.current.id
+	if current == "worktree" && len(dirty) == 0 && !a.headIsWorktree {
+		current = "range"
+	}
+	return contract.RevisionList{Base: a.baseRef, Head: a.opt.head, Current: current, Dirty: len(dirty) > 0, Revisions: revs}, nil
 }
 
 func (a *app) printCompare(p contract.Payload) {

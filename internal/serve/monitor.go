@@ -40,6 +40,10 @@ type MonitorPage struct {
 	Counts     MonitorCounts `json:"counts"`
 	Items      []DirBranch   `json:"items"`
 	UpdatedAt  time.Time     `json:"updated_at,omitempty"`
+	// 构建身份：用于确认页面确实由新二进制提供。
+	Version string `json:"version,omitempty"`
+	Commit  string `json:"commit,omitempty"`
+	BuiltAt string `json:"built_at,omitempty"`
 	DirState
 }
 
@@ -200,6 +204,7 @@ func (h *dirHandler) serveMonitor(w http.ResponseWriter, r *http.Request) {
 		Page: page, PageSize: pageSize, Total: total, TotalPages: totalPages,
 		Counts: counts, Items: items, DirState: snapshot.DirState,
 		UpdatedAt: h.cfg.Monitor.Snapshot().UpdatedAt,
+		Version:   snapshot.Version, Commit: snapshot.Commit, BuiltAt: snapshot.BuiltAt,
 	})
 }
 
