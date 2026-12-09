@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.41.12
+// @version      0.4.41.13
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -26594,7 +26594,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.41.12",
+      version: "0.4.41.13",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
