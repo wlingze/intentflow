@@ -96,6 +96,16 @@ func runGithubOpen(args []string) error {
 		Revisions:   func() (contract.RevisionList, error) { return revisions, nil },
 		OpenBrowser: !*noOpen && isTerminal(os.Stdout),
 		Update:      newUpdateChecker().Status,
+		File: func(ctx context.Context, path, side string) ([]byte, error) {
+			ref := pull.Head.SHA
+			if side == "before" {
+				ref = pull.Base.SHA
+			}
+			if ref == "" {
+				return nil, serve.ErrFileNotFound
+			}
+			return client.RawFile(ctx, target.owner, target.repo, ref, path)
+		},
 	})
 }
 
