@@ -443,6 +443,24 @@ func (r *Repo) WorktreeState() (WorktreeState, error) {
 	return WorktreeState{HEAD: head, Fingerprint: hex.EncodeToString(sum.Sum(nil)), Changes: changes}, nil
 }
 
+// ReadWorktreeFile 读取工作区里的任意普通文件（包括二进制）。
+func (r *Repo) ReadWorktreeFile(p string, limit int64) ([]byte, bool) {
+	rel, ok := r.relative(p)
+	if !ok {
+		return nil, false
+	}
+	full := filepath.Join(r.Worktree(), filepath.FromSlash(rel))
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, false
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return nil, false
+	}
+	return raw, true
+}
+
 // ReadWorktreeText 读取工作区里的文本文件。非普通文件、二进制或
 // 超过 limit 的文件返回 ok=false。
 func (r *Repo) ReadWorktreeText(p string, limit int64) (string, bool) {
@@ -462,6 +480,32 @@ func (r *Repo) ReadWorktreeText(p string, limit int64) (string, bool) {
 func (r *Repo) ReadRefText(ref, p string, limit int64) (string, bool) {
 	text, ok := r.ReadRefTexts(ref, []string{p}, limit)[p]
 	return text, ok
+}
+
+// ReadRefFile 读取提交里的任意普通文件（包括二进制）。
+func (r *Repo) ReadRefFile(ref, p string, limit int64) ([]byte, bool) {
+	rel, ok := r.relative(p)
+	if !ok {
+		return nil, false
+	}
+	full := rel
+	if r.Subdir != "" {
+		full = r.Subdir + "/" + rel
+	}
+	treeish := ref + ":" + full
+	sizeText, err := git(r.Root, "cat-file", "-s", treeish)
+	if err != nil {
+		return nil, false
+	}
+	size, err := strconv.ParseInt(strings.TrimSpace(sizeText), 10, 64)
+	if err != nil || size < 0 || size > limit {
+		return nil, false
+	}
+	raw, err := git(r.Root, "cat-file", "-p", treeish)
+	if err != nil {
+		return nil, false
+	}
+	return []byte(raw), true
 }
 
 // ReadRefTexts 用一个 git cat-file --batch 读取多个提交文件。

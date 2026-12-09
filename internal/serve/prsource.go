@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/wlingze/intentflow/internal/fsutil"
+	"github.com/wlingze/intentflow/internal/ghreview"
 )
 
 // ErrPRNotFound means neither the pr-dir nor GitHub has this pull request.
@@ -75,6 +76,8 @@ type PRSourceConfig struct {
 	Dir        string
 	GitHub     bool
 	GitHubBase string
+	APIBase    string
+	RawBase    string
 	Token      string
 	HTTPClient *http.Client
 	MaxBytes   int64
@@ -85,10 +88,13 @@ type PRSource struct {
 	dir        string
 	github     bool
 	githubBase string
+	apiBase    string
+	rawBase    string
 	token      string
 	client     *http.Client
 	maxBytes   int64
 	locks      sync.Map
+	pulls      sync.Map
 }
 
 // NewPRSource validates the directory. It creates the directory so fetched
@@ -107,6 +113,18 @@ func NewPRSource(cfg PRSourceConfig) (*PRSource, error) {
 	if cfg.GitHubBase == "" {
 		cfg.GitHubBase = "https://github.com"
 	}
+	if cfg.APIBase == "" {
+		cfg.APIBase = os.Getenv("GITHUB_API_URL")
+	}
+	if cfg.APIBase == "" {
+		cfg.APIBase = "https://api.github.com"
+	}
+	if cfg.RawBase == "" {
+		cfg.RawBase = defaultRawBase(cfg.GitHubBase)
+	}
+	if cfg.Token == "" {
+		cfg.Token = ghreview.TokenFromEnv()
+	}
 	if cfg.HTTPClient == nil {
 		cfg.HTTPClient = &http.Client{Timeout: 30 * time.Second}
 	}
@@ -115,8 +133,16 @@ func NewPRSource(cfg PRSourceConfig) (*PRSource, error) {
 	}
 	return &PRSource{
 		dir: abs, github: cfg.GitHub, githubBase: strings.TrimRight(cfg.GitHubBase, "/"),
+		apiBase: strings.TrimRight(cfg.APIBase, "/"), rawBase: strings.TrimRight(cfg.RawBase, "/"),
 		token: cfg.Token, client: cfg.HTTPClient, maxBytes: cfg.MaxBytes,
 	}, nil
+}
+
+func defaultRawBase(githubBase string) string {
+	if strings.TrimRight(githubBase, "/") == "https://github.com" {
+		return "https://raw.githubusercontent.com"
+	}
+	return strings.TrimRight(githubBase, "/")
 }
 
 // Dir returns the resolved local directory.
@@ -313,6 +339,105 @@ func (s *PRSource) fetch(ctx context.Context, ref PRRef) ([]byte, error) {
 		return nil, errors.New("GitHub 返回空补丁")
 	}
 	return data, nil
+}
+
+// RawFile returns the raw bytes of one file from the pull request head or
+// base. Added and modified images only need head; base is served through the
+// API because refs/pull/<n>/head is the only pull ref raw.githubusercontent
+// exposes anonymously.
+func (s *PRSource) RawFile(ctx context.Context, ref PRRef, repoPath, side string) ([]byte, error) {
+	if !s.github {
+		return nil, ErrFileNotFound
+	}
+	if side == "after" {
+		raw, err := s.rawRef(ctx, ref, fmt.Sprintf("refs/pull/%d/head", ref.Number), repoPath)
+		if err == nil {
+			return raw, nil
+		}
+	}
+	meta, err := s.pullMeta(ctx, ref)
+	if err != nil {
+		return nil, err
+	}
+	sha := meta.head
+	if side == "before" {
+		sha = meta.base
+	}
+	if sha == "" {
+		return nil, ErrFileNotFound
+	}
+	client := ghreview.NewClient(s.apiBase, s.token)
+	client.HTTP = s.client
+	client.MaxBytes = s.maxBytes
+	raw, err := client.RawFile(ctx, ref.Owner, ref.Repo, sha, repoPath)
+	if err != nil {
+		var apiErr *ghreview.APIError
+		if errors.As(err, &apiErr) && apiErr.Status == http.StatusNotFound {
+			return nil, ErrFileNotFound
+		}
+		return nil, err
+	}
+	return raw, nil
+}
+
+type pullMeta struct {
+	head, base string
+	expires    time.Time
+}
+
+func (s *PRSource) pullMeta(ctx context.Context, ref PRRef) (pullMeta, error) {
+	key := ref.key()
+	if value, ok := s.pulls.Load(key); ok {
+		meta := value.(pullMeta)
+		if time.Now().Before(meta.expires) {
+			return meta, nil
+		}
+	}
+	client := ghreview.NewClient(s.apiBase, s.token)
+	client.HTTP = s.client
+	pull, err := client.Pull(ctx, ref.Owner, ref.Repo, ref.Number)
+	if err != nil {
+		return pullMeta{}, err
+	}
+	meta := pullMeta{head: pull.Head.SHA, base: pull.Base.SHA, expires: time.Now().Add(2 * time.Minute)}
+	s.pulls.Store(key, meta)
+	return meta, nil
+}
+
+func (s *PRSource) rawRef(ctx context.Context, ref PRRef, gitRef, repoPath string) ([]byte, error) {
+	segments := strings.Split(repoPath, "/")
+	for index, segment := range segments {
+		segments[index] = url.PathEscape(segment)
+	}
+	target := fmt.Sprintf("%s/%s/%s/%s/%s", s.rawBase,
+		url.PathEscape(ref.Owner), url.PathEscape(ref.Repo), gitRef, strings.Join(segments, "/"))
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	if err != nil {
+		return nil, err
+	}
+	request.Header.Set("User-Agent", "intentflow")
+	if s.token != "" {
+		request.Header.Set("Authorization", "Bearer "+s.token)
+	}
+	response, err := s.client.Do(request)
+	if err != nil {
+		return nil, err
+	}
+	defer response.Body.Close()
+	if response.StatusCode == http.StatusNotFound {
+		return nil, ErrFileNotFound
+	}
+	if response.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub raw 返回 HTTP %d", response.StatusCode)
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, s.maxBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > s.maxBytes {
+		return nil, fmt.Errorf("文件超过 %d 字节", s.maxBytes)
+	}
+	return raw, nil
 }
 
 func writeAtomic(target string, data []byte) error {

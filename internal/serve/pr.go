@@ -2,6 +2,7 @@ package serve
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"html/template"
@@ -159,6 +160,8 @@ func (h *prHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			h.servePayload(w, r, ref)
 		case "api/revisions.json", "api/revisions":
 			h.serveRevisions(w, r, ref)
+		case "api/file":
+			h.serveFile(w, r, ref)
 		default:
 			h.serveAsset(w, r, rest)
 		}
@@ -223,6 +226,12 @@ func (h *prHandler) serveRevisions(w http.ResponseWriter, r *http.Request, ref P
 		return
 	}
 	writeJSON(w, http.StatusOK, view.revisions)
+}
+
+func (h *prHandler) serveFile(w http.ResponseWriter, r *http.Request, ref PRRef) {
+	fileHandler(func(ctx context.Context, p, side string) ([]byte, error) {
+		return h.source.RawFile(ctx, ref, p, side)
+	})(w, r)
 }
 
 func (h *prHandler) view(r *http.Request, ref PRRef) (prView, error) {

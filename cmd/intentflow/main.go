@@ -262,6 +262,7 @@ func runServe(args []string) error {
 	cfg := serve.Config{
 		Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
 		Payload: a.payload, Revisions: a.revisions, Load: a.load, Version: a.payloadVersion,
+		File:        a.fileBytes,
 		OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
 		Update: newUpdateChecker().Status,
 	}
@@ -507,6 +508,7 @@ type app struct {
 	base                              baseInfo
 	headIsWorktree                    bool
 	folder                            bool
+	beforeRoot, afterRoot             string
 	current                           *revision
 	cache                             map[string]*revision
 	worktreeFP                        string
@@ -549,6 +551,7 @@ func newApp(opt options) (a *app, err error) {
 		if err != nil {
 			return nil, err
 		}
+		a.beforeRoot, a.afterRoot = before, after
 		bl, al := displayPath(before), displayPath(after)
 		if opt.beforeLabel != "" {
 			bl = opt.beforeLabel
@@ -900,6 +903,100 @@ func statusKind(code string) changeSides {
 		sides.after = false
 	}
 	return sides
+}
+
+// fileBytes serves /api/file. The side maps to the current revision's
+// before/after ref; the worktree revision reads the after side from disk.
+// 图片预览不受文本补丁的 2MB 限制；常见截图常超过该值。
+const maxFileBytes = 32 << 20
+
+func (a *app) fileBytes(_ context.Context, repoPath, side string) ([]byte, error) {
+	limit := int64(maxFileBytes)
+	a.mu.Lock()
+	folder := a.folder
+	beforeRoot, afterRoot := a.beforeRoot, a.afterRoot
+	id := ""
+	if a.current != nil {
+		id = a.current.id
+	}
+	base, head, headIsWorktree := a.baseSHA, a.headSHA, a.headIsWorktree
+	repo := a.repo
+	a.mu.Unlock()
+	if folder {
+		root := afterRoot
+		if side == "before" {
+			root = beforeRoot
+		}
+		return readRootFile(root, repoPath, limit)
+	}
+	if repo == nil {
+		return nil, serve.ErrFileNotFound
+	}
+	if id == "worktree" {
+		if side == "after" {
+			if raw, ok := repo.ReadWorktreeFile(repoPath, limit); ok {
+				return raw, nil
+			}
+			return nil, serve.ErrFileNotFound
+		}
+		if raw, ok := repo.ReadRefFile(head, repoPath, limit); ok {
+			return raw, nil
+		}
+		return nil, serve.ErrFileNotFound
+	}
+	if strings.HasPrefix(id, "commit:") {
+		commit, err := repo.Show(strings.TrimPrefix(id, "commit:"))
+		if err != nil {
+			return nil, serve.ErrFileNotFound
+		}
+		ref := commit.Sha
+		if side == "before" {
+			if len(commit.Parents) == 0 {
+				return nil, serve.ErrFileNotFound
+			}
+			ref = commit.Parents[0]
+		}
+		if raw, ok := repo.ReadRefFile(ref, repoPath, limit); ok {
+			return raw, nil
+		}
+		return nil, serve.ErrFileNotFound
+	}
+	ref := head
+	if side == "before" {
+		ref = base
+	}
+	if headIsWorktree && side == "after" {
+		if raw, ok := repo.ReadWorktreeFile(repoPath, limit); ok {
+			return raw, nil
+		}
+	}
+	if ref == "" {
+		return nil, serve.ErrFileNotFound
+	}
+	if raw, ok := repo.ReadRefFile(ref, repoPath, limit); ok {
+		return raw, nil
+	}
+	return nil, serve.ErrFileNotFound
+}
+
+func readRootFile(root, repoPath string, limit int64) ([]byte, error) {
+	if root == "" {
+		return nil, serve.ErrFileNotFound
+	}
+	full := filepath.Join(root, filepath.FromSlash(repoPath))
+	rel, err := filepath.Rel(root, full)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return nil, serve.ErrFileNotFound
+	}
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, serve.ErrFileNotFound
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return nil, serve.ErrFileNotFound
+	}
+	return raw, nil
 }
 
 func (a *app) load(id string) (contract.Payload, error) {

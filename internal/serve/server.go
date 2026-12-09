@@ -63,6 +63,9 @@ type Config struct {
 	Version func() string
 	// Update 非空时 /api/update 返回最新版本状态；静态导出没有该接口。
 	Update func() updatecheck.Status
+	// File 非空时 /api/file 返回文件原始字节，供图片预览使用。补丁模式
+	// 没有仓库内容，保持为空，页面回退到文本视图。
+	File FileLoader
 }
 
 // payloadBytes 缓存默认 revision 的序列化结果与 ETag。
@@ -187,6 +190,7 @@ func NewHandler(cfg Config) (http.Handler, error) {
 	}
 	mux.HandleFunc("GET /api/revisions", revisionsHandler)
 	mux.HandleFunc("GET /api/revisions.json", revisionsHandler)
+	mux.HandleFunc("GET /api/file", fileHandler(cfg.File))
 	mux.HandleFunc("POST /api/submission", func(w http.ResponseWriter, r *http.Request) {
 		if cfg.Submission == nil {
 			writeError(w, 404, "当前工作台不接受提交；用 intentflow review --wait 启动")
