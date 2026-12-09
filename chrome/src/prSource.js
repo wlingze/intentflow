@@ -268,6 +268,14 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
     releaseNotes,
     preview,
     fetchFile: (path) => reader.fetchFile(path),
+    fileURL: (path, side) => {
+      const pull = reader.pull();
+      const ref = side === 'before' ? (pull.base?.sha || pull.base?.ref) : (pull.head?.sha || pull.head?.ref);
+      if (!ref) return null;
+      const encodedPath = String(path).split('/').map(encodeURIComponent).join('/');
+      const encodedRef = String(ref).split('/').map(encodeURIComponent).join('/');
+      return `https://github.com/${pr.owner}/${pr.repo}/raw/${encodedRef}/${encodedPath}`;
+    },
     fetchPayload: async () => (await load().ready).payload,
     fetchRevisions: async () => (await load().ready).revisions,
     // 首屏之后还有分批正文、评论和页面 JSON 升级，工作台按订阅合并。

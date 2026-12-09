@@ -31,6 +31,7 @@ import { hashText } from '../lib/hash';
 import { ensureLanguage, grammarReady, highlight, linePainter } from '@intentflow/ui/highlight';
 import { FileIcon } from '@intentflow/ui/file-icon';
 import { onUserScroll } from '@intentflow/ui/virtual';
+import { imageURL, isMarkdownPath, markdownImages, mediaKind } from '../lib/media';
 import { DiffHorizontalScroll } from './DiffHorizontalScroll';
 import { uid } from '../lib/id';
 import { markOnce } from '../lib/marks';
@@ -397,6 +398,14 @@ export const FileDiffCard = memo(function FileDiffCard({
   const rows = diff.rows;
   const hunks = diff.hunks;
   const source = useWorkbenchSource();
+  // 图片卡片：位图只画预览；SVG 默认渲染，可切到 XML 源码的 diff。
+  const media = mediaKind(file.path);
+  const sourceLanguage = media === 'svg' ? 'xml' : file.language;
+  const [svgSource, setSvgSource] = useState(false);
+  const [mediaFailed, setMediaFailed] = useState(false);
+  const mediaSide: Side = file.status === 'removed' ? 'before' : 'after';
+  const mediaURL = media && source.fileURL ? source.fileURL(file.path, mediaSide) : null;
+  const diffVisible = !media || (media === 'svg' && svgSource);
   const fullKey = fullKeyOf(file);
   const [full, setFull] = useState(() => fullOpen.has(fullKey));
   const [fullText, setFullText] = useState(() => fullCache.get(fullKey) ?? null);
@@ -469,17 +478,17 @@ export const FileDiffCard = memo(function FileDiffCard({
   const heavy = rows.length > 400;
   const marks = useMemo(() => (showBody && !heavy ? inlineMarks(splitPairs(viewRows)) : NO_MARKS), [viewRows, showBody, heavy]);
   // 语法包按语言异步加载；加载完成前先用纯文本，完成后只重算这一张卡。
-  const [grammar, setGrammar] = useState(() => grammarReady(file.language));
+  const [grammar, setGrammar] = useState(() => grammarReady(sourceLanguage));
   useEffect(() => {
     if (grammar) return;
     let alive = true;
-    void ensureLanguage(file.language).then(() => { if (alive) setGrammar(true); });
+    void ensureLanguage(sourceLanguage).then(() => { if (alive) setGrammar(true); });
     return () => { alive = false; };
-  }, [file.language, grammar]);
+  }, [sourceLanguage, grammar]);
   // 整份文件解析一次，diff 行和展开后的全文都按同一份 token 状态着色。
   const painters = useMemo(() => showBody && !heavy && grammar
-    ? { before: linePainter(file.before ?? '', file.language), after: linePainter(fullText ?? file.after ?? '', file.language) }
-    : null, [showBody, heavy, file, fullText, grammar]);
+    ? { before: linePainter(file.before ?? '', sourceLanguage), after: linePainter(fullText ?? file.after ?? '', sourceLanguage) }
+    : null, [showBody, heavy, file, fullText, grammar, sourceLanguage]);
   // 括号只在当前可见/展开的可信行里配对：折叠 gap 与 patch 占位行都是硬边界。
   const fullAfter = fullLines !== null;
   const bracketRanges = useMemo(() => ({
@@ -831,7 +840,7 @@ export const FileDiffCard = memo(function FileDiffCard({
   const paintLine = (side: Side, line: DiffLine) => {
     const html = painters
       ? painters[side].paint(line.n, line.text, word, marks[side].get(line.n))
-      : highlight(line.text, file.language, word, marks[side].get(line.n));
+      : highlight(line.text, sourceLanguage, word, marks[side].get(line.n));
     if (!activeBracket || activeBracket.side !== side) return html;
     let marked = html;
     for (const point of activeBracket.points) {
@@ -898,6 +907,19 @@ export const FileDiffCard = memo(function FileDiffCard({
       {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
     </div>}
     {showBody && <div ref={content} className={styles.body} onPointerDown={beginSelection}>
+      {media && <div className={styles.media} data-media-preview={media}>
+        <div className={styles.mediaBar} role="group" aria-label={media === 'svg' ? 'SVG 预览' : '图片预览'}>
+          <span className={styles.mediaLabel}>{media === 'svg' ? 'SVG 预览' : '图片预览'}</span>
+          {media === 'svg' && <>
+            <button type="button" aria-pressed={!svgSource} onClick={() => setSvgSource(false)}>渲染</button>
+            <button type="button" aria-pressed={svgSource} onClick={() => setSvgSource(true)}>源码</button>
+          </>}
+        </div>
+        {!svgSource && mediaURL && <img className={styles.mediaImage} src={mediaURL} alt={`${file.path} 预览`} data-media-src={mediaURL} onError={() => setMediaFailed(true)} />}
+        {!svgSource && !mediaURL && <p className={styles.mediaHint}>当前数据源不能读取图片字节。</p>}
+        {!svgSource && mediaFailed && <p className={styles.mediaHint} role="alert">图片加载失败。{media === 'svg' ? '可以切到源码查看。' : ''}</p>}
+      </div>}
+      {diffVisible && <>
       {!items.length && <div className={styles.clean}>没有可显示的文本改动。</div>}
       <div aria-hidden style={{ height: view.top }} />
       {items.slice(view.start, view.end).map((item, offset) => {
@@ -932,6 +954,21 @@ export const FileDiffCard = memo(function FileDiffCard({
           <div className={styles.row}>
             {layout === 'split' ? <>{renderGutter('before', lines.before)}{cell(index, 'before', lines.before, changed && lines.before ? 'del' : undefined)}{renderGutter('after', lines.after)}{cell(index, 'after', lines.after, changed && lines.after ? 'add' : undefined)}</> : <>{renderGutter('before', lines.before)}{renderGutter('after', lines.after)}{cell(index, item.row!.type === 'del' ? 'before' : 'after', lines.after ?? lines.before, item.row!.type === 'equal' ? undefined : item.row!.type)}</>}
           </div>
+          {isMarkdownPath(file.path) && (() => {
+            const markdownSide: Side = lines.after ? 'after' : 'before';
+            const refs = markdownImages(lines.after?.text ?? lines.before?.text ?? '');
+            if (!refs.length) return null;
+            return <div className={styles.mdImages} data-markdown-images>
+              {refs.map((entry, imageIndex) => {
+                const url = imageURL(source, file.path, entry.src, markdownSide);
+                if (!url) return null;
+                return <figure key={`${index}-${imageIndex}`} className={styles.mdImage} data-markdown-image={entry.src}>
+                  <img src={url} alt={entry.alt} loading="lazy" decoding="async" />
+                  <figcaption>{entry.alt || entry.src}</figcaption>
+                </figure>;
+              })}
+            </div>;
+          })()}
           {(() => {
             const attached = pathComments.filter((entry) => entry.quote && entry.quote.end === (entry.quote.side === 'before' ? lines.before?.n : lines.after?.n));
             const existing = pathThreads.filter((thread) => (thread.side ?? 'after') === 'after' ? lines.after?.n === thread.end : lines.before?.n === thread.end);
@@ -961,8 +998,9 @@ export const FileDiffCard = memo(function FileDiffCard({
         </div>;
       })}
       <div aria-hidden style={{ height: Math.max(0, virtual.totalHeight - virtual.offsetOf(view.end)) }} />
+      </>}
     </div>}
-    {open && !wrap && items.length > 0 && (visible
+    {open && !wrap && diffVisible && items.length > 0 && (visible
       ? <DiffHorizontalScroll root={root} split={layout === 'split'} refresh={`${view.start}:${view.end}`} />
       : <div className={styles.scrollbars} data-split={layout === 'split'} aria-hidden><div className={styles.railWrap} /></div>)}
   </section>;

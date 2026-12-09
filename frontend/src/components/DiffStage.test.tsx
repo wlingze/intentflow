@@ -1,10 +1,10 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeFile, DiffLayout } from '../types';
 import { DiffStage } from './DiffStage';
 
-const { useApp } = vi.hoisted(() => ({ useApp: vi.fn() }));
-vi.mock('../state/AppProvider', () => ({ useApp, useAppDispatch: () => () => {}, useWorkbenchSource: () => ({}) }));
+const { useApp, useSource } = vi.hoisted(() => ({ useApp: vi.fn(), useSource: vi.fn(() => ({})) }));
+vi.mock('../state/AppProvider', () => ({ useApp, useAppDispatch: () => () => {}, useWorkbenchSource: () => useSource() }));
 
 const files: CodeFile[] = ['first', 'second'].map((name) => ({
   path: `${name}.txt`, status: 'added', language: 'text', before: '',
@@ -12,9 +12,9 @@ const files: CodeFile[] = ['first', 'second'].map((name) => ({
 }));
 
 // Node 只渲染首帧：没有布局、滚动事件、观察器回调或额外点击。
-function renderStage(layout: DiffLayout, target?: string, overrides: Record<string, unknown> = {}) {
+function renderStage(layout: DiffLayout, target?: string, overrides: Record<string, unknown> = {}, fileList: CodeFile[] = files) {
   useApp.mockReturnValue({
-    payload: { code: { files, skipped: [] }, review: { comparison: {} } },
+    payload: { code: { files: fileList, skipped: [] }, review: { comparison: {} } },
     comments: [], reviewedHunks: [], viewed: [], preview: false, pending: [], ...overrides,
     code: { layout, wrap: false, word: '', visible: [], mounted: [],
       reveal: target ? { file: target, token: 1 } : null, revealToken: target ? 1 : 0 },
@@ -23,6 +23,7 @@ function renderStage(layout: DiffLayout, target?: string, overrides: Record<stri
 }
 
 describe('预览骨架', () => {
+  beforeEach(() => useSource.mockReturnValue({}));
   it('文件名单已知但正文未到时，每张卡画骨架而不是「没有改动」', () => {
     const html = renderStage('unified', undefined, { preview: true, pending: files.map((file) => file.path) });
     expect(html.includes('data-skeleton="file"')).toBe(true);
@@ -65,5 +66,43 @@ describe.each(['split', 'unified'] as const)('diff 首帧 (%s)', (layout) => {
     const headers = html.match(/<header\b[^>]*>[\s\S]*?<\/header>/g) ?? [];
     expect(headers.filter((head) => head.includes('type="checkbox"') && head.includes('已查看'))).toHaveLength(files.length);
     expect(html.match(/type="checkbox"/g)).toHaveLength(files.length);
+  });
+});
+
+describe('图片与 SVG 预览', () => {
+  const fileURL = (path: string, side: string) => `api/file?path=${encodeURIComponent(path)}&side=${side}`;
+  const png: CodeFile = { path: 'assets/media/sample.png', status: 'added', language: 'binary', before: '', after: '' };
+  const svg: CodeFile = {
+    path: 'assets/media/sample.svg', status: 'added', language: 'svg', before: '',
+    after: '<svg xmlns="http://www.w3.org/2000/svg">\n<circle cx="8" cy="8" r="8" />\n</svg>\n',
+  };
+  const markdown: CodeFile = {
+    path: 'MEDIA-PREVIEW.md', status: 'added', language: 'markdown', before: '',
+    after: '![png](assets/media/sample.png)\n![jpg](assets/media/sample.jpg)\n![svg](assets/media/sample.svg)\n',
+  };
+
+  beforeEach(() => useSource.mockReturnValue({ fileURL }));
+
+  it('二进制图片画预览，不再显示「没有可显示的文本改动」', () => {
+    const html = renderStage('unified', undefined, {}, [png]);
+    expect(html).toContain('data-media-preview="image"');
+    expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.png&amp;side=after');
+    expect(html).not.toContain('没有可显示的文本改动');
+  });
+
+  it('SVG 默认渲染预览，并给出渲染 / 源码切换', () => {
+    const html = renderStage('unified', undefined, {}, [svg]);
+    expect(html).toContain('data-media-preview="svg"');
+    expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.svg&amp;side=after');
+    expect(html).toContain('aria-pressed="true">渲染');
+    expect(html).toContain('aria-pressed="false">源码');
+  });
+
+  it('Markdown 图片引用按相对路径渲染', () => {
+    const html = renderStage('unified', undefined, {}, [markdown]);
+    expect(html.match(/data-markdown-image=/g)).toHaveLength(3);
+    expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.png&amp;side=after');
+    expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.jpg&amp;side=after');
+    expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.svg&amp;side=after');
   });
 });

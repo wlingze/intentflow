@@ -50,6 +50,8 @@ export interface WorkbenchSource {
   refreshPayload?: (revision?: string) => Promise<Payload | null>;
   /** 读取文件完整内容：GitHub 走 head/base 的 raw，独立页用本地 payload。 */
   fetchFile?: (path: string) => Promise<string>;
+  /** 图片预览地址；没有该能力时图片卡片回退到文本提示。 */
+  fileURL?: (path: string, side: 'before' | 'after') => string | null;
 }
 
 /** GitHub 已有评论线程的数据源。回复/Resolve 缺省表示只读。 */
@@ -135,7 +137,10 @@ export async function shutdownServer(): Promise<void> {
   }));
 }
 
-export const httpSource: WorkbenchSource = { fetchPayload, fetchRevisions, releaseNotes: fetchReleaseNotes, refreshPayload };
+export const httpSource: WorkbenchSource = {
+  fetchPayload, fetchRevisions, releaseNotes: fetchReleaseNotes, refreshPayload,
+  fileURL: (path, side) => `${apiPath('file')}?path=${encodeURIComponent(path)}&side=${side}`,
+};
 
 export async function submitReview(request: ReviewSubmission): Promise<{ status: string }> {
   return jsonResponse<{ status: string }>(await fetch(apiPath('submission'), {
