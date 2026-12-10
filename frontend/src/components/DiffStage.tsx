@@ -302,6 +302,48 @@ export function DiffStage() {
   const [measured, setMeasured] = useState<Map<string, number>>(EMPTY_HEIGHTS);
   const heights = useRef(measured);
   heights.current = measured;
+  // 卡片会随虚拟窗口卸载；展开状态由列表持有，滚回原处时不能恢复默认值。
+  const [openFiles, setOpenFiles] = useState(() => new Map<string, { open: boolean; viewed: boolean }>());
+  const isFileOpen = useCallback((path: string) => {
+    const isViewed = viewed.includes(`${path}#${digests.get(path) ?? ''}`);
+    const saved = openFiles.get(path);
+    return saved?.viewed === isViewed ? saved.open : !isViewed;
+  }, [openFiles, viewed, digests]);
+  const onOpenChange = useCallback((path: string, open: boolean) => {
+    const isViewed = viewed.includes(`${path}#${digests.get(path) ?? ''}`);
+    setOpenFiles((previous) => {
+      const saved = previous.get(path);
+      if (saved?.open === open && saved.viewed === isViewed) return previous;
+      return new Map(previous).set(path, { open, viewed: isViewed });
+    });
+    if (isFileOpen(path) === open) return;
+    setMeasured((previous) => {
+      if (!previous.has(path)) return previous;
+      const next = new Map(previous);
+      next.delete(path);
+      return next;
+    });
+  }, [viewed, digests, isFileOpen]);
+  // 已查看/未读切换仍会收起/打开文件，也要更新窗口外的卡片。
+  useEffect(() => {
+    setOpenFiles((previous) => {
+      const next = new Map(previous);
+      let changed = false;
+      for (const [path, saved] of previous) {
+        const isViewed = viewed.includes(`${path}#${digests.get(path) ?? ''}`);
+        if (saved.viewed === isViewed) continue;
+        next.set(path, { open: !isViewed, viewed: isViewed });
+        changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, [viewed, digests]);
+  const openedReveal = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!code.reveal || openedReveal.current === code.revealToken) return;
+    openedReveal.current = code.revealToken;
+    onOpenChange(code.reveal.file, true);
+  }, [code.reveal, code.revealToken, onOpenChange]);
 
   const allViewed = files.length > 0 && files.every((file) => viewed.includes(viewedEntry(file.path)));
   const rangeOption = range?.options.find((option) => option.id === range.current);
@@ -310,8 +352,8 @@ export function DiffStage() {
   // 占位高度只算本次布局会渲染的改动行，不是整份文件的行数；
   // 分栏、换行、已查看折叠都参与，卡片挂载后高度不再骤变。
   const estimated = useMemo(
-    () => files.map((file) => (viewed.includes(viewedEntry(file.path)) ? FILE_CHROME : estimateFileHeight(file, { layout: code.layout, wrap: code.wrap }))),
-    [files, viewed, digests, code.layout, code.wrap],
+    () => files.map((file) => (isFileOpen(file.path) ? estimateFileHeight(file, { layout: code.layout, wrap: code.wrap }) : FILE_CHROME)),
+    [files, isFileOpen, code.layout, code.wrap],
   );
   // 占位高度与卡片真实高度必须来自同一份数据，否则滚动条和内容会互相错位。
   const offsets = useMemo(() => fileOffsets(files, measured, (_file, index) => estimated[index]), [files, estimated, measured]);
@@ -551,6 +593,8 @@ export function DiffStage() {
             <FileDiffCard
               key={file.path}
               file={file}
+              open={isFileOpen(file.path)}
+              onOpenChange={onOpenChange}
               contentTop={offsets[renderStart + index]}
               layout={code.layout}
               wrap={code.wrap}

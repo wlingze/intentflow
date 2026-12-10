@@ -71,7 +71,8 @@ interface Props {
   visible?: boolean;
   /** 卡片顶部在滚动内容里的偏移；有值时行窗口不读 DOM rect。 */
   contentTop?: number;
-  defaultOpen?: boolean;
+  open: boolean;
+  onOpenChange: (path: string, open: boolean) => void;
   revealToken?: number;
   word: string;
 }
@@ -79,11 +80,9 @@ type Item = { type: 'gap'; section: DiffSection } | { type: 'header'; text: stri
 const NO_MARKS = { before: new Map<number, never[]>(), after: new Map<number, never[]>() } as unknown as ReturnType<typeof inlineMarks>;
 const STATUS = { added: '新增', removed: '删除', modified: '修改', unchanged: '未变', renamed: '重命名' };
 const EMPTY: Record<number, Expansion> = {};
-// 「展开全部」的完整文件按 compare 内路径记住：切文件回来仍是展开的。
-// 文本缓存只服务本次会话；键里带 diff 长度，数据刷新后自然失效。
-const fullOpen = new Set<string>();
-const fullCache = new Map<string, string>();
-const fullKeyOf = (file: CodeFile) => `${file.path}#${file.after?.length ?? 0}:${file.before?.length ?? 0}`;
+// 同一份文件快照离开虚拟窗口后仍可复用；换版本或正文后不能命中旧缓存。
+const fullOpen = new WeakSet<CodeFile>();
+const fullCache = new WeakMap<CodeFile, string>();
 // Row range picked by dragging. `side` fixes the column in split view; unified
 // has one side per row, so it spans whatever side each row carries.
 interface PickedRange { side: Side; anchor: number; focus: number }
@@ -337,7 +336,8 @@ export const FileDiffCard = memo(function FileDiffCard({
   pending = false,
   visible = false,
   contentTop,
-  defaultOpen = true,
+  open,
+  onOpenChange,
   revealToken,
   navTarget,
   onNav,
@@ -345,7 +345,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   word,
 }: Props) {
   const dispatch = useAppDispatch();
-  const [open, setOpen] = useState(defaultOpen && !viewed);
   const [expanded, setExpanded] = useState<Record<number, Expansion>>(EMPTY);
   const [comment, setComment] = useState<{ side: Side; start: number; end: number; snippet: string } | null>(null);
   const [draft, setDraft] = useState('');
@@ -369,7 +368,6 @@ export const FileDiffCard = memo(function FileDiffCard({
   const wasViewed = useRef(viewed);
   useEffect(() => {
     if (revealToken === undefined) return;
-    setOpen(true);
     // 文件树没有行号：只显示 diff。用户先前展开过的折叠区在这里收回，
     // 否则整份文件会一直保持展开，看起来像默认打开了全文。
     if (targetLine === undefined) setExpanded(EMPTY);
@@ -380,9 +378,7 @@ export const FileDiffCard = memo(function FileDiffCard({
       const scroller = root.current?.closest<HTMLElement>('[data-review-scroll]');
       const offset = root.current && scroller ? root.current.getBoundingClientRect().top - scroller.getBoundingClientRect().top : 0;
       onCollapse?.(file.path, offset);
-      setOpen(false);
     }
-    if (!viewed && wasViewed.current) setOpen(true);
     wasViewed.current = viewed;
   }, [viewed, file.path, onCollapse]);
   const root = useRef<HTMLElement>(null);
@@ -406,40 +402,67 @@ export const FileDiffCard = memo(function FileDiffCard({
   const mediaSide: Side = file.status === 'removed' ? 'before' : 'after';
   const mediaURL = media && source.fileURL ? source.fileURL(file.path, mediaSide) : null;
   const diffVisible = !media || (media === 'svg' && svgSource);
-  const fullKey = fullKeyOf(file);
-  const [full, setFull] = useState(() => fullOpen.has(fullKey));
-  const [fullText, setFullText] = useState(() => fullCache.get(fullKey) ?? null);
+  const [full, setFull] = useState(() => fullOpen.has(file));
+  const [fullText, setFullText] = useState(() => fullCache.get(file) ?? null);
   const [fullPhase, setFullPhase] = useState<'idle' | 'loading' | 'error'>('idle');
   const [fullError, setFullError] = useState('');
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef(0);
-  const loadingFull = useRef(false);
-  const loadFull = useCallback(async () => {
-    if (loadingFull.current) return;
-    loadingFull.current = true;
+  const loadingFull = useRef<Promise<boolean> | null>(null);
+  const retryExpansion = useRef<(() => void) | null>(null);
+  const activeFile = useRef(file);
+  const [contentFile, setContentFile] = useState(file);
+  if (contentFile !== file) {
+    // 正文刷新只重置源码相关状态，保留尚未提交的评论草稿。
+    activeFile.current = file;
+    setContentFile(file);
+    setFull(fullOpen.has(file));
+    setFullText(fullCache.get(file) ?? null);
+    setFullPhase('idle');
+    setFullError('');
+    setExpanded(EMPTY);
+    loadingFull.current = null;
+    retryExpansion.current = null;
+  }
+  const loadFull = useCallback((): Promise<boolean> => {
+    if (fullText !== null) return Promise.resolve(true);
+    if (loadingFull.current) return loadingFull.current;
     setFullPhase('loading');
     setFullError('');
-    try {
-      const text = source.fetchFile ? await source.fetchFile(file.path) : (file.after || file.before);
-      if (!text) throw new Error(file.after === '' && file.before === '' ? '文件正文被服务端截断' : '没有完整文件内容');
-      fullCache.set(fullKey, text);
-      fullOpen.add(fullKey);
-      setFullText(text);
-      setFull(true);
-      setFullPhase('idle');
-    } catch (error) {
-      setFullPhase('error');
-      setFullError(error instanceof Error ? error.message : String(error));
-    } finally {
-      loadingFull.current = false;
-    }
-  }, [source, file.path, file.after, file.before, fullKey]);
-  useEffect(() => { if (full && !fullText) void loadFull(); }, [full, fullText, loadFull]);
+    const request = async () => {
+      try {
+        if (file.partial && !source.fetchFile) throw new Error('当前数据源不能读取完整文件内容');
+        const text = file.partial && source.fetchFile ? await source.fetchFile(file.path) : (file.after || file.before);
+        if (!text) throw new Error(file.after === '' && file.before === '' ? '文件正文被服务端截断' : '没有完整文件内容');
+        fullCache.set(file, text);
+        if (activeFile.current !== file) return false;
+        setFullText(text);
+        setFullPhase('idle');
+        return true;
+      } catch (error) {
+        if (activeFile.current !== file) return false;
+        setFullPhase('error');
+        setFullError(error instanceof Error ? error.message : String(error));
+        return false;
+      }
+    };
+    const pending = request().finally(() => {
+      if (loadingFull.current === pending) loadingFull.current = null;
+    });
+    loadingFull.current = pending;
+    return pending;
+  }, [source, file, fullText]);
+  // 加载正文与展开范围分开：分步展开只露出请求的行，失败时仍保持折叠。
+  const revealWithContent = async (apply: () => void, requireFull = Boolean(file.partial)) => {
+    retryExpansion.current = () => { void revealWithContent(apply, requireFull); };
+    if (requireFull && !await loadFull()) return;
+    retryExpansion.current = null;
+    apply();
+  };
   useEffect(() => () => window.clearTimeout(copyTimer.current), []);
   const toggleFull = () => {
-    if (full) { setFull(false); fullOpen.delete(fullKey); return; }
-    if (fullText) { setFull(true); fullOpen.add(fullKey); return; }
-    void loadFull();
+    if (full) { setFull(false); fullOpen.delete(file); return; }
+    void revealWithContent(() => { setFull(true); fullOpen.add(file); }, true);
   };
   const copyPath = async () => {
     if (!(await copyText(file.path))) {
@@ -451,7 +474,7 @@ export const FileDiffCard = memo(function FileDiffCard({
     copyTimer.current = window.setTimeout(() => setCopied(false), 1500);
   };
   // 展开时把 patch 的空占位行换成完整文件内容：行号、增删行都不动。
-  const fullLines = useMemo(() => (full && fullText ? fullText.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n') : null), [full, fullText]);
+  const fullLines = useMemo(() => (fullText !== null ? fullText.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n') : null), [fullText]);
   const viewRows = useMemo(() => fillFullRows(rows, fullLines), [rows, fullLines]);
   useLayoutEffect(() => {
     if (rows.length && !pending) markOnce('if:first-file');
@@ -642,6 +665,11 @@ export const FileDiffCard = memo(function FileDiffCard({
     const start = previous ? previous.start + previous.rows.length : 0;
     const end = next ? next.start : rows.length;
     if (start >= end || index < start || index >= end) { setPendingScroll(key); return; }
+    if (file.partial && fullText === null) {
+      retryExpansion.current = () => { void loadFull(); };
+      void loadFull();
+      return;
+    }
     const fromTop = index - start;
     const fromBottom = end - index;
     setExpanded((current) => {
@@ -650,7 +678,7 @@ export const FileDiffCard = memo(function FileDiffCard({
       return { ...current, [start]: { ...gap, bottom: Math.max(gap.bottom, fromBottom + 4) } };
     });
     setPendingScroll(key);
-  }, [revealToken, targetLine, targetSide, rows, hunks, open, file.path]);
+  }, [revealToken, targetLine, targetSide, rows, hunks, open, file.path, file.partial, fullText, loadFull]);
 
   useEffect(() => {
     if (!pendingScroll || !showBody) return;
@@ -705,15 +733,20 @@ export const FileDiffCard = memo(function FileDiffCard({
     // 循环由下一次跳转或用户滚动结束。
   }, [pendingScroll, showBody, items, virtual, targetLine, targetSide]);
 
-  const expand = (section: DiffSection, end: 'top' | 'bottom') => setExpanded((current) => {
-    const next = growExpansion(section, current[section.key] ?? { top: 0, bottom: 0 }, end);
-    return next ? { ...current, [section.key]: next } : current;
-  });
-  // 打开整个文件：每个折叠区一次露完，不用连点几十次。
-  const revealWholeGap = (section: DiffSection) => setExpanded((current) => {
-    const previous = current[section.key] ?? { top: 0, bottom: 0 };
-    return { ...current, [section.key]: { top: previous.top + (section.end - section.start), bottom: previous.bottom } };
-  });
+  const expand = (section: DiffSection, end: 'top' | 'bottom') => {
+    if (loadingFull.current) return;
+    void revealWithContent(() => setExpanded((current) => {
+      const next = growExpansion(section, current[section.key] ?? { top: 0, bottom: 0 }, end);
+      return next ? { ...current, [section.key]: next } : current;
+    }));
+  };
+  // 双击只展开这一段，其他折叠区保持原样。
+  const revealWholeGap = (section: DiffSection) => {
+    void revealWithContent(() => setExpanded((current) => {
+      const previous = current[section.key] ?? { top: 0, bottom: 0 };
+      return { ...current, [section.key]: { top: previous.top + (section.end - section.start), bottom: previous.bottom } };
+    }));
+  };
   const hasGaps = sections.some((section) => section.type === 'gap');
   itemsRef.current = items;
   // The diff draws its own selection, so Ctrl+C is served from the line range
@@ -877,7 +910,7 @@ export const FileDiffCard = memo(function FileDiffCard({
 
   return <section ref={root} style={{ '--before-w': `calc(${columns.before}ch + 32px)`, '--after-w': `calc(${layout === 'split' ? columns.after : columns.code}ch + 32px)` } as CSSProperties} className={cx(styles.card, wrap && styles.wrap, layout === 'split' && styles.splitMode, viewed && styles.isViewed)} data-file={file.path}>
     <header className={styles.head} data-file-head>
-      <button className={styles.toggle} type="button" aria-expanded={open} aria-label={`${open ? '折叠' : '展开'} ${file.path}`} onClick={() => setOpen((value) => !value)}>
+      <button className={styles.toggle} type="button" aria-expanded={open} aria-label={`${open ? '折叠' : '展开'} ${file.path}`} onClick={() => onOpenChange(file.path, !open)}>
         {open ? <IconChevronDown width={14} height={14} /> : <IconChevronRight width={14} height={14} />}
       </button>
       <FileIcon name={name} size={14} className={styles.fileIcon} />
@@ -900,8 +933,8 @@ export const FileDiffCard = memo(function FileDiffCard({
       </label>
     </header>
     {!pending && fullPhase === 'error' && <div className={styles.fullError} role="alert">
-      <span>展开完整文件失败：{fullError}</span>
-      <button type="button" onClick={() => void loadFull()}>重试</button>
+      <span>读取文件内容失败：{fullError}</span>
+      <button type="button" onClick={() => retryExpansion.current?.()}>重试</button>
     </div>}
     {pending && <div className={styles.pending} data-skeleton="file" aria-label={`正在读取 ${file.path}`}>
       {[92, 74, 88, 61, 80, 45].map((width, row) => <span key={row} style={{ width: `${width}%` }} />)}
@@ -934,8 +967,8 @@ export const FileDiffCard = memo(function FileDiffCard({
               <button type="button" className={styles.gapNavUp} aria-label="上一处改动" title="上一处改动 (Alt+↑)" onClick={() => onNav?.(-1, { path: file.path, row: item.section.start })}><IconChevronUp width={12} height={12} /></button>
               <button type="button" className={styles.gapNavDown} aria-label="下一处改动" title="下一处改动 (Alt+↓)" onClick={() => onNav?.(1, { path: file.path, row: item.section.end })}><IconChevronDown width={12} height={12} /></button>
             </div>
-            <button type="button" className={styles.gapLabel} title={`展开 5 行（共折叠 ${hidden} 行）；双击展开整段`} onClick={() => expand(item.section, open)} onDoubleClick={(event) => { event.preventDefault(); revealWholeGap(item.section); }}>已折叠 {hidden} 行</button>
-            <span className={styles.gapHint}>点击展开 5 行</span>
+            <button type="button" className={styles.gapLabel} aria-busy={fullPhase === 'loading' || undefined} title={`展开 5 行（共折叠 ${hidden} 行）；双击展开整段`} onClick={() => expand(item.section, open)} onDoubleClick={(event) => { event.preventDefault(); revealWholeGap(item.section); }}>已折叠 {hidden} 行</button>
+            <span className={styles.gapHint}>{fullPhase === 'loading' ? '读取中…' : '点击展开 5 行'}</span>
           </div>;
         }
         if (item.type === 'header') {
