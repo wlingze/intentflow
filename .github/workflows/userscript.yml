@@ -10,6 +10,7 @@ on:
       - 'frontend/**'
       - 'packages/**'
       - 'scripts/assert-userscript.sh'
+      - 'scripts/userscript-version.sh'
       - '.github/workflows/userscript.yml'
   workflow_dispatch:
 
@@ -22,6 +23,9 @@ permissions:
 concurrency:
   group: userscript-publish
   cancel-in-progress: false
+
+env:
+  UPDATE_URL: https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
 
 jobs:
   publish:
@@ -47,30 +51,44 @@ jobs:
       - name: Build shared UI
         run: pnpm --filter @intentflow/ui build
 
-      # 版本号 = 主干版本 + CI 构建号。构建号只增不减，脚本的更新检查按数字段比较。
+      # 版本号 = 主干版本 + 构建号，且必须高于线上已发布版本。构建号只增不减，
+      # 脚本的更新检查按数字段比较。
       - name: Resolve version
         id: v
         run: |
           set -euo pipefail
+          published="$RUNNER_TEMP/published.user.js"
+          if curl -fsSL --max-time 20 "$UPDATE_URL" -o "$published"; then
+            :
+          else
+            echo "no published userscript yet"
+            [ ! -e "$published" ] || unlink "$published"
+          fi
           base=$(node -e 'process.stdout.write(require("./chrome/package.json").version)')
-          {
-            echo "version=${base}.${GITHUB_RUN_NUMBER}"
-          } >> "$GITHUB_OUTPUT"
+          if [ -f "$published" ]; then
+            version=$(./scripts/userscript-version.sh "$base" "$GITHUB_RUN_NUMBER" "$published")
+          else
+            version=$(./scripts/userscript-version.sh "$base" "$GITHUB_RUN_NUMBER")
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
 
       - name: Build userscript
         env:
           INTENTFLOW_VERSION: ${{ steps.v.outputs.version }}
-          UPDATE_URL: https://github.com/wlingze/intentflow/releases/download/userscript/intentflow.user.js
         run: |
           set -euo pipefail
           pnpm --filter intentflow-userscript test
           pnpm --filter intentflow-userscript build
           # 已发布的脚本决定版本下限：没有更新版本，已安装的副本永远收不到更新。
-          published=''
-          if curl -fsSL --max-time 20 "$UPDATE_URL" -o /tmp/published.user.js; then
-            published=/tmp/published.user.js
-          else
-            echo "no published userscript yet"
+          # Resolve version 已下载过资产，这里直接复用；缺失时再取一次。
+          published="$RUNNER_TEMP/published.user.js"
+          if [ ! -f "$published" ]; then
+            if curl -fsSL --max-time 20 "$UPDATE_URL" -o "$published"; then
+              :
+            else
+              echo "no published userscript yet"
+              [ ! -e "$published" ] || unlink "$published"
+            fi
           fi
           ./scripts/assert-userscript.sh chrome/dist/intentflow.user.js "$INTENTFLOW_VERSION" "$published"
 

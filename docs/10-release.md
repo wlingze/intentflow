@@ -103,7 +103,10 @@ nightly 用户永远看不到稳定版，因此不会被降级；想看正式版
 
 1. `cd chrome && pnpm install --frozen-lockfile && pnpm test && pnpm build`。
 2. `INTENTFLOW_VERSION` 注入 `chrome/package.json` 的主干版本加 CI run number，
-   例如 `0.4.41.123`。构建号只增不减，脚本按数字段比较版本。
+   例如 `0.4.41.123`。构建号只增不减，脚本按数字段比较版本。线上 release 可能
+   已由本地构建用更大的 patch 发布；此时 `scripts/userscript-version.sh` 取
+   「构建号」与「线上 patch + 1」中较大者，避免版本回退。主干版本落后于线上
+   版本时直接失败，需要先升 `chrome/package.json`。
 3. `scripts/assert-userscript.sh` 检查 `@version`、`@author wlingze`，以及
    `@updateURL` / `@downloadURL` 是否指向固定地址。任一不符则失败。
 4. 发布前再和线上资产比较一次：新版本不能低于线上版本；版本相同则字节必须

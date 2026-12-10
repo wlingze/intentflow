@@ -93,7 +93,8 @@ pnpm test
 产物：`chrome/dist/intentflow.user.js`。
 
 本地构建的 `@version` 来自 `chrome/package.json`。合并到 master 后，
-`.github/workflows/userscript.yml` 自动发布 `0.4.41.<run number>`，替换固定 tag
+`.github/workflows/userscript.yml` 自动发布 `0.4.41.<run number>`，并保证高于
+线上已发布的 patch（本地构建可能已用更大的 patch 发布过），替换固定 tag
 `userscript` 的 release，并把同一份文件同步到 `website/`。脚本头的稳定地址是：
 
 ```text
