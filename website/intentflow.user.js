@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         intentflow PR review
 // @namespace    https://github.com/wlingze/intentflow
-// @version      0.4.41.13
+// @version      0.4.41.14
 // @author       wlingze
 // @homepageURL  https://wlingze.github.io/intentflow/
 // @supportURL   https://github.com/wlingze/intentflow/issues
@@ -14770,6 +14770,37 @@
     } catch {
     }
   }
+  function pickRevision(id, list2) {
+    if (list2.revisions.some((revision) => revision.id === id)) return id;
+    if (list2.revisions.some((revision) => revision.id === list2.current)) return list2.current;
+    return list2.revisions[0]?.id ?? id;
+  }
+  function planRefresh(currentId, payload, list2) {
+    const worktree = list2.revisions.find((revision) => revision.id === "worktree");
+    const dirty2 = Boolean(worktree?.files);
+    if (currentId === "worktree") {
+      if (!dirty2) return { kind: "payload", id: pickRevision("range", list2), switched: false };
+      return { kind: "payload", id: "worktree", switched: false };
+    }
+    if (currentId === "range") {
+      const range2 = list2.revisions.find((revision) => revision.id === "range");
+      const moved = Boolean(range2?.sha && payload?.session.context.head !== range2.sha);
+      if (dirty2 && !moved) {
+        return { kind: "payload", id: "worktree", switched: true };
+      }
+      return { kind: "payload", id: pickRevision(currentId, list2), switched: false };
+    }
+    return { kind: "revisions" };
+  }
+  function rangeOptionsFromRevisions(list2) {
+    return list2.revisions.map((revision) => ({
+      id: revision.id,
+      label: revision.id === "range" ? "全部改动" : revision.id === "worktree" ? "未提交的改动" : revision.label,
+      kind: revision.kind === "commit" ? "commit" : "all",
+      detail: revision.id === "range" ? revision.subject : revision.short,
+      sha: revision.sha
+    }));
+  }
   function initialState(source2 = httpSource) {
     const prefs = loadPrefs();
     const state = {
@@ -15155,6 +15186,16 @@
         cancelled = true;
       };
     }, [source2, state.payload?.session.context.comparison_id, state.preview]);
+    reactExports.useEffect(() => {
+      if (source2.range || !state.revisions) return;
+      const options = rangeOptionsFromRevisions(state.revisions);
+      if (!options.length) return;
+      dispatch({
+        type: "range/options",
+        options,
+        current: state.payload?.session.context.revision || state.revisions.current
+      });
+    }, [source2, state.revisions, state.payload?.session.context.revision]);
     reactExports.useEffect(() => {
       const id = state.range.loading;
       const range2 = source2.range;
@@ -23219,27 +23260,6 @@
     if (!toast) return null;
     return /* @__PURE__ */ jsxRuntimeExports.jsx(Toast$1, { kind: toast.kind, message: toast.message });
   }
-  function pickRevision(id, list2) {
-    if (list2.revisions.some((revision) => revision.id === id)) return id;
-    if (list2.revisions.some((revision) => revision.id === list2.current)) return list2.current;
-    return list2.revisions[0]?.id ?? id;
-  }
-  function planRefresh(currentId, payload, list2) {
-    const ids = new Set(list2.revisions.map((revision) => revision.id));
-    const hasWorktree = ids.has("worktree");
-    if (currentId === "worktree") {
-      return { kind: "payload", id: pickRevision(currentId, list2), switched: false };
-    }
-    if (currentId === "range") {
-      const range2 = list2.revisions.find((revision) => revision.id === "range");
-      const moved = Boolean(range2?.sha && payload?.session.context.head !== range2.sha);
-      if (hasWorktree && !moved) {
-        return { kind: "payload", id: "worktree", switched: true };
-      }
-      return { kind: "payload", id: pickRevision(currentId, list2), switched: false };
-    }
-    return { kind: "revisions" };
-  }
   const DEBOUNCE_MS = 100;
   function buildIdFrom(event) {
     try {
@@ -26594,7 +26614,7 @@ a[${TAB}][data-intentflow-active="true"] { color: var(--fgColor-default, #1f2328
     const source2 = createPrSource(pr, {
       onExit: leaveWorkbench,
       onBack: goBack,
-      version: "0.4.41.13",
+      version: "0.4.41.14",
       checkUpdate: async () => {
         const latest2 = await fetchLatestVersion();
         return latest2 ? { latest: latest2, url: UPDATE_URL } : null;
