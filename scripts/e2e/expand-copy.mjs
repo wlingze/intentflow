@@ -111,7 +111,7 @@ try {
     return s.querySelector('[data-file="cmd/intentflow/main.go"] [role="alert"]');
   }, null, { timeout: 30000 });
   const failedState = await cardState(failed.page);
-  assert.match(failedState.error, /展开完整文件失败/);
+  assert.match(failedState.error, /读取文件内容失败/);
   assert.ok((await failed.page.evaluate(() => {
     const s = document.getElementById('intentflow-userscript-root').shadowRoot;
     return [...s.querySelectorAll('[data-file="cmd/intentflow/main.go"] [role="alert"] button')].some((b) => b.textContent?.trim() === '重试');
