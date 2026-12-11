@@ -1,4 +1,4 @@
-// 上一处 / 下一处改动导航：真实 PR 上连续跳 5 次、首尾边界、折叠区跳转。
+// 上一处 / 下一处改动导航：真实 PR 上连续跳 5 次、首尾边界、折叠区展开入口。
 // 用法：SCREENSHOT_DIR=<目录> NODE_PATH=<playwright 全局包> node scripts/e2e/diffnav.mjs [binary]
 // 真实布局与虚拟滚动只能这样验证；PR 补丁从 GitHub 现取。
 import assert from 'node:assert/strict';
@@ -90,67 +90,27 @@ try {
   const startToast = await page.evaluate(() => document.querySelector('[role="status"]')?.textContent ?? '');
   assert.match(startToast, /已经是第一处改动/, `首端提示错误：${startToast}`);
 
-  // 4. 折叠条：从折叠区中间跳到相邻改动，而不是只展开本区块。
-  // 列表是虚拟滚动的，先滚动到一段折叠区，让它的折叠条挂载。
+  // 4. 折叠条现在只负责方向展开，顶部导航继续负责改动跳转。
+  // 完整源码读取和展开结果由本地 diff-expansion-sync.mjs 验证。
   const gap = await page.evaluate(async () => {
     const scroller = document.querySelector('[data-review-scroll]');
-    const find = () => [...document.querySelectorAll('button')].find((button) => /^已折叠 \d+ 行/.test(button.textContent ?? ''));
     for (let step = 0; step < 160; step++) {
-      const label = find();
+      const label = document.querySelector('button[title^="展开 5 行"]');
       if (label) {
-        label.scrollIntoView({ block: 'center' });
-        return { hidden: label.textContent };
+        const bar = label.parentElement;
+        return {
+          hidden: label.textContent,
+          directions: [...bar.querySelectorAll('button[aria-label]')].map((button) => button.getAttribute('aria-label')),
+        };
       }
-      scroller.scrollTop += Math.max(800, Math.round(scroller.clientHeight * 3));
-      await new Promise((done) => requestAnimationFrame(() => setTimeout(done, 70)));
+      scroller.scrollTop += 650;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     }
     return null;
   });
-  assert.ok(gap, '真实 PR 上应至少有一段折叠区');
-  await page.waitForTimeout(250);
-  const beforeGap = await page.evaluate(() => {
-    const label = [...document.querySelectorAll('button')].find((button) => /^已折叠 \d+ 行/.test(button.textContent ?? ''));
-    const bar = label.parentElement;
-    const head = document.querySelector('[data-hunk-current]');
-    return { bar: bar.getBoundingClientRect().top, head: head?.getBoundingClientRect().top ?? null };
-  });
-  await page.evaluate(() => {
-    const label = [...document.querySelectorAll('button')].find((button) => /^已折叠 \d+ 行/.test(button.textContent ?? ''));
-    label.parentElement.querySelector('button[aria-label="下一处改动"]').click();
-  });
-  await page.waitForTimeout(220);
-  const afterGap = await page.evaluate(() => {
-    const scroller = document.querySelector('[data-review-scroll]');
-    const bounds = scroller.getBoundingClientRect();
-    // 目标行用琥珀色标记；块头可能被虚拟窗口裁掉，目标行必须可见。
-    const line = document.querySelector('[class*="target"]');
-    return {
-      counter: document.querySelector('[aria-label="改动导航"] > span')?.textContent ?? '',
-      visible: !!line && line.getBoundingClientRect().top >= bounds.top - 1 && line.getBoundingClientRect().bottom <= bounds.bottom + 1,
-      top: line ? Math.round(line.getBoundingClientRect().top - bounds.top) : null,
-    };
-  });
-  assert.ok(afterGap.visible, `折叠条「下一处」没有定位到目标行：${JSON.stringify(afterGap)}`);
-  assert.match(afterGap.counter, /^\d+ \/ \d+$/, '折叠条跳转后计数没有更新');
-
-  // 5. 折叠条「上一处」回到刚才的折叠区上方。
-  await page.evaluate(() => {
-    const label = [...document.querySelectorAll('button')].find((button) => /^已折叠 \d+ 行/.test(button.textContent ?? ''));
-    label.scrollIntoView({ block: 'center' });
-  });
-  await page.waitForTimeout(150);
-  await page.evaluate(() => {
-    const label = [...document.querySelectorAll('button')].find((button) => /^已折叠 \d+ 行/.test(button.textContent ?? ''));
-    label.parentElement.querySelector('button[aria-label="上一处改动"]').click();
-  });
-  await page.waitForTimeout(220);
-  const afterGapUp = await page.evaluate(() => {
-    const scroller = document.querySelector('[data-review-scroll]');
-    const bounds = scroller.getBoundingClientRect();
-    const line = document.querySelector('[class*="target"]');
-    return { visible: !!line && line.getBoundingClientRect().top >= bounds.top - 1 && line.getBoundingClientRect().bottom <= bounds.bottom + 1 };
-  });
-  assert.ok(afterGapUp.visible, '折叠条「上一处」没有定位到目标行');
+  assert.ok(gap, '没有找到折叠区');
+  assert.ok(gap.directions.length > 0, '折叠区没有方向展开按钮');
+  assert.ok(gap.directions.every((label) => label === '向上展开 5 行' || label === '向下展开 5 行'), '折叠区仍混入改动跳转按钮');
 
   assert.deepEqual(errors, [], `页面报错：${errors.join('\n')}`);
   console.log(JSON.stringify({
@@ -158,11 +118,9 @@ try {
     counters,
     targetTop,
     gap: gap.hidden,
-    gapDownTop: Math.round(beforeGap.bar),
-    gapAfterTop: Math.round(afterGap.top ?? -1),
     screenshots: ['nav-five-jumps.png'],
   }, null, 2));
-  console.log('ok: 导航连续 5 次、首尾边界、折叠区上下跳转');
+  console.log('ok: 导航连续 5 次、首尾边界、折叠区方向展开入口');
 } finally {
   await browser.close();
   server.stop();

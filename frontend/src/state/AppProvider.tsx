@@ -12,6 +12,7 @@ export interface CodeState {
   side?: Side;
   layout: DiffLayout;
   wrap: boolean;
+  syncScroll: boolean;
   word: string;
   /** Files whose card is on screen right now; the tree greys them. */
   visible: string[];
@@ -99,6 +100,7 @@ export type Action =
   | { type: 'code/reveal'; file: string; line?: number; side?: Side }
   | { type: 'code/layout'; layout: DiffLayout }
   | { type: 'code/wrap'; wrap: boolean }
+  | { type: 'code/syncScroll'; syncScroll: boolean }
   | { type: 'code/word'; word: string }
   | { type: 'code/visible'; files: string[]; mounted: string[] }
   | { type: 'tree/focus'; path: string }
@@ -126,7 +128,7 @@ function initialState(source: WorkbenchSource = httpSource): AppState {
     panels: { files: prefs.files, right: prefs.right }, drawer: null,
     comments: [], viewed: [], reviewedHunks: [], editVersion: 0, savedVersion: 0,
     saveStatus: 'saved', saveError: '',
-    code: { reveal: null, revealToken: 0, layout: 'split', wrap: prefs.wrap, word: '', visible: [], mounted: [] }, treeFocus: null, toast: null, toastSeq: 0,
+    code: { reveal: null, revealToken: 0, layout: 'split', wrap: prefs.wrap, syncScroll: prefs.syncScroll, word: '', visible: [], mounted: [] }, treeFocus: null, toast: null, toastSeq: 0,
     publishLabel: '', closed: false,
     threads: { items: [], loading: false, loaded: false, error: '', warning: '', source: 'api', viewer: '', author: '', reviews: [], filter: 'all', focused: '' },
     range: { options: [{ id: 'all', label: '全部改动', kind: 'all' }], current: 'all', loading: '', error: '', token: 0 },
@@ -279,6 +281,7 @@ function reducer(state: AppState, action: Action): AppState {
     case 'code/reveal': return { ...state, drawer: null, code: { ...state.code, reveal: { file: action.file, token: state.code.revealToken + 1 }, revealToken: state.code.revealToken + 1, line: action.line, side: action.side ?? 'after' } };
     case 'code/layout': return { ...state, code: { ...state.code, layout: action.layout } };
     case 'code/wrap': return { ...state, code: { ...state.code, wrap: action.wrap } };
+    case 'code/syncScroll': return { ...state, code: { ...state.code, syncScroll: action.syncScroll } };
     case 'code/word': return { ...state, code: { ...state.code, word: action.word } };
     case 'code/visible': {
       if (sameList(state.code.visible, action.files) && sameList(state.code.mounted, action.mounted)) return state;
@@ -396,7 +399,7 @@ export function AppProvider({ children, source = httpSource }: { children: React
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [state.editVersion, state.savedVersion]);
-  useEffect(() => { savePrefs({ ...state.panels, wrap: state.code.wrap }); }, [state.panels, state.code.wrap]);
+  useEffect(() => { savePrefs({ ...state.panels, wrap: state.code.wrap, syncScroll: state.code.syncScroll }); }, [state.panels, state.code.wrap, state.code.syncScroll]);
   // 已有评论线程：首屏 diff 到位后拉一次；REST 失败时数据源自己退回页面快照。
   const threadsBusy = useRef(false);
   const rangeBusy = useRef(false);

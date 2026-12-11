@@ -132,6 +132,46 @@ describe.each(['split', 'unified'] as const)('折叠区内容 (%s)', (layout) =>
 });
 
 describe('展开失败和缓存', () => {
+  it.each(['up', 'down', 'all'] as const)('从 %s 入口首次展开后，另外两个入口复用完整源码', async (first) => {
+    const { file, text } = partialFile();
+    source.fetchFile.mockResolvedValue(text);
+    await render([file]);
+    const upward = () => container.querySelector<HTMLButtonElement>('button[aria-label="向上展开 5 行"]')!;
+    const downward = () => container.querySelector<HTMLButtonElement>('button[aria-label="向下展开 5 行"]')!;
+    const all = () => container.querySelector<HTMLButtonElement>('button[title="读取 head 版本并显示整个文件"]')!;
+    await click(first === 'up' ? upward() : first === 'down' ? downward() : all());
+    expect(source.fetchFile).toHaveBeenCalledTimes(1);
+    if (first === 'all') await click(container.querySelector('button[title="收起，回到 diff 视图"]')!);
+    await click(upward());
+    expect(line(first === 'up' ? 7 : 12)?.textContent).toBe(first === 'up' ? 'line 7' : 'line 12');
+    await click(downward());
+    expect(line(24)?.textContent).toBe('line 24');
+    await click(all());
+    expect(gaps()).toHaveLength(0);
+    expect(source.fetchFile).toHaveBeenCalledTimes(1);
+    expect(dispatch).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'code/reveal' }));
+  });
+
+  it('请求尚未完成时卸载再挂载，仍复用同一份完整源码请求', async () => {
+    const { file, text } = partialFile();
+    let resolve!: (text: string) => void;
+    source.fetchFile.mockReturnValue(new Promise<string>((done) => { resolve = done; }));
+    await render([file]);
+    await click(gaps()[0]);
+    await act(async () => root.render(null));
+    await render([file]);
+    await click(gaps()[0]);
+    await act(async () => resolve(text));
+    await flushFrames();
+    expect(line(12)?.textContent).toBe('line 12');
+    expect(source.fetchFile).toHaveBeenCalledTimes(1);
+    await act(async () => root.render(null));
+    await render([file]);
+    await click(gaps()[0]);
+    expect(line(12)?.textContent).toBe('line 12');
+    expect(source.fetchFile).toHaveBeenCalledTimes(1);
+  });
+
   it('首次加载期间双击仍可展开整段，只发起一次读取', async () => {
     const { file, text } = partialFile();
     let resolve!: (text: string) => void;

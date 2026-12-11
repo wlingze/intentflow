@@ -555,6 +555,14 @@ export function DiffStage() {
           >
             自动换行
           </button>
+          {code.layout === 'split' && <button
+            type="button"
+            className={styles.tool}
+            aria-pressed={code.syncScroll}
+            disabled={code.wrap}
+            title={code.wrap ? '关闭自动换行后可同步横向滚动' : '拖动任意一侧时，左右代码同步横向移动'}
+            onClick={() => dispatch({ type: 'code/syncScroll', syncScroll: !code.syncScroll })}
+          >左右同步滚动</button>}
           <button
             type="button"
             className={styles.tool}
@@ -598,6 +606,7 @@ export function DiffStage() {
               contentTop={offsets[renderStart + index]}
               layout={code.layout}
               wrap={code.wrap}
+              syncScroll={code.syncScroll}
               viewed={viewed.includes(viewedEntry(file.path))}
               digest={digests.get(file.path) ?? ''}
               stat={stats.get(file.path) ?? EMPTY_STAT}
@@ -610,7 +619,6 @@ export function DiffStage() {
               targetLine={code.reveal?.file === file.path ? code.line : undefined}
               targetSide={code.reveal?.file === file.path ? code.side : undefined}
               navTarget={navTarget}
-              onNav={step}
               onCollapse={onCollapse}
               word={code.word}
             />

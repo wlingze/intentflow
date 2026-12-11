@@ -3,8 +3,10 @@ import type { Side } from '../types';
 import styles from './FileDiffCard.module.css';
 
 /** One visible, draggable thumb per side, also linked to trackpad/keyboard scrolling. */
-export function DiffHorizontalScroll({ root, split, refresh }: { root: RefObject<HTMLElement | null>; split: boolean; refresh: string }) {
+export function DiffHorizontalScroll({ root, split, syncScroll = false, refresh }: { root: RefObject<HTMLElement | null>; split: boolean; syncScroll?: boolean; refresh: string }) {
   const offsets = useRef({ before: 0, after: 0 });
+  const lastSide = useRef<Side>('after');
+  const written = useRef(new WeakMap<HTMLElement, number>());
   const drag = useRef<{ x: number; offset: number; rail: HTMLElement } | null>(null);
   useEffect(() => {
     const element = root.current;
@@ -20,39 +22,47 @@ export function DiffHorizontalScroll({ root, split, refresh }: { root: RefObject
       thumb.style.transform = `translateX(${overflow > 0 ? rail.scrollLeft / overflow * (width - thumbWidth) : 0}px)`;
       thumb.style.display = overflow > 1 ? 'block' : 'none';
     };
-    const sync = (side: Side, offset: number) => {
+    const syncSide = (side: Side, requested: number) => {
       const rail = element.querySelector<HTMLElement>(`[data-diff-rail="${side}"]`);
-      if (rail && Math.abs(rail.scrollLeft - offset) > 0.5) rail.scrollLeft = offset;
+      if (!rail) return;
+      const offset = Math.max(0, Math.min(requested, rail.scrollWidth - rail.clientWidth));
       offsets.current[side] = offset;
-      // 初始偏移为 0 时所有单元格都是 0，不必逐个查询/赋值。
-      if (offset !== 0) {
-        element.querySelectorAll<HTMLElement>(`[data-scroll-side="${side}"]`).forEach((cell) => {
-          if (Math.abs(cell.scrollLeft - offset) > 0.5) cell.scrollLeft = offset;
-        });
-      }
+      element.querySelectorAll<HTMLElement>(`[data-scroll-side="${side}"]`).forEach((cell) => {
+        if (Math.abs(cell.scrollLeft - offset) > 0.5) cell.scrollLeft = offset;
+        // 浏览器可能把短行限制在更小的偏移；不能把程序产生的 scroll 当成用户反向拖动。
+        written.current.set(cell, cell.scrollLeft);
+      });
       paint(side);
+    };
+    const sync = (side: Side, offset: number) => {
+      syncSide(side, offset);
+      if (split && syncScroll) syncSide(side === 'before' ? 'after' : 'before', offsets.current[side]);
     };
     const onScroll = (event: Event) => {
       const target = event.target as HTMLElement;
       const side = target.dataset.scrollSide as Side | undefined;
-      if (side && Math.abs(offsets.current[side] - target.scrollLeft) > 0.5) sync(side, target.scrollLeft);
-    };
-    const resize = new ResizeObserver(() => {
-      for (const side of ['before', 'after'] as const) {
-        const rail = element.querySelector<HTMLElement>(`[data-diff-rail="${side}"]`);
-        const x = Math.min(offsets.current[side], Math.max(0, (rail?.scrollWidth ?? 0) - (rail?.clientWidth ?? 0)));
-        sync(side, x);
+      if (side !== 'before' && side !== 'after') return;
+      const expected = written.current.get(target);
+      if (expected !== undefined && Math.abs(expected - target.scrollLeft) <= 0.5) return;
+      if (Math.abs(offsets.current[side] - target.scrollLeft) > 0.5) {
+        lastSide.current = side;
+        sync(side, target.scrollLeft);
       }
-    });
+    };
+    const restore = () => {
+      if (split && syncScroll) sync(lastSide.current, offsets.current[lastSide.current]);
+      else for (const side of ['before', 'after'] as const) syncSide(side, offsets.current[side]);
+    };
+    const resize = new ResizeObserver(restore);
     // 放到绘制后再同步，避免 63 张卡片在首屏 commit 阶段各自强制布局。
     let frame = requestAnimationFrame(() => {
       frame = 0;
-      for (const side of ['before', 'after'] as const) sync(side, offsets.current[side]);
+      restore();
     });
     resize.observe(element);
     element.addEventListener('scroll', onScroll, { capture: true, passive: true });
     return () => { if (frame) cancelAnimationFrame(frame); resize.disconnect(); element.removeEventListener('scroll', onScroll, true); };
-  }, [root, split, refresh]);
+  }, [root, split, syncScroll, refresh]);
 
   const start = (event: PointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;

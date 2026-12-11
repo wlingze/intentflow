@@ -108,6 +108,24 @@ async function scroll(top: number) {
 }
 
 describe('已查看按钮（真实状态与存储）', () => {
+  it('左右同步开关只在分栏显示，并在重新进入后保留设置', async () => {
+    await mount();
+    expect(button('左右同步滚动').getAttribute('aria-pressed')).toBe('false');
+    await click(button('左右同步滚动'));
+    expect(latest.code.syncScroll).toBe(true);
+    await click(button('统一'));
+    expect(button('左右同步滚动')).toBeUndefined();
+    await click(button('分栏'));
+    expect(button('左右同步滚动').getAttribute('aria-pressed')).toBe('true');
+    await click(button('自动换行'));
+    expect(button('左右同步滚动').disabled).toBe(true);
+    await click(button('自动换行'));
+    await act(async () => root.render(null));
+    await mount();
+    expect(button('左右同步滚动').getAttribute('aria-pressed')).toBe('true');
+    expect(button('左右同步滚动').disabled).toBe(false);
+  });
+
   it('勾选后滚动卸载、后台刷新和重新进入均保留标记与收起状态', async () => {
     await mount();
     await click(toggle(1));
