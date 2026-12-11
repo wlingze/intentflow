@@ -58,7 +58,7 @@
 .wrap .cell, .wrap .code { height: auto; min-height: 22px; }
 .wrap .cell .code { min-width: 0; }
 .wrap .code { white-space: pre-wrap; overflow-wrap: anywhere; }
-/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。左侧导航固定可见。 */
+/* 折叠条：灰底 + 虚线边，和块头的浅蓝区分开。方向展开按钮固定可见。 */
 .gap { min-height: 30px; display: flex; align-items: center; gap: 8px; cursor: pointer; background: var(--panel-2); color: var(--dim); border-block: 1px dashed var(--line); font: 11px var(--mono); }
 .gapNav { flex: none; display: flex; align-self: stretch; border-right: 1px solid var(--line); }
 .gapNav button { display: grid; place-items: center; width: 26px; padding: 0; border: 0; background: transparent; color: var(--faint); cursor: pointer; }

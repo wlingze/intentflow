@@ -58,7 +58,7 @@
   flex: none;
 }
 
-/* 上一处 / 下一处改动：和折叠条上的箭头共用同一套导航。 */
+/* 顶部改动导航；折叠条上的箭头只展开上下文。 */
 .nav {
   display: flex;
   align-items: center;
