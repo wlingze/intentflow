@@ -10,6 +10,53 @@ function stripPrefix(path) {
   return path.startsWith('a/') || path.startsWith('b/') ? path.slice(2) : path;
 }
 
+const gitPathEncoder = new TextEncoder();
+const gitPathDecoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+const gitPathEscapes = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13, '"': 34, '\\': 92 };
+
+function decodeGitQuotedBody(body) {
+  const bytes = [];
+  const legacy = [];
+  const appendByte = (byte) => {
+    bytes.push(byte);
+    legacy.push(String.fromCharCode(byte));
+  };
+  const appendText = (text) => {
+    for (const byte of gitPathEncoder.encode(text)) bytes.push(byte);
+    legacy.push(text);
+  };
+  for (let index = 0; index < body.length;) {
+    if (body[index] !== '\\') {
+      const point = String.fromCodePoint(body.codePointAt(index));
+      appendText(point);
+      index += point.length;
+      continue;
+    }
+    const octal = /^([0-7]{1,3})/.exec(body.slice(index + 1));
+    if (octal) {
+      appendByte(parseInt(octal[1], 8));
+      index += octal[1].length + 1;
+      continue;
+    }
+    const escaped = body[index + 1];
+    if (escaped === undefined) {
+      appendText('\\');
+      index += 1;
+      continue;
+    }
+    const code = gitPathEscapes[escaped];
+    if (code === undefined) appendText(escaped);
+    else appendByte(code);
+    index += 2;
+  }
+  try {
+    return gitPathDecoder.decode(Uint8Array.from(bytes));
+  } catch {
+    // Keep the previous literal behavior for non-UTF-8 Git paths.
+    return legacy.join('');
+  }
+}
+
 function unquoteGitPath(raw) {
   if (!raw.startsWith('"')) return raw;
   let escaped = false;
@@ -17,21 +64,7 @@ function unquoteGitPath(raw) {
     if (escaped) { escaped = false; continue; }
     if (raw[i] === '\\') { escaped = true; continue; }
     if (raw[i] !== '"') continue;
-    const body = raw.slice(1, i);
-    return body.replace(/\\([0-7]{1,3}|.)/g, (_, ch) => {
-      if (/^[0-7]+$/.test(ch)) return String.fromCharCode(parseInt(ch, 8));
-      switch (ch) {
-        case 'n': return '\n';
-        case 't': return '\t';
-        case 'r': return '\r';
-        case 'b': return '\b';
-        case 'f': return '\f';
-        case 'v': return '\v';
-        case '\\': return '\\';
-        case '"': return '"';
-        default: return ch;
-      }
-    });
+    return decodeGitQuotedBody(raw.slice(1, i));
   }
   return raw;
 }

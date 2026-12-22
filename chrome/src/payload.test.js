@@ -24,6 +24,15 @@ test('preview and loaded payloads share one comparison id', async () => {
   assert.equal(preview.payload.code.files[0].partial, true);
 });
 
+test('UTF-8 file paths survive payload assembly and JSON round-trip', async () => {
+  const path = 'src/目录/éclair-🚦.yak';
+  const payload = await buildPayload([{ path, status: 'modified', before: '旧\n', after: '新\n' }], meta);
+  const decoded = JSON.parse(JSON.stringify(payload));
+  assert.equal(decoded.payload.code.files.length, 1);
+  assert.equal(decoded.payload.code.files[0].path, path);
+  assert.equal(decoded.payload.code.files[0].after, '新\n');
+});
+
 test('without a comparison key the id still follows the content', async () => {
   const first = await buildPayload(files, { ...meta, comparisonKey: '' });
   const second = await buildPayload(files, { ...meta, comparisonKey: '' });

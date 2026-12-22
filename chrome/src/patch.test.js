@@ -131,6 +131,46 @@ rename to main.go
   assert.deepEqual(parsed.subjects, ['add file', 'edit file', 'rename file']);
 });
 
+function gitQuotePath(path) {
+  const bytes = new TextEncoder().encode(path);
+  const body = Array.from(bytes, (byte) => {
+    if (byte >= 0x80 || byte < 0x20 || byte === 0x7f) return `\\${byte.toString(8).padStart(3, '0')}`;
+    if (byte === 0x5c) return '\\\\';
+    if (byte === 0x22) return '\\"';
+    return String.fromCharCode(byte);
+  }).join('');
+  return `"${body}"`;
+}
+
+test('quoted UTF-8 paths decode as one path and keep escaped punctuation', () => {
+  const path = 'src/目录/éclair "draft"\\final🚦.yak';
+  const oldPath = 'src/目录/旧-🚦.yak';
+  const parsed = parsePatch(`diff --git ${gitQuotePath(`a/${oldPath}`)} ${gitQuotePath(`b/${path}`)}
+rename from ${gitQuotePath(oldPath)}
+rename to ${gitQuotePath(path)}
+--- ${gitQuotePath(`a/${oldPath}`)}
++++ ${gitQuotePath(`b/${path}`)}
+@@ -1 +1 @@
+-old
++new
+`);
+  assert.equal(parsed.files.length, 1);
+  assert.deepEqual(parsed.files[0], {
+    path, oldPath, status: 'renamed', binary: false,
+    hunks: [{ oldStart: 1, oldLines: 1, newStart: 1, newLines: 1, section: '', lines: [{ kind: '-', text: 'old' }, { kind: '+', text: 'new' }] }],
+    before: 'old', after: 'new',
+  });
+  assert.ok(indexPatch(parsed.files).has(path));
+  const escaped = parsePatch(`diff --git "a/tab\\there.txt" "b/tab\\there.txt"
+--- "a/tab\\there.txt"
++++ "b/tab\\there.txt"
+@@ -1 +1 @@
+-old
++new
+`);
+  assert.equal(escaped.files[0].path, 'tab\there.txt');
+});
+
 test('quoted paths and plain paths', () => {
   const quoted = parsePatch(`diff --git "a/dir/with space.txt" "b/dir/with space.txt"
 --- "a/dir/with space.txt"

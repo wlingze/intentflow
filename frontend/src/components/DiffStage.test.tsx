@@ -116,6 +116,7 @@ describe('路径展示', () => {
       'dist/app.js',
       'vendor/lib/util.go',
       'node_modules/pkg/index.js',
+      'src/目录/éclair-🚦.yak',
     ];
     const fileList: CodeFile[] = paths.map((path, index) => ({
       path,
