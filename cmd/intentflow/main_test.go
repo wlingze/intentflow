@@ -207,6 +207,63 @@ func writeFixture(t *testing.T, root, name, body string) {
 	}
 }
 
+// 真实 Git 提交与工作区比较都要显示 .github 下的 YAML 改动。
+func TestGitComparisonIncludesGitHubWorkflowYAML(t *testing.T) {
+	root, git := newGitFixture(t)
+	workflow := ".github/workflows/ssa2llvm-test.yml"
+	before := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./...\n"
+	writeFixture(t, root, workflow, before)
+	git("add", workflow)
+	git("commit", "-qm", "add workflow")
+	git("switch", "-qc", "feature/workflow")
+
+	committed := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n"
+	writeFixture(t, root, workflow, committed)
+	git("add", workflow)
+	git("commit", "-qm", "update workflow")
+
+	assertWorkflow := func(p contract.Payload, revision, wantBefore, wantAfter string) {
+		t.Helper()
+		if p.Session.Context.Revision != revision {
+			t.Fatalf("revision = %q, want %q", p.Session.Context.Revision, revision)
+		}
+		for _, file := range p.Code.Files {
+			if file.Path == workflow {
+				if file.Status != contract.CodeStatusModified || file.Language != "yaml" || file.Before != wantBefore || file.After != wantAfter {
+					t.Fatalf("workflow diff = %+v", file)
+				}
+				return
+			}
+		}
+		t.Fatalf("workflow missing from payload files: %+v", p.Code.Files)
+	}
+
+	branchApp, err := newApp(options{target: root, base: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertWorkflow(branchApp.payload(), "range", before, committed)
+
+	worktree := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n      - run: echo uncommitted\n"
+	writeFixture(t, root, workflow, worktree)
+	worktreeApp, err := newApp(options{target: root, head: "WORKTREE"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertWorkflow(worktreeApp.payload(), "worktree", committed, worktree)
+	list, err := worktreeApp.revisions()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !list.Dirty || list.Current != "worktree" {
+		t.Fatalf("worktree revisions = %+v", list)
+	}
+
+	refreshed := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n      - run: echo refreshed\n"
+	writeFixture(t, root, workflow, refreshed)
+	assertWorkflow(worktreeApp.payload(), "worktree", committed, refreshed)
+}
+
 // --head WORKTREE 明确要求看工作区：干净时也必须选中 worktree，
 // 否则后续编辑只更新脏点，页面不会重新拉 diff。
 func TestWorktreeModeStartsAtWorktreeWhenClean(t *testing.T) {

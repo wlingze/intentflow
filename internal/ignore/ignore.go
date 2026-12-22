@@ -5,9 +5,9 @@ package ignore
 
 import "strings"
 
-// Dir 报告一个目录名是否应整体跳过。点开头的目录也跳过。
+// Dir 报告一个目录名是否应整体跳过。除 .github 外，点开头的目录也跳过。
 func Dir(name string) bool {
-	if strings.HasPrefix(name, ".") {
+	if strings.HasPrefix(name, ".") && name != ".github" {
 		return true
 	}
 	switch name {

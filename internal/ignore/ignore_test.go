@@ -9,11 +9,25 @@ func TestPathSkipsBuildAndDependencyDirs(t *testing.T) {
 		"dist/app.js",
 		"vendor/a/b.go",
 		".git/config",
-		".github/workflows/ci.yml",
+		".intentflow/review.json",
+		".vscode/settings.json",
+		"pkg/.cache/data.json",
 	}
 	for _, p := range ignored {
 		if !Path(p) {
 			t.Errorf("Path(%q) = false, want true", p)
+		}
+	}
+}
+
+func TestPathKeepsGitHubWorkflowFiles(t *testing.T) {
+	kept := []string{
+		".github/workflows/ci.yml",
+		".github/CODEOWNERS",
+	}
+	for _, p := range kept {
+		if Path(p) {
+			t.Errorf("Path(%q) = true, want false", p)
 		}
 	}
 }
