@@ -16,7 +16,6 @@ const demo = path.join(repo, 'examples/demo-go');
 const reviewPath = path.join(demo, 'out/review.json');
 const output = path.join(frontend, 'public/mock/payload.json');
 
-const SKIP_DIRS = new Set(['.git', 'node_modules', 'vendor', 'dist', 'out', 'bin']);
 const MAX_FILE_BYTES = 512 * 1024;
 const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 
@@ -95,7 +94,6 @@ async function walk(root) {
       return;
     }
     for (const entry of entries) {
-      if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name)) continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         await visit(full);

@@ -330,37 +330,82 @@ func TestWorktreeChangesReportsStatusAndOldPath(t *testing.T) {
 	}
 }
 
-// 忽略目录里的新增既不进改动列表，也不改变轮询指纹。
-func TestWorktreeChangesSkipsIgnoredDirs(t *testing.T) {
+// Git status 报出的所有路径都保留；.gitignore 由 Git 自己生效。
+func TestWorktreeChangesIncludesAllGitPaths(t *testing.T) {
 	dir := t.TempDir()
 	run(t, dir, "init", "-q", "-b", "main")
-	write(t, dir, "pkg/a.go", "v1\n")
+	write(t, dir, ".gitignore", "ignored.log\n")
+	tracked := []string{
+		".github/workflows/ssa2llvm-test.yml",
+		".hidden/config.yml",
+		".intentflow/review.json",
+		"dist/app.js",
+		"vendor/lib/util.go",
+		"node_modules/pkg/index.js",
+		"build/out.go",
+		"bin/tool.sh",
+	}
+	for _, path := range tracked {
+		write(t, dir, path, "v1\n")
+	}
 	run(t, dir, "add", ".")
 	run(t, dir, "commit", "-qm", "init")
 
-	repo, err := Open(dir, "pkg")
+	repo, err := Open(dir, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	before, err := repo.WorktreeFingerprint()
+	clean, err := repo.WorktreeFingerprint()
 	if err != nil {
 		t.Fatal(err)
 	}
-	write(t, dir, "pkg/node_modules/x.js", "x\n")
-	write(t, dir, "pkg/build/out.go", "package out\n")
+
+	// 未跟踪且被 .gitignore 匹配的文件由 Git 排除，不进入状态与指纹。
+	write(t, dir, "ignored.log", "ignored\n")
+	afterIgnored, err := repo.WorktreeFingerprint()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if afterIgnored != clean {
+		t.Fatal("gitignored file changed the fingerprint")
+	}
 	changes, err := repo.WorktreeChanges()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(changes) != 0 {
-		t.Fatalf("ignored changes = %+v", changes)
+		t.Fatalf("gitignored changes = %+v", changes)
 	}
-	after, err := repo.WorktreeFingerprint()
+
+	for _, path := range tracked {
+		write(t, dir, path, "v2\n")
+	}
+	untracked := ".github/workflows/untracked.yml"
+	write(t, dir, untracked, "new\n")
+	state, err := repo.WorktreeState()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if after != before {
-		t.Fatal("ignored files changed the fingerprint")
+	if state.Fingerprint == clean {
+		t.Fatal("visible changes did not change the fingerprint")
+	}
+	got := make(map[string]WorktreeChange, len(state.Changes))
+	for _, change := range state.Changes {
+		got[change.Path] = change
+	}
+	if len(got) != len(tracked)+1 {
+		t.Fatalf("changes = %+v, want %d tracked + 1 untracked", state.Changes, len(tracked))
+	}
+	for _, path := range tracked {
+		if change, ok := got[path]; !ok || change.Code != " M" {
+			t.Errorf("tracked %q change = %+v, ok=%v", path, change, ok)
+		}
+	}
+	if change, ok := got[untracked]; !ok || change.Code != "??" {
+		t.Errorf("untracked %q change = %+v, ok=%v", untracked, change, ok)
+	}
+	if _, ok := got["ignored.log"]; ok {
+		t.Fatal("gitignored path leaked into worktree changes")
 	}
 }
 

@@ -77,3 +77,37 @@ func TestReadTreeKeepsInvalidUTF8(t *testing.T) {
 		t.Fatalf("tree = %q", tree["gbk.txt"])
 	}
 }
+
+// 目录扫描不按路径过滤：隐藏目录、dist、vendor 等普通文本都要保留。
+func TestReadTreeIncludesAllTextPaths(t *testing.T) {
+	dir := t.TempDir()
+	paths := []string{
+		".github/workflows/ssa2llvm-test.yml",
+		".hidden/config.yml",
+		".intentflow/review.json",
+		"dist/app.js",
+		"vendor/lib/util.go",
+		"node_modules/pkg/index.js",
+		"build/out.go",
+		"bin/tool.sh",
+	}
+	for _, path := range paths {
+		full := filepath.Join(dir, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, []byte("content:"+path+"\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	tree, err := readTree(dir, "before")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
+		want := "content:" + path + "\n"
+		if got := tree[path]; got != want {
+			t.Errorf("tree[%q] = %q, want %q (all=%v)", path, got, want, tree)
+		}
+	}
+}
