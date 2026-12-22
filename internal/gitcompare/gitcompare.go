@@ -24,7 +24,6 @@ import (
 
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/diag"
-	"github.com/wlingze/intentflow/internal/ignore"
 )
 
 // Repo 绑定一个可执行的 Git 仓库（普通仓库或 worktree 均可）。
@@ -353,7 +352,7 @@ type statusEntry struct {
 }
 
 // statusEntries 保留 XY 状态码；暂存与未暂存对同一路径是不同状态。
-// 被忽略目录下的路径直接丢弃，页面与轮询使用同一份范围。
+// 所有 Git 报出的路径都保留，范围只由 Subdir 限制；不额外过滤路径。
 //
 // -z 输出不做路径转义，所以这里不能 TrimSpace / 去掉引号：Windows 上
 // 文件名允许前后空格，去掉后路径就对不上磁盘。
@@ -376,13 +375,13 @@ func (r *Repo) statusEntries() ([]statusEntry, error) {
 			// -z 格式：新路径在前，原路径是下一条 NUL 分隔的记录。
 			if i+1 < len(fields) {
 				i++
-				if oldRel, ok := r.relative(fields[i]); ok && !ignore.Path(oldRel) {
+				if oldRel, ok := r.relative(fields[i]); ok {
 					oldPath = oldRel
 				}
 			}
 		}
 		p, ok := r.relative(field[3:])
-		if !ok || p == "" || ignore.Path(p) {
+		if !ok || p == "" {
 			continue
 		}
 		entries = append(entries, statusEntry{code: code, path: p, oldPath: oldPath})
@@ -591,19 +590,18 @@ func (r *Repo) ReadRefTexts(ref string, paths []string, limit int64) map[string]
 
 // relative 把仓库根下的路径映射到 Subdir；返回 false 表示在子树之外。
 func (r *Repo) relative(p string) (string, bool) {
-	if r.Subdir == "" {
-		return p, !strings.Contains("/"+p+"/", "/.intentflow/")
+	if r.Subdir != "" {
+		prefix := r.Subdir + "/"
+		switch {
+		case p == r.Subdir:
+			return "", false
+		case strings.HasPrefix(p, prefix):
+			p = strings.TrimPrefix(p, prefix)
+		default:
+			return "", false
+		}
 	}
-	prefix := r.Subdir + "/"
-	switch {
-	case p == r.Subdir:
-		p = ""
-	case strings.HasPrefix(p, prefix):
-		p = strings.TrimPrefix(p, prefix)
-	default:
-		return "", false
-	}
-	if p == "" || strings.Contains("/"+p+"/", "/.intentflow/") {
+	if p == "" {
 		return "", false
 	}
 	return p, true

@@ -106,3 +106,38 @@ describe('图片与 SVG 预览', () => {
     expect(html).toContain('api/file?path=assets%2Fmedia%2Fsample.svg&amp;side=after');
   });
 });
+
+describe('路径展示', () => {
+  it('原样渲染隐藏目录、dist 与 vendor 中的改动文件', () => {
+    const paths = [
+      '.github/workflows/ssa2llvm-test.yml',
+      '.hidden/config.yml',
+      '.intentflow/review.json',
+      'dist/app.js',
+      'vendor/lib/util.go',
+      'node_modules/pkg/index.js',
+    ];
+    const fileList: CodeFile[] = paths.map((path, index) => ({
+      path,
+      status: 'modified',
+      language: languageOfPath(path),
+      before: `old ${index}\n`,
+      after: `new ${index}\n`,
+    }));
+    const html = renderStage('unified', undefined, {}, fileList);
+    for (const path of paths) {
+      expect(html).toContain(`data-file="${path}"`);
+    }
+    const text = html.replace(/<[^>]*>/g, '');
+    expect(text).toContain('new 0');
+    expect(text).toContain('new 5');
+  });
+});
+
+function languageOfPath(path: string): string {
+  if (path.endsWith('.yml')) return 'yaml';
+  if (path.endsWith('.json')) return 'json';
+  if (path.endsWith('.go')) return 'go';
+  if (path.endsWith('.js')) return 'javascript';
+  return 'text';
+}

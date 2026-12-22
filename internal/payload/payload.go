@@ -17,11 +17,10 @@ import (
 
 	"github.com/wlingze/intentflow/internal/contract"
 	"github.com/wlingze/intentflow/internal/diag"
-	"github.com/wlingze/intentflow/internal/ignore"
 )
 
 // 单文件与整包上限。超过上限的文件只保留状态，不带正文，
-// 避免一次 review 把几十 MB 的 vendor 目录塞进浏览器。
+// 避免一次 review 把几十 MB 的正文塞进浏览器。
 const (
 	MaxFileBytes  = 2 * 1024 * 1024
 	MaxTotalBytes = 24 * 1024 * 1024
@@ -278,7 +277,7 @@ func statusOf(before string, hasBefore bool, after string, hasAfter bool) contra
 	}
 }
 
-// readTree 读取目录下的文本文件。二进制、非普通文件与超限文件直接跳过。
+// readTree 读取目录下的文本文件。目录不按路径过滤；二进制、非普通文件与超限文件直接跳过。
 //
 // 非普通文件（FIFO、设备、符号链接、Windows junction）在 Info 之前就排除：
 // 对 FIFO 调用 os.ReadFile 会永久阻塞，这正是「解析卡住」的一种可能。
@@ -297,9 +296,6 @@ func readTree(root, side string) (map[string]string, error) {
 			return nil
 		}
 		if d.IsDir() {
-			if p != root && ignore.Dir(d.Name()) {
-				return filepath.SkipDir
-			}
 			return nil
 		}
 		stats.Seen++
@@ -363,8 +359,6 @@ func readTree(root, side string) (map[string]string, error) {
 		side, stats.Seen, stats.Text, stats.Binary, stats.Large, stats.NonRegular, stats.ReadErrors, stats.Bytes, time.Since(started).Round(time.Millisecond))
 	return out, nil
 }
-
-// skipDir 已移到 internal/ignore，比较与轮询共用同一份规则。
 
 var languages = map[string]string{
 	".go":     "go",

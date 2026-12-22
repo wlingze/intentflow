@@ -224,8 +224,8 @@ func TestEventsStreamEndsOnShutdown(t *testing.T) {
 	}
 }
 
-// 真实仓库上的忽略规则：依赖/构建目录的新增不推送，受控文件改动才推送。
-func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
+// 真实仓库上的路径规则：Git 报出的隐藏、构建依赖路径改动都应推送；.gitignore 由 Git 决定。
+func TestWatcherTracksAllGitPaths(t *testing.T) {
 	dir := t.TempDir()
 	runGit := func(args ...string) {
 		t.Helper()
@@ -236,7 +236,7 @@ func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
 	}
 	writeFile := func(name, body string) {
 		t.Helper()
-		path := filepath.Join(dir, name)
+		path := filepath.Join(dir, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -247,6 +247,7 @@ func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
 	runGit("init", "-q", "-b", "main")
 	runGit("config", "user.name", "fixture")
 	runGit("config", "user.email", "fixture@example.invalid")
+	writeFile(".gitignore", "ignored.log\n")
 	writeFile("a.go", "package a\n")
 	runGit("add", ".")
 	runGit("commit", "-qm", "init")
@@ -263,19 +264,28 @@ func TestWatcherIgnoresBuildAndDependencyDirs(t *testing.T) {
 	defer unsubscribe()
 	waitBaseline(t, w)
 
-	writeFile("node_modules/pkg/index.js", "ignore\n")
+	writeFile(".github/workflows/ci.yml", "name: ci\n")
+	writeFile(".hidden/settings.yml", "mode: test\n")
+	writeFile("dist/app.js", "console.log(1)\n")
+	writeFile("vendor/lib/a.go", "package lib\n")
+	writeFile("node_modules/pkg/index.js", "module.exports = 1\n")
 	writeFile("build/out.go", "package out\n")
 	select {
 	case <-changes:
-		t.Fatal("ignored directory change emitted an event")
-	case <-time.After(200 * time.Millisecond):
+	case <-time.After(2 * time.Second):
+		t.Fatal("tracked path change did not emit an event")
 	}
-
-	writeFile("a.go", "package a\n\nfunc edited() {}\n")
 	select {
 	case <-changes:
-	case <-time.After(2 * time.Second):
-		t.Fatal("tracked edit did not emit an event")
+		t.Fatal("one settled change emitted duplicate events")
+	case <-time.After(150 * time.Millisecond):
+	}
+
+	writeFile("ignored.log", "ignored\n")
+	select {
+	case <-changes:
+		t.Fatal("gitignored file change emitted an event")
+	case <-time.After(200 * time.Millisecond):
 	}
 }
 

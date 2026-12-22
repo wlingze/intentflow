@@ -207,61 +207,126 @@ func writeFixture(t *testing.T, root, name, body string) {
 	}
 }
 
-// 真实 Git 提交与工作区比较都要显示 .github 下的 YAML 改动。
-func TestGitComparisonIncludesGitHubWorkflowYAML(t *testing.T) {
+// 真实 Git 提交与工作区 diff 都原样返回隐藏目录、dist、vendor 等路径。
+func TestGitComparisonIncludesAllDiffPaths(t *testing.T) {
 	root, git := newGitFixture(t)
-	workflow := ".github/workflows/ssa2llvm-test.yml"
-	before := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./...\n"
-	writeFixture(t, root, workflow, before)
-	git("add", workflow)
-	git("commit", "-qm", "add workflow")
-	git("switch", "-qc", "feature/workflow")
+	paths := []string{
+		".github/workflows/ssa2llvm-test.yml",
+		".hidden/config.yml",
+		".intentflow/review.json",
+		"dist/app.js",
+		"vendor/lib/util.go",
+		"node_modules/pkg/index.js",
+		"build/out.go",
+		"bin/tool.sh",
+	}
+	contents := func(tag string) map[string]string {
+		return map[string]string{
+			".github/workflows/ssa2llvm-test.yml": "name: ssa2llvm-" + tag + "\n",
+			".hidden/config.yml":                  "mode: " + tag + "\n",
+			".intentflow/review.json":             "{\"version\":\"" + tag + "\"}\n",
+			"dist/app.js":                         "console.log(\"" + tag + "\");\n",
+			"vendor/lib/util.go":                  "package lib\n// " + tag + "\n",
+			"node_modules/pkg/index.js":           "module.exports = \"" + tag + "\";\n",
+			"build/out.go":                        "package out\n// " + tag + "\n",
+			"bin/tool.sh":                         "#!/bin/sh\necho " + tag + "\n",
+		}
+	}
+	writeSet := func(set map[string]string) {
+		for path, body := range set {
+			writeFixture(t, root, path, body)
+		}
+	}
+	writeSet(contents("base"))
+	git("add", ".")
+	git("commit", "-qm", "base files")
+	git("switch", "-qc", "feature/diff-paths")
+	writeSet(contents("committed"))
+	git("add", ".")
+	git("commit", "-qm", "update all diff paths")
 
-	committed := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n"
-	writeFixture(t, root, workflow, committed)
-	git("add", workflow)
-	git("commit", "-qm", "update workflow")
-
-	assertWorkflow := func(p contract.Payload, revision, wantBefore, wantAfter string) {
+	assertPayload := func(p contract.Payload, revision string, want map[string]contract.CodeFile) {
 		t.Helper()
 		if p.Session.Context.Revision != revision {
 			t.Fatalf("revision = %q, want %q", p.Session.Context.Revision, revision)
 		}
+		if p.Code.Truncated || len(p.Code.Skipped) != 0 {
+			t.Fatalf("truncated=%v skipped=%v", p.Code.Truncated, p.Code.Skipped)
+		}
+		if len(p.Code.Files) != len(want) {
+			t.Fatalf("files = %+v, want %d paths", p.Code.Files, len(want))
+		}
+		byPath := make(map[string]contract.CodeFile, len(p.Code.Files))
 		for _, file := range p.Code.Files {
-			if file.Path == workflow {
-				if file.Status != contract.CodeStatusModified || file.Language != "yaml" || file.Before != wantBefore || file.After != wantAfter {
-					t.Fatalf("workflow diff = %+v", file)
-				}
-				return
+			byPath[file.Path] = file
+		}
+		for path, expected := range want {
+			file, ok := byPath[path]
+			if !ok {
+				t.Errorf("missing diff path %q in %+v", path, p.Code.Files)
+				continue
+			}
+			if file.Status != expected.Status || file.Language != expected.Language || file.Before != expected.Before || file.After != expected.After {
+				t.Errorf("file %q = %+v, want %+v", path, file, expected)
 			}
 		}
-		t.Fatalf("workflow missing from payload files: %+v", p.Code.Files)
+	}
+	expectedFiles := func(committed, worktree map[string]string) map[string]contract.CodeFile {
+		want := make(map[string]contract.CodeFile, len(committed))
+		for _, path := range paths {
+			want[path] = contract.CodeFile{Path: path, Status: contract.CodeStatusModified, Language: languageOfPath(path), Before: committed[path], After: worktree[path]}
+		}
+		return want
 	}
 
 	branchApp, err := newApp(options{target: root, base: "main"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertWorkflow(branchApp.payload(), "range", before, committed)
+	branchPayload := branchApp.payload()
+	assertPayload(branchPayload, "range", expectedFiles(contents("base"), contents("committed")))
 
-	worktree := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n      - run: echo uncommitted\n"
-	writeFixture(t, root, workflow, worktree)
 	worktreeApp, err := newApp(options{target: root, head: "WORKTREE"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	assertWorkflow(worktreeApp.payload(), "worktree", committed, worktree)
+	if clean := worktreeApp.payload(); len(clean.Code.Files) != 0 {
+		t.Fatalf("clean worktree should be empty, got %+v", clean.Code.Files)
+	}
+	writeSet(contents("worktree"))
+	untracked := ".github/workflows/untracked.yml"
+	writeFixture(t, root, untracked, "name: untracked\n")
+	wantWorktree := expectedFiles(contents("committed"), contents("worktree"))
+	wantWorktree[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "yaml", After: "name: untracked\n"}
+	assertPayload(worktreeApp.payload(), "worktree", wantWorktree)
 	list, err := worktreeApp.revisions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !list.Dirty || list.Current != "worktree" {
+	if !list.Dirty || list.Current != "worktree" || list.Revisions[0].Id != "worktree" || int(list.Revisions[0].Files) != len(paths)+1 {
 		t.Fatalf("worktree revisions = %+v", list)
 	}
 
-	refreshed := "name: SSA2LLVM\njobs:\n  test:\n    steps:\n      - run: go test ./common/yak/ssa2llvm/...\n      - run: echo refreshed\n"
-	writeFixture(t, root, workflow, refreshed)
-	assertWorkflow(worktreeApp.payload(), "worktree", committed, refreshed)
+	writeSet(contents("refreshed"))
+	wantRefreshed := expectedFiles(contents("committed"), contents("refreshed"))
+	wantRefreshed[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "yaml", After: "name: untracked\n"}
+	assertPayload(worktreeApp.payload(), "worktree", wantRefreshed)
+}
+
+func languageOfPath(path string) string {
+	switch filepath.Ext(path) {
+	case ".yml", ".yaml":
+		return "yaml"
+	case ".json":
+		return "json"
+	case ".js":
+		return "javascript"
+	case ".go":
+		return "go"
+	case ".sh":
+		return "shell"
+	}
+	return ""
 }
 
 // --head WORKTREE 明确要求看工作区：干净时也必须选中 worktree，
@@ -294,28 +359,47 @@ func TestWorktreeModeStartsAtWorktreeWhenClean(t *testing.T) {
 	}
 }
 
-// 未提交改动只取 git status 报出的路径：依赖和构建目录不能进 payload，
-// 否则每次保存都要遍历整个仓库。
-func TestWorktreePayloadSkipsIgnoredDirs(t *testing.T) {
+// 未提交改动只取 git status 报出的路径；目录名不参与过滤。
+func TestWorktreePayloadIncludesAllGitPaths(t *testing.T) {
 	root, _ := newGitFixture(t)
-	writeFixture(t, root, "node_modules/pkg/index.js", "module.exports = 1\n")
-	writeFixture(t, root, "build/out.go", "package out\n")
-	writeFixture(t, root, "dist/app.js", "console.log(1)\n")
+	paths := []string{
+		".github/workflows/ci.yml",
+		".hidden/config.yml",
+		"dist/app.js",
+		"vendor/lib/util.go",
+		"node_modules/pkg/index.js",
+		"build/out.go",
+		"out/app.js",
+		"bin/tool.sh",
+	}
+	for _, path := range paths {
+		writeFixture(t, root, path, path+"\n")
+	}
 
 	a, err := newApp(options{target: root, head: "WORKTREE"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	p := a.payload()
-	if len(p.Code.Files) != 0 {
-		t.Fatalf("ignored files leaked into payload: %+v", p.Code.Files)
+	if len(p.Code.Files) != len(paths) {
+		t.Fatalf("files = %+v, want %d paths", p.Code.Files, len(paths))
+	}
+	byPath := make(map[string]contract.CodeFile, len(p.Code.Files))
+	for _, file := range p.Code.Files {
+		byPath[file.Path] = file
+	}
+	for _, path := range paths {
+		file, ok := byPath[path]
+		if !ok || file.Status != contract.CodeStatusAdded || file.After != path+"\n" {
+			t.Errorf("file %q = %+v, ok=%v", path, file, ok)
+		}
 	}
 	list, err := a.revisions()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if list.Dirty {
-		t.Fatal("ignored dirs marked the worktree dirty")
+	if !list.Dirty || list.Current != "worktree" {
+		t.Fatalf("revisions = %+v, want dirty worktree", list)
 	}
 }
 
