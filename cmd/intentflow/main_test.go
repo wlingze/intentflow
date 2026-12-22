@@ -210,10 +210,12 @@ func writeFixture(t *testing.T, root, name, body string) {
 // 真实 Git 提交与工作区 diff 都原样返回隐藏目录、dist、vendor 等路径。
 func TestGitComparisonIncludesAllDiffPaths(t *testing.T) {
 	root, git := newGitFixture(t)
+	git("config", "core.quotePath", "true")
 	paths := []string{
 		".github/workflows/ssa2llvm-test.yml",
 		".hidden/config.yml",
 		".intentflow/review.json",
+		"docs/数据-étude-🚦.md",
 		"dist/app.js",
 		"vendor/lib/util.go",
 		"node_modules/pkg/index.js",
@@ -225,6 +227,7 @@ func TestGitComparisonIncludesAllDiffPaths(t *testing.T) {
 			".github/workflows/ssa2llvm-test.yml": "name: ssa2llvm-" + tag + "\n",
 			".hidden/config.yml":                  "mode: " + tag + "\n",
 			".intentflow/review.json":             "{\"version\":\"" + tag + "\"}\n",
+			"docs/数据-étude-🚦.md":                  "说明 " + tag + "\n",
 			"dist/app.js":                         "console.log(\"" + tag + "\");\n",
 			"vendor/lib/util.go":                  "package lib\n// " + tag + "\n",
 			"node_modules/pkg/index.js":           "module.exports = \"" + tag + "\";\n",
@@ -294,10 +297,10 @@ func TestGitComparisonIncludesAllDiffPaths(t *testing.T) {
 		t.Fatalf("clean worktree should be empty, got %+v", clean.Code.Files)
 	}
 	writeSet(contents("worktree"))
-	untracked := ".github/workflows/untracked.yml"
+	untracked := "docs/未提交-🚦.md"
 	writeFixture(t, root, untracked, "name: untracked\n")
 	wantWorktree := expectedFiles(contents("committed"), contents("worktree"))
-	wantWorktree[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "yaml", After: "name: untracked\n"}
+	wantWorktree[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "markdown", After: "name: untracked\n"}
 	assertPayload(worktreeApp.payload(), "worktree", wantWorktree)
 	list, err := worktreeApp.revisions()
 	if err != nil {
@@ -309,7 +312,7 @@ func TestGitComparisonIncludesAllDiffPaths(t *testing.T) {
 
 	writeSet(contents("refreshed"))
 	wantRefreshed := expectedFiles(contents("committed"), contents("refreshed"))
-	wantRefreshed[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "yaml", After: "name: untracked\n"}
+	wantRefreshed[untracked] = contract.CodeFile{Path: untracked, Status: contract.CodeStatusAdded, Language: "markdown", After: "name: untracked\n"}
 	assertPayload(worktreeApp.payload(), "worktree", wantRefreshed)
 }
 
@@ -319,6 +322,8 @@ func languageOfPath(path string) string {
 		return "yaml"
 	case ".json":
 		return "json"
+	case ".md":
+		return "markdown"
 	case ".js":
 		return "javascript"
 	case ".go":

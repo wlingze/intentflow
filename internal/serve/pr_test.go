@@ -2,6 +2,7 @@ package serve
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -22,6 +23,25 @@ const prTestPatch = `diff --git a/src/app.go b/src/app.go
 +new
 +extra
 `
+
+func quotedGitPathFixture(path string) string {
+	var quoted strings.Builder
+	quoted.WriteByte('"')
+	for _, value := range []byte(path) {
+		switch {
+		case value >= 0x80 || value < 0x20 || value == 0x7f:
+			fmt.Fprintf(&quoted, `\%03o`, value)
+		case value == '\\':
+			quoted.WriteString(`\\`)
+		case value == '"':
+			quoted.WriteString(`\"`)
+		default:
+			quoted.WriteByte(value)
+		}
+	}
+	quoted.WriteByte('"')
+	return quoted.String()
+}
 
 func newPRDir(t *testing.T, patchText string) string {
 	t.Helper()
@@ -120,6 +140,27 @@ func TestPRIndexAndRouting(t *testing.T) {
 	form := request(t, handler, "/?owner=owner&repo=repo&number=4")
 	if form.Code != http.StatusSeeOther || form.Header().Get("Location") != "/pr/owner/repo/4/" {
 		t.Fatalf("form = %d %q", form.Code, form.Header().Get("Location"))
+	}
+}
+
+func TestPRPayloadPreservesQuotedUTF8Path(t *testing.T) {
+	path := "src/数据-étude-🚦.md"
+	oldPath, newPath := quotedGitPathFixture("a/"+path), quotedGitPathFixture("b/"+path)
+	patchText := fmt.Sprintf("diff --git %s %s\n--- %s\n+++ %s\n@@ -1 +1 @@\n-old\n+new\n", oldPath, newPath, oldPath, newPath)
+	handler := newPRTestHandler(t, newPRDir(t, patchText), false, "")
+	response := request(t, handler, "/pr/owner/repo/4/api/payload.json")
+	if response.Code != http.StatusOK {
+		t.Fatalf("payload: %d %s", response.Code, response.Body)
+	}
+	var decoded contract.Payload
+	if err := json.Unmarshal(response.Body.Bytes(), &decoded); err != nil {
+		t.Fatal(err)
+	}
+	if len(decoded.Code.Files) != 1 || decoded.Code.Files[0].Path != path {
+		t.Fatalf("files = %+v, want path %q", decoded.Code.Files, path)
+	}
+	if !strings.Contains(response.Body.String(), path) {
+		t.Fatalf("JSON response does not contain the UTF-8 path %q", path)
 	}
 }
 
