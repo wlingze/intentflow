@@ -5,6 +5,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"testing"
+
+	"github.com/wlingze/intentflow/internal/payload"
 )
 
 func run(t *testing.T, dir string, args ...string) string {
@@ -152,6 +154,52 @@ func TestSingleCommitAndDotSubdir(t *testing.T) {
 	}
 	if string(base) != "v1\n" {
 		t.Fatalf("before = %q", base)
+	}
+}
+
+// 提交范围只列出实际改动且为普通文件的路径；符号链接不进入 payload。
+func TestChangedTextsReportsRenameAndSkipsSymlink(t *testing.T) {
+	dir := t.TempDir()
+	run(t, dir, "init", "-q", "-b", "main")
+	write(t, dir, "old.go", "package a\n\nfunc one() {}\n\nfunc two() {}\n\nfunc three() {}\n")
+	write(t, dir, "gone.go", "gone\n")
+	run(t, dir, "add", ".")
+	run(t, dir, "commit", "-qm", "base")
+	run(t, dir, "mv", "old.go", "new.go")
+	write(t, dir, "new.go", "package a\n\nfunc one() {}\n\nfunc two() { /* edit */ }\n\nfunc three() {}\n")
+	if err := os.Remove(filepath.Join(dir, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("new.go", filepath.Join(dir, "link.go")); err != nil {
+		t.Skipf("symlink: %v", err)
+	}
+	run(t, dir, "add", "-A")
+	run(t, dir, "commit", "-qm", "change")
+
+	repo, err := Open(dir, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, err := repo.Resolve("HEAD^")
+	if err != nil {
+		t.Fatal(err)
+	}
+	head, err := repo.Resolve("HEAD")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, after, renames, err := repo.ChangedTexts(base, head, payload.MaxFileBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(before) != 2 || before["old.go"] == "" || before["gone.go"] != "gone\n" {
+		t.Fatalf("before = %v, want old.go and gone.go", mapKeys(before))
+	}
+	if len(after) != 1 || after["new.go"] == "" {
+		t.Fatalf("after = %v, want only new.go", mapKeys(after))
+	}
+	if renames["old.go"] != "new.go" {
+		t.Fatalf("renames = %v", renames)
 	}
 }
 
