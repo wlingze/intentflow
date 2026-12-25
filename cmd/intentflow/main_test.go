@@ -437,6 +437,75 @@ func TestWorktreePayloadReportsDeleteAndRename(t *testing.T) {
 	}
 }
 
+// 提交范围只读取改动路径，不把整棵仓库解包到临时目录。
+func TestCommittedRevisionReadsOnlyChangedPaths(t *testing.T) {
+	f := newFixture(t)
+	f.write("a.go", "package a\n")
+	f.write("keep.go", "keep\n")
+	f.write("gone.go", "gone\n")
+	f.write("old.go", "package a\n\nfunc one() {}\n\nfunc two() {}\n")
+	f.write("binary.bin", "a\x00b")
+	f.commit("base")
+	rootSHA := f.head()
+
+	f.git("switch", "-qc", "feature")
+	f.write("a.go", "package a\n// changed\n")
+	f.write("keep.go", "keep changed\n")
+	if err := os.Remove(filepath.Join(f.root, "gone.go")); err != nil {
+		t.Fatal(err)
+	}
+	f.git("mv", "old.go", "new.go")
+	f.write("new.go", "package a\n\nfunc one() {}\n\nfunc two() { /* edit */ }\n")
+	f.write("added.go", "package added\n")
+	f.write("binary.bin", "c\x00d")
+	f.commit("change")
+
+	tmpBase := filepath.Join(t.TempDir(), "should-not-exist")
+	t.Setenv("INTENTFLOW_TMPDIR", tmpBase)
+	a, err := newApp(options{target: f.root, base: "main"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(tmpBase); !os.IsNotExist(err) {
+		t.Fatalf("提交范围不应创建临时归档目录 %s: %v", tmpBase, err)
+	}
+	byPath := map[string]contract.CodeFile{}
+	for _, file := range a.payload().Code.Files {
+		byPath[file.Path] = file
+	}
+	if len(byPath) != 5 {
+		t.Fatalf("files = %+v, want 5 changed text files", byPath)
+	}
+	if got := byPath["a.go"]; got.Before != "package a\n" || got.After != "package a\n// changed\n" {
+		t.Fatalf("a.go = %+v", got)
+	}
+	if got := byPath["added.go"]; got.Status != contract.CodeStatusAdded || got.After != "package added\n" {
+		t.Fatalf("added.go = %+v", got)
+	}
+	if got := byPath["gone.go"]; got.Status != contract.CodeStatusRemoved || got.Before != "gone\n" {
+		t.Fatalf("gone.go = %+v", got)
+	}
+	if got := byPath["new.go"]; got.Status != contract.CodeStatusRenamed || got.OldPath == nil || *got.OldPath != "old.go" || got.Before != "package a\n\nfunc one() {}\n\nfunc two() {}\n" {
+		t.Fatalf("new.go = %+v", got)
+	}
+	if _, ok := byPath["binary.bin"]; ok {
+		t.Fatal("二进制文件不应进入 payload")
+	}
+
+	root, err := a.load("commit:" + rootSHA)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(root.Code.Files) != 4 {
+		t.Fatalf("root commit files = %+v, want 4", root.Code.Files)
+	}
+	for _, file := range root.Code.Files {
+		if file.Status != contract.CodeStatusAdded {
+			t.Fatalf("root commit file %s status = %s, want added", file.Path, file.Status)
+		}
+	}
+}
+
 func TestOutsideDistinguishesDotDotPrefix(t *testing.T) {
 	if !outside("..") || !outside(".."+string(filepath.Separator)+"x") {
 		t.Fatal("parent paths must be outside")
