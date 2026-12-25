@@ -236,6 +236,7 @@ func runServe(args []string) error {
 		if err != nil {
 			return err
 		}
+		defer source.close()
 		return serve.ListenDir(serve.DirConfig{
 			Host: *host, Port: *port, DistDir: *dist, DistFS: frontend.Dist(),
 			Source: source, OpenBrowser: run.open, Shutdown: serve.NewShutdown(),
@@ -1252,6 +1253,29 @@ func (b baseInfo) needsRebase() bool { return b.Upstream != "" && !b.Contains }
 // nearestMain 依次尝试主分支 ref，选 merge-base 距 HEAD 最近的一个。
 // 距离相同时取落后主分支更多（更新）的 ref，避免选中过期的本地 main。
 func nearestMain(repo *gitcompare.Repo, head string) (baseInfo, bool) {
+	snap, err := repo.Refs()
+	if err != nil {
+		return nearestMainLegacy(repo, head)
+	}
+	return nearestMainWithSnapshot(repo, snap, head)
+}
+
+func nearestMainWithSnapshot(repo *gitcompare.Repo, snap *gitcompare.RefSnapshot, head string) (baseInfo, bool) {
+	groups := [][]string{mainRefCandidates}
+	fallback := []string{"origin/HEAD"}
+	if up := snap.UpstreamShort(); up != "" && up != "origin/HEAD" {
+		fallback = append(fallback, up)
+	}
+	groups = append(groups, fallback)
+	for _, candidates := range groups {
+		if best, found := pickNearestWithSnapshot(repo, snap, head, candidates); found {
+			return best, true
+		}
+	}
+	return baseInfo{}, false
+}
+
+func nearestMainLegacy(repo *gitcompare.Repo, head string) (baseInfo, bool) {
 	groups := [][]string{mainRefCandidates, fallbackRefs(repo)}
 	for _, candidates := range groups {
 		if best, found := pickNearest(repo, head, candidates); found {
@@ -1267,6 +1291,38 @@ func fallbackRefs(repo *gitcompare.Repo) []string {
 		refs = append(refs, up)
 	}
 	return refs
+}
+
+func pickNearestWithSnapshot(repo *gitcompare.Repo, snap *gitcompare.RefSnapshot, head string, candidates []string) (baseInfo, bool) {
+	var best baseInfo
+	found := false
+	seenRef := map[string]bool{}
+	seenTip := map[string]bool{}
+	for _, candidate := range candidates {
+		if seenRef[candidate] {
+			continue
+		}
+		seenRef[candidate] = true
+		tip := snap.Resolve(candidate)
+		if tip == "" || seenTip[tip] {
+			continue
+		}
+		seenTip[tip] = true
+		mb, err := repo.MergeBase(head, tip)
+		if err != nil {
+			continue
+		}
+		ahead, behind, err := repo.AheadBehind(head, tip)
+		if err != nil {
+			continue
+		}
+		if found && (ahead > best.Ahead || (ahead == best.Ahead && behind <= best.Behind)) {
+			continue
+		}
+		best = baseInfo{Ref: candidate, SHA: mb, Ahead: ahead, Upstream: candidate, UpstreamSHA: tip, Behind: behind, MergeBase: true, Contains: mb == tip}
+		found = true
+	}
+	return best, found
 }
 
 func pickNearest(repo *gitcompare.Repo, head string, candidates []string) (baseInfo, bool) {
@@ -1296,7 +1352,14 @@ func pickNearest(repo *gitcompare.Repo, head string, candidates []string) (baseI
 }
 
 func detectBase(repo *gitcompare.Repo, head string) (baseInfo, error) {
-	info, ok := nearestMain(repo, head)
+	snap, err := repo.Refs()
+	if err == nil {
+		if info, ok := nearestMainWithSnapshot(repo, snap, head); ok {
+			return info, nil
+		}
+		return baseInfo{}, fmt.Errorf("找不到可用基线：main / master / origin/main / origin/master / origin/HEAD / 当前分支上游都不可用；用 --base <ref> 指定基线")
+	}
+	info, ok := nearestMainLegacy(repo, head)
 	if !ok {
 		return baseInfo{}, fmt.Errorf("找不到可用基线：main / master / origin/main / origin/master / origin/HEAD / 当前分支上游都不可用；用 --base <ref> 指定基线")
 	}
@@ -1313,7 +1376,16 @@ func resolveExplicitBase(repo *gitcompare.Repo, ref, head string) (baseInfo, err
 	}
 	info := baseInfo{Ref: ref, SHA: sha}
 	info.Ahead, _ = repo.Distance(sha, head)
-	if upstream, ok := nearestMain(repo, head); ok {
+	if snap, err := repo.Refs(); err == nil {
+		if upstream, ok := nearestMainWithSnapshot(repo, snap, head); ok {
+			info.Upstream, info.UpstreamSHA = upstream.Ref, upstream.UpstreamSHA
+			info.Behind, _ = repo.Distance(sha, upstream.UpstreamSHA)
+			info.Contains = upstream.Contains
+			return info, nil
+		}
+		return info, nil
+	}
+	if upstream, ok := nearestMainLegacy(repo, head); ok {
 		info.Upstream, info.UpstreamSHA = upstream.Ref, upstream.UpstreamSHA
 		info.Behind, _ = repo.Distance(sha, upstream.UpstreamSHA)
 		info.Contains = repo.IsAncestor(upstream.UpstreamSHA, head)

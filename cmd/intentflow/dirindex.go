@@ -72,6 +72,15 @@ type dirApp struct {
 	app *app
 }
 
+// indexShadow 是某个 worktree 的只读影子 index。普通扫描用
+// GIT_OPTIONAL_LOCKS=0 避免和用户/Agent 的 git 抢 index.lock，但会让
+// racy 条目每次 status 都重新读文件正文；影子 index 让 git 刷新自己的
+// stat cache，真实 .git/index 保持不变。
+type indexShadow struct {
+	info os.FileInfo
+	path string
+}
+
 type prInfo struct {
 	number  int
 	state   string
@@ -113,6 +122,10 @@ type dirIndexSource struct {
 	prCache map[string]dirPRCache
 
 	scanMu sync.Mutex
+
+	indexMu      sync.Mutex
+	indexDir     string
+	indexShadows map[string]*indexShadow
 
 	// 文件监听只负责元数据（refs/HEAD/index/worktree 管理目录）；
 	// 工作区脏文件仍按 pollInterval 轮询，避免递归 inotify 数量超限。
@@ -695,9 +708,11 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 		branch = strings.TrimSpace(branch)
 		detached = branch == ""
 	}
+	baseBranch := branch
 	if detached || branch == "" {
 		branch = "detached@" + short
 		row.Detached = true
+		baseBranch = ""
 	}
 	row.Branch = branch
 
@@ -730,7 +745,7 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 		baseAt, canReuseBase = prev.baseAt, true
 	}
 	if !canReuseBase {
-		baseRef, baseSHA, ahead, behind = s.detectBase(ctx, co.path, head)
+		baseRef, baseSHA, ahead, behind = s.detectBase(ctx, co.path, head, baseBranch)
 		baseAt = now
 	}
 	row.Base, row.Ahead, row.Behind = baseRef, ahead, behind
@@ -747,8 +762,10 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 	}
 	row.Changed = changed
 	// 分支尖端已经在基线里就是已合并；汇总页与日报默认剔除。
-	// ahead>0 时不可能已合并，先短路掉大部分 git 调用。
-	row.Merged = row.Merged || s.mergedIntoBase(ctx, co.path, head, baseRef, ahead, behind, row.Detached)
+	// ahead==0 且 behind>0 说明 merge-base 就是 head，无需再跑 git。
+	if !row.Merged && !row.Detached && baseRef != "" && baseSHA != "" && ahead == 0 && behind > 0 && baseSHA == head {
+		row.Merged = true
+	}
 
 	cache := &dirBranchCache{
 		fingerprint: fingerprint,
@@ -760,28 +777,6 @@ func (s *dirIndexSource) describeCheckout(ctx context.Context, co dirCheckout, a
 	s.cache[row.ID] = cache
 	s.cacheMu.Unlock()
 	return row
-}
-
-// mergedIntoBase asks git whether the branch tip is an ancestor of the base
-// commit. A squash merge is not an ancestor; the PR lookup marks those.
-func (s *dirIndexSource) mergedIntoBase(ctx context.Context, dir, head, baseRef string, ahead, behind int, detached bool) bool {
-	// ahead>0 不可能已合并；behind==0 表示基线没有前进，此时 head 就是
-	// 基线尖端（main 自身或刚建的空分支），不能算「已合并」。
-	if detached || ahead > 0 || behind == 0 || baseRef == "" {
-		return false
-	}
-	runCtx, cancel := context.WithTimeout(ctx, dirGitTimeout)
-	defer cancel()
-	tipRaw, err := s.git(runCtx, dir, "rev-parse", "--verify", baseRef+"^{commit}")
-	if err != nil {
-		return false
-	}
-	tip := strings.TrimSpace(tipRaw)
-	if tip == "" || tip == head {
-		return false
-	}
-	_, err = s.git(runCtx, dir, "merge-base", "--is-ancestor", head, tip)
-	return err == nil
 }
 
 // checkoutBusy 表示 Git 正在写 index（checkout / rebase 进行中）；
@@ -816,7 +811,156 @@ func checkoutFingerprint(co dirCheckout) string {
 	return hashText(strings.Join(parts, "|"))
 }
 
-func (s *dirIndexSource) detectBase(ctx context.Context, dir, head string) (string, string, int, int) {
+func (s *dirIndexSource) detectBase(ctx context.Context, dir, head, branch string) (string, string, int, int) {
+	table, upstreams, err := s.refTable(ctx, dir)
+	if err != nil {
+		return s.detectBaseLegacy(ctx, dir, head)
+	}
+	candidates := []string{"main", "master", "origin/main", "origin/master", "origin/HEAD"}
+	if branch != "" {
+		if up := upstreams["refs/heads/"+branch]; up != "" {
+			if short := shortRefName(up); short != "" {
+				candidates = append(candidates, short)
+			}
+		}
+	}
+	seenRef := map[string]bool{}
+	seenTip := map[string]bool{}
+	bestRef, bestSHA, bestAhead, bestBehind := "", "", 0, 0
+	found := false
+	for _, candidate := range candidates {
+		if seenRef[candidate] {
+			continue
+		}
+		seenRef[candidate] = true
+		tip := resolveRefTip(table, candidate)
+		if tip == "" {
+			continue
+		}
+		if seenTip[tip] {
+			continue
+		}
+		seenTip[tip] = true
+		mb, err := s.git(ctx, dir, "merge-base", head, tip)
+		if err != nil {
+			continue
+		}
+		mb = strings.TrimSpace(mb)
+		ahead, behind, err := s.leftRightCounts(ctx, dir, head, tip)
+		if err != nil {
+			continue
+		}
+		if found && (ahead > bestAhead || (ahead == bestAhead && behind <= bestBehind)) {
+			continue
+		}
+		bestRef, bestSHA, bestAhead, bestBehind = candidate, mb, ahead, behind
+		found = true
+		if ahead == 0 && behind == 0 {
+			// 分支正好落在基线上，已经是理论最优，不再试其它候选。
+			break
+		}
+	}
+	return bestRef, bestSHA, bestAhead, bestBehind
+}
+
+// refTable 一次列出 heads/remotes 的 tip 与符号引用，替代逐个候选的
+// rev-parse 进程；upstreams 映射分支 ref 到它对上游的完整 ref。
+func (s *dirIndexSource) refTable(ctx context.Context, dir string) (tips map[string]string, upstreams map[string]string, err error) {
+	out, err := s.git(ctx, dir, "for-each-ref",
+		"--format=%(refname)\t%(objectname)\t%(symref)\t%(upstream)",
+		"refs/heads", "refs/remotes")
+	if err != nil {
+		return nil, nil, err
+	}
+	tips = map[string]string{}
+	symrefs := map[string]string{}
+	upstreams = map[string]string{}
+	for _, line := range strings.Split(out, "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		parts := strings.Split(line, "\t")
+		if len(parts) < 2 {
+			continue
+		}
+		ref, sha := strings.TrimSpace(parts[0]), strings.TrimSpace(parts[1])
+		if ref == "" {
+			continue
+		}
+		if sha != "" {
+			tips[ref] = sha
+		}
+		if len(parts) >= 3 && strings.TrimSpace(parts[2]) != "" {
+			symrefs[ref] = strings.TrimSpace(parts[2])
+		}
+		if len(parts) >= 4 && strings.TrimSpace(parts[3]) != "" {
+			upstreams[ref] = strings.TrimSpace(parts[3])
+		}
+	}
+	for ref, target := range symrefs {
+		seen := map[string]bool{ref: true}
+		for i := 0; i < 8 && target != "" && !seen[target]; i++ {
+			seen[target] = true
+			if sha := tips[target]; sha != "" {
+				tips[ref] = sha
+				break
+			}
+			target = symrefs[target]
+		}
+	}
+	return tips, upstreams, nil
+}
+
+func resolveRefTip(tips map[string]string, candidate string) string {
+	if candidate == "" {
+		return ""
+	}
+	refs := []string{candidate}
+	if !strings.HasPrefix(candidate, "refs/") {
+		refs = []string{"refs/heads/" + candidate, "refs/remotes/" + candidate, "refs/" + candidate}
+	}
+	for _, ref := range refs {
+		if tip := strings.TrimSpace(tips[ref]); tip != "" {
+			return tip
+		}
+	}
+	return ""
+}
+
+func shortRefName(ref string) string {
+	switch {
+	case strings.HasPrefix(ref, "refs/heads/"):
+		return strings.TrimPrefix(ref, "refs/heads/")
+	case strings.HasPrefix(ref, "refs/remotes/"):
+		return strings.TrimPrefix(ref, "refs/remotes/")
+	case strings.HasPrefix(ref, "refs/"):
+		return strings.TrimPrefix(ref, "refs/")
+	}
+	return ref
+}
+
+func (s *dirIndexSource) leftRightCounts(ctx context.Context, dir, left, right string) (int, int, error) {
+	out, err := s.git(ctx, dir, "rev-list", "--left-right", "--count", left+"..."+right)
+	if err != nil {
+		return 0, 0, err
+	}
+	fields := strings.Fields(out)
+	if len(fields) < 2 {
+		return 0, 0, fmt.Errorf("无法解析 rev-list --left-right 输出: %q", strings.TrimSpace(out))
+	}
+	ahead, err := strconv.Atoi(fields[0])
+	if err != nil {
+		return 0, 0, err
+	}
+	behind, err := strconv.Atoi(fields[1])
+	if err != nil {
+		return 0, 0, err
+	}
+	return ahead, behind, nil
+}
+
+// detectBaseLegacy 保留逐候选 git 调用路径，用于 for-each-ref 异常时兜底。
+func (s *dirIndexSource) detectBaseLegacy(ctx context.Context, dir, head string) (string, string, int, int) {
 	candidates := []string{"main", "master", "origin/main", "origin/master", "origin/HEAD"}
 	if up, err := s.git(ctx, dir, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"); err == nil {
 		if value := strings.TrimSpace(up); value != "" {
@@ -860,7 +1004,6 @@ func (s *dirIndexSource) detectBase(ctx context.Context, dir, head string) (stri
 		bestRef, bestSHA, bestAhead, bestBehind = candidate, mb, ahead, behind
 		found = true
 		if ahead == 0 && behind == 0 {
-			// 分支正好落在基线上，已经是理论最优，不再试其它候选。
 			break
 		}
 	}
@@ -893,13 +1036,95 @@ func (s *dirIndexSource) changedFiles(ctx context.Context, dir, base, head strin
 	return count, nil
 }
 
+// shadowIndexFor 返回与真实 index 同步的影子 index 路径。
+// git 在影子上刷新 stat cache，不改真实仓库，也不会和并发 git 抢锁。
+func (s *dirIndexSource) shadowIndexFor(dir string) string {
+	gitDir, _, ok := localGitDirs(dir)
+	if !ok || gitDir == "" {
+		return ""
+	}
+	src := filepath.Join(gitDir, "index")
+	info, err := os.Stat(src)
+	if err != nil || info.IsDir() {
+		return ""
+	}
+	s.indexMu.Lock()
+	defer s.indexMu.Unlock()
+	key := filepath.Clean(gitDir)
+	if shadow := s.indexShadows[key]; shadow != nil && shadow.info != nil && os.SameFile(shadow.info, info) &&
+		shadow.info.ModTime().Equal(info.ModTime()) && shadow.info.Size() == info.Size() {
+		if _, err := os.Stat(shadow.path); err == nil {
+			return shadow.path
+		}
+	}
+	if s.indexDir == "" {
+		dirPath, err := os.MkdirTemp("", "intentflow-index-*")
+		if err != nil {
+			return ""
+		}
+		s.indexDir = dirPath
+	}
+	if s.indexShadows == nil {
+		s.indexShadows = map[string]*indexShadow{}
+	}
+	sum := sha256.Sum256([]byte(key))
+	name := fmt.Sprintf("%x.index", sum[:8])
+	target := filepath.Join(s.indexDir, name)
+	_ = os.Remove(target)
+	if err := os.Link(src, target); err != nil {
+		if err := copyIndexPreserveTime(src, target, info.ModTime()); err != nil {
+			return ""
+		}
+	}
+	s.indexShadows[key] = &indexShadow{info: info, path: target}
+	return target
+}
+
+// copyIndexPreserveTime 复制 index 并保留原 mtime。新 mtime 会让 git 把
+// 同秒修改当成非 racy 而跳过内容校验，因此只能原样保留时间戳。
+func copyIndexPreserveTime(src, target string, modTime time.Time) error {
+	raw, err := os.ReadFile(src)
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(target, raw, 0o600); err != nil {
+		return err
+	}
+	if err := os.Chtimes(target, modTime, modTime); err != nil {
+		_ = os.Remove(target)
+		return err
+	}
+	return nil
+}
+
+// close 清理扫描期间创建的影子 index 临时目录。
+func (s *dirIndexSource) close() {
+	s.indexMu.Lock()
+	dirPath := s.indexDir
+	s.indexDir = ""
+	s.indexShadows = nil
+	s.indexMu.Unlock()
+	if dirPath != "" {
+		_ = os.RemoveAll(dirPath)
+	}
+}
+
 func (s *dirIndexSource) gitOutput(ctx context.Context, dir string, args ...string) (string, error) {
 	runCtx, cancel := context.WithTimeout(ctx, dirGitTimeout)
 	defer cancel()
 	cmd := exec.CommandContext(runCtx, "git", append([]string{"-C", dir}, args...)...)
-	// status 默认会刷新 index 并写锁；读操作显式关闭可选锁，超时被杀也不会
-	// 留下 index.lock 把后续扫描卡死。
-	cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	// 读操作显式关闭可选锁，超时被杀也不会留下 index.lock 把后续扫描卡死。
+	// status 用影子 index，允许 git 在影子上刷新 stat cache，避免 racy
+	// 条目每次扫描都重读全部文件正文。
+	if len(args) > 0 && args[0] == "status" {
+		if shadow := s.shadowIndexFor(dir); shadow != "" {
+			cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=1", "GIT_INDEX_FILE="+shadow)
+		} else {
+			cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+		}
+	} else {
+		cmd.Env = append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
+	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	raw, err := cmd.Output()
@@ -955,6 +1180,11 @@ func (s *dirIndexSource) discover(ctx context.Context) ([]dirCheckout, error) {
 			return
 		}
 		if !info.IsDir() && !info.Mode().IsRegular() {
+			return
+		}
+		if gitDir, common, ok := localGitDirs(dir); ok {
+			seen[dir] = true
+			out = append(out, dirCheckout{path: dir, common: common, gitDir: gitDir})
 			return
 		}
 		top, err := s.git(ctx, dir, "rev-parse", "--show-toplevel")
@@ -1027,6 +1257,42 @@ func (s *dirIndexSource) discover(ctx context.Context) ([]dirCheckout, error) {
 	return out, nil
 }
 
+// localGitDirs 只读 .git 元数据解析 worktree 的 gitDir 与 commonDir，
+// 不为发现阶段启动 git 进程；格式异常时返回 false 交给 git 兜底。
+func localGitDirs(dir string) (gitDir, common string, ok bool) {
+	dotGit := filepath.Join(dir, ".git")
+	info, err := os.Stat(dotGit)
+	if err != nil {
+		return "", "", false
+	}
+	if info.IsDir() {
+		if _, err := os.Stat(filepath.Join(dotGit, "HEAD")); err != nil {
+			return "", "", false
+		}
+		return dotGit, dotGit, true
+	}
+	if !info.Mode().IsRegular() {
+		return "", "", false
+	}
+	gitDir = resolveGitDir(dir)
+	if gitDir == "" {
+		return "", "", false
+	}
+	if _, err := os.Stat(filepath.Join(gitDir, "HEAD")); err != nil {
+		return "", "", false
+	}
+	common = gitDir
+	if raw, err := os.ReadFile(filepath.Join(gitDir, "commondir")); err == nil {
+		if value := strings.TrimSpace(string(raw)); value != "" {
+			if !filepath.IsAbs(value) {
+				value = filepath.Join(gitDir, value)
+			}
+			common = filepath.Clean(value)
+		}
+	}
+	return gitDir, filepath.Clean(common), true
+}
+
 func resolveGitDir(dir string) string {
 	dotGit := filepath.Join(dir, ".git")
 	info, err := os.Stat(dotGit)
@@ -1070,6 +1336,36 @@ func branchFromGitDir(gitDir string) (string, bool, bool) {
 }
 
 func (s *dirIndexSource) gitWorktrees(ctx context.Context, dir string) []string {
+	if _, common, ok := localGitDirs(dir); ok {
+		// linked worktree 管理目录直接是 <common>/worktrees/<name>，
+		// 里面的 gitdir 文件指向对应 checkout 的 .git 文件。
+		adminRoot := filepath.Join(common, "worktrees")
+		entries, err := os.ReadDir(adminRoot)
+		if err != nil {
+			return nil
+		}
+		paths := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				continue
+			}
+			raw, err := os.ReadFile(filepath.Join(adminRoot, entry.Name(), "gitdir"))
+			if err != nil {
+				continue
+			}
+			gitfile := strings.TrimSpace(string(raw))
+			if gitfile == "" {
+				continue
+			}
+			if !filepath.IsAbs(gitfile) {
+				gitfile = filepath.Join(adminRoot, entry.Name(), gitfile)
+			}
+			if filepath.Base(gitfile) == ".git" {
+				paths = append(paths, filepath.Dir(gitfile))
+			}
+		}
+		return paths
+	}
 	out, err := s.git(ctx, dir, "worktree", "list", "--porcelain")
 	if err != nil {
 		return nil
