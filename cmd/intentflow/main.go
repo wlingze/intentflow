@@ -767,50 +767,14 @@ func (a *app) buildRevision(id string) (rev *revision, err error) {
 	comparison := model.Comparison{Mode: contract.Git, BeforeLabel: bl, AfterLabel: al,
 		Repo: ptr(a.repo.Root), Subdir: ptr(a.repo.Subdir), BaseRef: ptr(baseRef), HeadRef: ptr(headRef),
 		Commits: []contract.Commit{}, Selected: []string{}, Note: note}
-	// 临时目录只服务本次差异构建；payload 只保存文本，构建完立即释放。
-	// 留到进程退出再删会让关闭服务卡在大仓库的清理上。Windows 上杀毒
-	// 软件可能短暂占用文件，删除失败只告警，不影响已经生成的结果。
-	tmpBase := diag.TempBase()
-	if tmpBase != "" {
-		if err := os.MkdirAll(tmpBase, 0o755); err != nil {
-			return nil, fmt.Errorf("创建临时目录根 %s 失败: %w", tmpBase, err)
-		}
-	}
-	tmp, err := os.MkdirTemp(tmpBase, "intentflow-rev-*")
-	if err != nil {
-		return nil, fmt.Errorf("创建临时目录失败: %w", err)
-	}
-	defer func() {
-		cleanup := time.Now()
-		if removeErr := os.RemoveAll(tmp); removeErr != nil {
-			diag.Warnf("清理临时目录失败 tmp=%q err=%v", tmp, removeErr)
-		} else {
-			diag.Debugf("清理临时目录完成 tmp=%q elapsed=%s", tmp, time.Since(cleanup).Round(time.Millisecond))
-		}
-	}()
-	diag.Debugf("revision 临时目录 id=%s tmp=%q", id, tmp)
-	before, after := filepath.Join(tmp, "before"), filepath.Join(tmp, "after")
-	if base != "" {
-		diag.Progress("archive", before, 0, 0)
-		if err := a.repo.ArchiveRef(base, before); err != nil {
-			return nil, err
-		}
-	} else if err := os.MkdirAll(before, 0o755); err != nil {
-		return nil, err
-	}
-	diag.Progress("archive", after, 0, 0)
-	if err := a.repo.ArchiveRef(head, after); err != nil {
-		return nil, err
-	}
-	diag.Progress("renames", "", 0, 0)
-	renames, err := a.repo.Renames(base, head)
+	// 不再整仓 archive 解包到临时目录：只按 git diff 列出改动路径，
+	// 再用一个 cat-file --batch 读取这些 blob 的正文。
+	diag.Progress("diff", "", 0, 0)
+	before, after, renames, err := a.repo.ChangedTexts(base, head, payload.MaxFileBytes)
 	if err != nil {
 		return nil, err
 	}
-	code, err := payload.Build(before, after, bl+" → "+al, renames)
-	if err != nil {
-		return nil, err
-	}
+	code := payload.BuildChanges(bl+" → "+al, before, after, renames)
 	ctx := reviewctx.NewContext(a.repo.Root, a.branch, base, head, id, a.repo.Subdir, code)
 	p, err := a.newPayload(comparison, code, ctx)
 	if err != nil {
