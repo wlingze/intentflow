@@ -513,6 +513,13 @@ type app struct {
 	current                           *revision
 	cache                             map[string]*revision
 	worktreeFP                        string
+
+	pollOnce    sync.Once
+	pollMu      sync.Mutex
+	pollWatcher *worktreeWatcher
+	pollValue   string
+	pollValid   bool
+	pollAt      time.Time
 }
 
 func newApp(opt options) (a *app, err error) {
@@ -1127,14 +1134,6 @@ func (a *app) payloadVersion() string {
 		id = a.current.id
 	}
 	return a.worktreeFP + "\x00" + id + "\x00" + a.baseSHA + "\x00" + a.headSHA
-}
-
-// worktreeFingerprint 是 Watcher 的轮询源；目录比较没有 Git，不监听。
-func (a *app) worktreeFingerprint() (string, error) {
-	if a.folder || a.repo == nil {
-		return "", nil
-	}
-	return a.repo.WorktreeFingerprint()
 }
 
 func (a *app) payload() contract.Payload {
