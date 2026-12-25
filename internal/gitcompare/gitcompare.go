@@ -527,6 +527,7 @@ func (r *Repo) ReadRefTexts(ref string, paths []string, limit int64) map[string]
 		return out
 	}
 	cmd := exec.Command("git", "-C", r.Root, "cat-file", "--batch")
+	cmd.Env = gitEnv()
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	stdin, err := cmd.StdinPipe()
@@ -945,6 +946,10 @@ func git(dir string, args ...string) (string, error) {
 	}
 	diag.Debugf("git 完成 args=%q bytes=%d elapsed=%s", args, len(out), time.Since(started).Round(time.Millisecond))
 	return string(out), nil
+}
+
+func gitEnv() []string {
+	return append(os.Environ(), "GIT_OPTIONAL_LOCKS=0")
 }
 
 func shortSHA(sha string) string {
