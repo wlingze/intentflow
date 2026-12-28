@@ -6,7 +6,7 @@ import { Review, type ReviewProps } from './Review';
 import { EmbeddedTool, type EmbeddedToolProps } from './EmbeddedTool';
 import { ResizeHandle, type ResizeHandleProps } from './ResizeHandle';
 import { applyHostTheme } from './theme';
-import { renderMarkdown } from './markdown';
+import { renderMarkdown } from './renderMarkdown';
 
 const roots = new WeakMap<Element, Root>();
 

@@ -1,5 +1,5 @@
 import { useMemo, type MouseEvent } from 'react';
-import { renderMarkdown, type MarkdownOptions } from './markdown';
+import { renderMarkdown, type MarkdownOptions } from './renderMarkdown';
 
 export interface MarkdownProps extends MarkdownOptions {
   source: string;

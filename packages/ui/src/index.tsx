@@ -441,7 +441,7 @@ export type { CodeFile, CodeStatus, Side } from './types';
 // Shared workbench pieces consumed by filesview and devplatform.
 export { applyHostTheme, type HostThemeOptions } from './devplatform/theme';
 export { Markdown, type MarkdownProps } from './devplatform/Markdown';
-export { renderMarkdown, type MarkdownOptions, type TaskRefInfo } from './devplatform/markdown';
+export { renderMarkdown, type MarkdownOptions, type TaskRefInfo } from './devplatform/renderMarkdown';
 export { ResizeHandle, type ResizeHandleProps } from './devplatform/ResizeHandle';
 export { ResizableSplit, type ResizableSplitProps } from './devplatform/ResizableSplit';
 export { FileTree, type FileTreeProps } from './devplatform/FileTree';
