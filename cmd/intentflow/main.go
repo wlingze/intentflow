@@ -117,7 +117,6 @@ func usageTo(w io.Writer) {
   watch          读取/标注目录索引里的项目；生成带链接的日报
   --mode diff    默认且唯一模式；不运行 SSA、扫描或 AI
   --api          纯 JSON 模式：/api/v1/diff、/files、/file、/revisions
-  --api          纯 JSON 模式：/api/v1/diff、/files、/file、/revisions
   --no-open      不自动打开浏览器
   --base         基线；默认对 main/master/origin/main/origin/master 取最近 merge-base
   --rebase       先 rebase 到基线；冲突自动 abort，改用 merge-base 继续
@@ -263,7 +262,6 @@ func runServe(args []string) error {
 	if err != nil {
 		return err
 	}
-	defer a.close()
 	cfg := serve.Config{
 		Host: *host, Port: *port, APIOnly: *apiOnly, APIVersion: version.String(),
 		DistDir: *dist, DistFS: frontend.Dist(),
