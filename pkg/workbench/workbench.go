@@ -3,6 +3,7 @@
 package workbench
 
 import (
+	"context"
 	"crypto/sha1"
 	"encoding/hex"
 	"encoding/json"
@@ -90,8 +91,9 @@ func Version() string { return version.String() }
 // Handler serves the workbench frontend and API without a listener.
 func (w *Workbench) Handler() (http.Handler, error) {
 	base, err := serve.NewHandler(serve.Config{
-		Version: version.String(), DistFS: frontend.Dist(),
+		APIVersion: Version(), DistFS: frontend.Dist(),
 		Payload: w.app.payload, Revisions: w.app.revisions, Load: w.app.load,
+		File: w.app.fileBytes,
 		Sync: func() any { return w.app.syncStatus() }, WriteFile: w.app.writeFile,
 	})
 	if err != nil {
@@ -135,6 +137,7 @@ type app struct {
 	base                              baseInfo
 	headIsWorktree                    bool
 	folder                            bool
+	beforeRoot, afterRoot             string
 	watchStop                         chan struct{}
 	watchOnce                         sync.Once
 	syncMu                            sync.Mutex
@@ -188,6 +191,7 @@ func newApp(opt options) (*app, error) {
 			return nil, err
 		}
 		a.folder = true
+		a.beforeRoot, a.afterRoot = before, after
 		a.current = &revision{id: "range", data: p}
 		a.cache["range"] = a.current
 		a.printCompare(p)
@@ -250,7 +254,7 @@ func newApp(opt options) (*app, error) {
 		return nil, err
 	}
 	id := "range"
-	if len(dirty) > 0 && (a.headIsWorktree || a.baseSHA == a.headSHA) {
+	if a.headIsWorktree || (len(dirty) > 0 && a.baseSHA == a.headSHA) {
 		id = "worktree"
 	}
 	if _, err := a.load(id); err != nil {
@@ -631,6 +635,101 @@ func ptr(value string) *string {
 		return nil
 	}
 	return &value
+}
+
+const maxFileBytes = 32 << 20
+
+// fileBytes returns raw file contents for previews and media on one side.
+func (a *app) fileBytes(_ context.Context, repoPath, side string) ([]byte, error) {
+	limit := int64(maxFileBytes)
+	a.mu.Lock()
+	folder := a.folder
+	beforeRoot, afterRoot := a.beforeRoot, a.afterRoot
+	id := ""
+	if a.current != nil {
+		id = a.current.id
+	}
+	base, head, headIsWorktree := a.baseSHA, a.headSHA, a.headIsWorktree
+	repo := a.repo
+	a.mu.Unlock()
+	if folder {
+		root := afterRoot
+		if side == "before" {
+			root = beforeRoot
+		}
+		return readRootFile(root, repoPath, limit)
+	}
+	if repo == nil {
+		return nil, serve.ErrFileNotFound
+	}
+	if id == "worktree" {
+		if side == "after" {
+			if raw, ok := repo.ReadWorktreeFile(repoPath, limit); ok {
+				return raw, nil
+			}
+			return nil, serve.ErrFileNotFound
+		}
+		ref, err := repo.Resolve("HEAD")
+		if err == nil {
+			if raw, ok := repo.ReadRefFile(ref, repoPath, limit); ok {
+				return raw, nil
+			}
+		}
+		return nil, serve.ErrFileNotFound
+	}
+	if strings.HasPrefix(id, "commit:") {
+		commit, err := repo.Show(strings.TrimPrefix(id, "commit:"))
+		if err != nil {
+			return nil, serve.ErrFileNotFound
+		}
+		ref := commit.Sha
+		if side == "before" {
+			if len(commit.Parents) == 0 {
+				return nil, serve.ErrFileNotFound
+			}
+			ref = commit.Parents[0]
+		}
+		if raw, ok := repo.ReadRefFile(ref, repoPath, limit); ok {
+			return raw, nil
+		}
+		return nil, serve.ErrFileNotFound
+	}
+	ref := head
+	if side == "before" {
+		ref = base
+	}
+	if headIsWorktree && side == "after" {
+		if raw, ok := repo.ReadWorktreeFile(repoPath, limit); ok {
+			return raw, nil
+		}
+	}
+	if ref == "" {
+		return nil, serve.ErrFileNotFound
+	}
+	if raw, ok := repo.ReadRefFile(ref, repoPath, limit); ok {
+		return raw, nil
+	}
+	return nil, serve.ErrFileNotFound
+}
+
+func readRootFile(root, repoPath string, limit int64) ([]byte, error) {
+	if root == "" {
+		return nil, serve.ErrFileNotFound
+	}
+	full := filepath.Join(root, filepath.FromSlash(repoPath))
+	rel, err := filepath.Rel(root, full)
+	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+		return nil, serve.ErrFileNotFound
+	}
+	info, err := os.Lstat(full)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > limit {
+		return nil, serve.ErrFileNotFound
+	}
+	raw, err := os.ReadFile(full)
+	if err != nil {
+		return nil, serve.ErrFileNotFound
+	}
+	return raw, nil
 }
 
 // writeFile writes one file inside the worktree root. os.Root keeps the path

@@ -26,9 +26,9 @@ func newAPIOnlyHandler(t *testing.T) http.Handler {
 		},
 	}
 	h, err := NewHandler(Config{
-		APIOnly: true,
-		Version: "test",
-		Payload: func() contract.Payload { return payload },
+		APIOnly:    true,
+		APIVersion: "test",
+		Payload:    func() contract.Payload { return payload },
 		Revisions: func() (contract.RevisionList, error) {
 			return contract.RevisionList{Current: "range", Dirty: false, Revisions: []contract.Revision{{Id: "range", Kind: contract.RevisionKindRange, Label: "全部改动"}}}, nil
 		},
@@ -102,7 +102,7 @@ func TestAPIFilesAndFile(t *testing.T) {
 func TestAPIFileWrite(t *testing.T) {
 	written := ""
 	h, err := NewHandler(Config{
-		APIOnly: true, Version: "test",
+		APIOnly: true, APIVersion: "test",
 		Payload:   func() contract.Payload { return contract.Payload{} },
 		WriteFile: func(path string, content []byte) error { written = path + ":" + string(content); return nil },
 	})
