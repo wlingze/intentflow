@@ -5,16 +5,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { shutdownServer } from '../lib/api';
 import { SubmitMenu } from './SubmitMenu';
 
-const { submitReview, state, source } = vi.hoisted(() => ({
+const { submitReview, state, source, dispatch } = vi.hoisted(() => ({
   submitReview: vi.fn(),
   state: { current: {} as Record<string, unknown> },
   source: { current: {} as Record<string, unknown> },
+  dispatch: vi.fn(),
 }));
 
 vi.mock('../lib/api', () => ({ shutdownServer: vi.fn(), submitReview }));
 vi.mock('../state/AppProvider', () => ({
   useApp: () => state.current,
-  useAppDispatch: () => () => {},
+  useAppDispatch: () => dispatch,
   useWorkbenchSource: () => source.current,
   reviewDocument: (value: Record<string, any>) => ({
     version: 1,
@@ -35,11 +36,13 @@ beforeEach(() => {
   // jsdom 没有 EventSource；组件只把它当心跳，测试里关掉即可。
   vi.stubGlobal('EventSource', class { close() {} });
   submitReview.mockReset();
+  dispatch.mockReset();
   state.current = {
     payload: {
       submission: { enabled: true },
       session: { context: { comparison_id: 'cmp-1', repository: 'wlingze/intentflow-review-e2e', branch: 'main', revision: 'head', base: 'a'.repeat(40), head: 'b'.repeat(40) } },
       review: {},
+      code: { files: [] },
       capabilities: {},
     },
     comments: [],
@@ -212,5 +215,73 @@ describe('没有 GitHub 目标时的复制动作', () => {
     const names = [...container!.querySelectorAll('button')].map((button) => button.textContent);
     expect(names).toContain('提交并关闭');
     expect(names).not.toContain('复制并关闭');
+  });
+});
+
+
+describe('评审总结进入全局评论', () => {
+  const summaryComment = (text: string) => ({
+    id: 'review-summary', text, title: '', source: 'manual', signalId: '', createdAt: 10, resolved: false,
+  });
+
+  it('输入总结时写入全局评论（固定 id），而不是私有状态', async () => {
+    const textarea = await openMenu();
+    await act(async () => type(textarea, '新的评审总结'));
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'comment/add',
+      comment: expect.objectContaining({ id: 'review-summary', text: '新的评审总结' }),
+    });
+  });
+
+  it('修改已有总结时更新全局评论；总结不占待提交意见计数', async () => {
+    state.current = {
+      ...(state.current as Record<string, unknown>),
+      comments: [
+        summaryComment('旧总结'),
+        { id: 'c-1', text: '行内意见', title: '', source: 'manual', signalId: '', createdAt: 20, resolved: false },
+      ],
+    };
+    const textarea = await openMenu();
+    expect(textarea.value).toBe('旧总结');
+    expect([...container!.querySelectorAll('ul li')]).toHaveLength(1);
+    await act(async () => type(textarea, '新总结'));
+    expect(dispatch).toHaveBeenCalledWith({ type: 'comment/update', id: 'review-summary', text: '新总结' });
+  });
+
+  it('复制 Markdown 时包含全局评论里的评审总结', async () => {
+    state.current = {
+      ...(state.current as Record<string, unknown>),
+      comments: [summaryComment('总结也会导出')],
+    };
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+    await openMenu();
+    const copy = [...container!.querySelectorAll('button')].find((button) => button.textContent === '复制')!;
+    await act(async () => copy.click());
+    const markdown = writeText.mock.calls[0][0] as string;
+    expect(markdown.split('总结也会导出')).toHaveLength(2);
+  });
+
+  it('发布成功只把总结作为 review 正文，不把它当普通评论重复发送', async () => {
+    state.current = {
+      ...(state.current as Record<string, unknown>),
+      publishLabel: 'GitHub',
+      threads: { viewer: 'me', items: [], reviews: [], discussion: [], author: 'alice', filter: 'all', focused: '', loading: false, loaded: true, error: '', warning: '', source: 'page' },
+      comments: [summaryComment('发布总结'), { id: 'c-1', text: '一条行内评论', title: '', source: 'manual', signalId: '', createdAt: 20, resolved: false }],
+    };
+    const publishReview = vi.fn().mockResolvedValue('已提交评审摘要');
+    source.current = { publishReview };
+    await openMenu();
+    const submit = [...container!.querySelectorAll('button')].find((button) => button.textContent === '提交评审')!;
+    await act(async () => { submit.click(); await Promise.resolve(); });
+    expect(publishReview).toHaveBeenCalledTimes(1);
+    const [document, event, body] = publishReview.mock.calls[0];
+    expect(event).toBe('COMMENT');
+    expect(body).toBe('发布总结');
+    expect(document.comments.map((comment: { id: string }) => comment.id)).toEqual(['c-1']);
+    expect(dispatch).toHaveBeenCalledWith({
+      type: 'threads/review',
+      review: expect.objectContaining({ body: '发布总结', state: 'COMMENTED', author: 'me' }),
+    });
   });
 });

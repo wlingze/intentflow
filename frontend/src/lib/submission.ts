@@ -1,4 +1,5 @@
 import type { Comment, ReviewContext, ReviewSubmission, ReviewSubmissionVerdict } from '../types';
+import { isReviewSummary } from './reviewSummary';
 
 /** Map the browser review document to the strict POST /api/submission body. */
 export function buildSubmission(
@@ -12,7 +13,8 @@ export function buildSubmission(
     comparison_id: context.comparison_id,
     verdict,
     summary,
-    comments: comments.map((comment) => {
+    // 总结单独放在 summary 字段，避免作为普通评论重复提交。
+    comments: comments.filter((comment) => !isReviewSummary(comment)).map((comment) => {
       const quote = comment.quote;
       return {
         id: comment.id,
