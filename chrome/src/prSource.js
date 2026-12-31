@@ -1,6 +1,6 @@
 import { buildPayload, buildPreviewPayload } from './payload.js';
 import { createPageReader, importComments, mapReview, reviewFingerprint, sameInlineComment, submitReview } from './github.js';
-import { fetchThreads, replyThread, resolveThread } from './threads.js';
+import { fetchThreads, invalidateReviews, replyThread, resolveThread } from './threads.js';
 import { patchFromPage, previewFilesFromPage, pullFromPage, viewerFromPage } from './githubPage.js';
 import { createRangeSource } from './range.js';
 import { indexPatch, parsePatch } from './patch.js';
@@ -228,6 +228,7 @@ export function createPrSource(pr, { live = document, onExit, onBack, version, c
       ledger[key] = Date.now();
       writeLedger(pr, ledger);
     }
+    invalidateReviews(pr);
     const skipped = review.skipped ? `，${review.skipped} 条未映射进 diff 的评论写进了摘要` : '';
     const decision = { APPROVE: '通过', REQUEST_CHANGES: '要求修改' }[event];
     if (isEmptyDecision) return `已提交评审：${decision || '评论'}`;

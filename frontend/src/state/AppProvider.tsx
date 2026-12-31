@@ -4,7 +4,7 @@ import { loadLocalReview, saveLocalReview } from '../lib/localReview';
 import { sameList } from '@intentflow/ui/virtual';
 import { loadPrefs, savePrefs } from '../lib/prefs';
 import { rangeOptionsFromRevisions } from '../lib/refresh';
-import type { Comment, DiffLayout, Payload, RangeOption, ReviewSession, ReviewSummary, RevisionList, Side, Thread, ThreadFilter, ThreadsPayload } from '../types';
+import type { Comment, DiffLayout, DiscussionComment, Payload, RangeOption, ReviewSession, ReviewSummary, RevisionList, Side, Thread, ThreadFilter, ThreadsPayload } from '../types';
 
 export interface CodeState {
   reveal: { file: string; token: number } | null;
@@ -31,8 +31,10 @@ export interface ThreadsState {
   viewer: string;
   author: string;
   reviews: ReviewSummary[];
+  discussion: DiscussionComment[];
   filter: ThreadFilter;
   focused: string;
+  fresh: boolean;
 }
 export interface RangeState {
   options: RangeOption[];
@@ -117,6 +119,7 @@ export type Action =
   | { type: 'threads/filter'; filter: ThreadFilter }
   | { type: 'threads/focus'; id: string }
   | { type: 'threads/update'; thread: Thread }
+  | { type: 'threads/review'; review: ReviewSummary }
   | { type: 'range/options'; options: RangeOption[]; current: string; error?: string }
   | { type: 'range/loading'; id: string }
   | { type: 'range/error'; error: string }
@@ -131,7 +134,7 @@ function initialState(source: WorkbenchSource = httpSource): AppState {
     saveStatus: 'saved', saveError: '',
     code: { reveal: null, revealToken: 0, layout: 'split', wrap: prefs.wrap, syncScroll: prefs.syncScroll, word: '', visible: [], mounted: [] }, treeFocus: null, toast: null, toastSeq: 0,
     publishLabel: '', closed: false,
-    threads: { items: [], loading: false, loaded: false, error: '', warning: '', source: 'api', viewer: '', author: '', reviews: [], filter: 'all', focused: '' },
+    threads: { items: [], loading: false, loaded: false, error: '', warning: '', source: 'api', viewer: '', author: '', reviews: [], discussion: [], filter: 'all', focused: '', fresh: false },
     range: { options: [{ id: 'all', label: '全部改动', kind: 'all' }], current: 'all', loading: '', error: '', token: 0 },
   };
   // 点击瞬间先画外壳：数据源能从当前页面读出文件名时直接进首帧，不等网络。
@@ -302,15 +305,24 @@ function reducer(state: AppState, action: Action): AppState {
         error: '', warning: action.payload.warning ?? '', source: action.payload.source,
         viewer: action.payload.viewer ?? state.threads.viewer, author: action.payload.author ?? state.threads.author,
         reviews: action.payload.reviews ?? state.threads.reviews,
+        discussion: action.payload.discussion ?? state.threads.discussion,
+        fresh: false,
       },
     };
-    case 'threads/error': return { ...state, threads: { ...state.threads, loading: false, loaded: true, error: action.error } };
-    case 'threads/reload': return { ...state, threads: { ...state.threads, loaded: false, loading: false, error: '' } };
+    case 'threads/error': return { ...state, threads: { ...state.threads, loading: false, loaded: true, error: action.error, fresh: false } };
+    case 'threads/reload': return { ...state, threads: { ...state.threads, loaded: false, loading: false, error: '', fresh: true } };
     case 'threads/filter': return { ...state, threads: { ...state.threads, filter: action.filter } };
     case 'threads/focus': return { ...state, drawer: 'right', threads: { ...state.threads, focused: action.id, filter: 'all' } };
     case 'threads/update': return {
       ...state,
       threads: { ...state.threads, items: state.threads.items.map((thread) => thread.id === action.thread.id ? action.thread : thread) },
+    };
+    case 'threads/review': return {
+      ...state,
+      threads: {
+        ...state.threads,
+        reviews: [action.review, ...state.threads.reviews.filter((review) => review.id !== action.review.id)],
+      },
     };
     case 'range/options': return {
       ...state,
@@ -410,13 +422,13 @@ export function AppProvider({ children, source = httpSource }: { children: React
     let cancelled = false;
     threadsBusy.current = true;
     dispatch({ type: 'threads/loading' });
-    threads.fetch(state.threads.items.length > 0).then((payload) => {
+    threads.fetch(state.threads.fresh).then((payload) => {
       if (!cancelled) dispatch({ type: 'threads/loaded', payload });
     }).catch((error: unknown) => {
       if (!cancelled) dispatch({ type: 'threads/error', error: error instanceof Error ? error.message : String(error) });
     }).finally(() => { threadsBusy.current = false; });
     return () => { cancelled = true; };
-  }, [source, state.payload?.session.context.comparison_id, state.preview, state.threads.loaded]);
+  }, [source, state.payload?.session.context.comparison_id, state.preview, state.threads.loaded, state.threads.fresh]);
   // 提交范围选项：只读一次；切换范围时由 RangePicker 直接调 source.range.select。
   useEffect(() => {
     if (!source.range || !state.payload || state.preview) return;

@@ -47,6 +47,16 @@ test('mapReview separates inline, general and unmapped comments', () => {
   assert.match(mapped.body, /old line/);
 });
 
+test('mapReview skips review-summary when bodyPrefix already has the summary', () => {
+  const mapped = mapReview({ comments: [
+    { id: 'review-summary', text: '发布总结' },
+    { id: 'c-5', text: 'general' },
+  ] }, diff, undefined, '发布总结');
+  assert.equal(mapped.body.split('发布总结').length - 1, 1);
+  assert.match(mapped.body, /^发布总结/);
+  assert.match(mapped.body, /## 整体意见\n\ngeneral/);
+});
+
 test('importComments keeps LEFT and RIGHT anchors', () => {
   const imported = importComments([
     { id: 1, body: 'hi', path: 'a.txt', line: 4, side: 'RIGHT', created_at: '2026-01-02T03:04:05Z' },

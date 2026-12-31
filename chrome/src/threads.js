@@ -184,20 +184,77 @@ function snippetFromLines(lines) {
 }
 
 const reviewCache = new Map();
+const pendingReviews = new Map();
 
 function reviewKey(pr) { return `${pr.owner}/${pr.repo}/${pr.number}`; }
 
+/** 发布后清掉缓存，下一次刷新能拿到新 Review 的 SHA。 */
+export function invalidateReviews(pr) {
+  const key = reviewKey(pr);
+  reviewCache.delete(key);
+  pendingReviews.delete(key);
+}
+
+/** 把页面时间线拆成 Review 记录和整体评论；空的 Review 也是历史。 */
+export function conversationFromPage(json) {
+  const items = Array.isArray(json?.items) ? json.items : Array.isArray(json) ? json : [];
+  const reviews = [];
+  const discussion = [];
+  for (const item of items) {
+    if (!item || item.deleted === true) continue;
+    const id = item.databaseId ?? item.id;
+    if (id == null || id === '') continue;
+    const author = item.author?.login || item.user?.login || '';
+    const avatar = item.author?.avatarUrl || item.author?.avatar_url || item.user?.avatar_url || '';
+    const at = Date.parse(item.publishedAt || item.createdAt || item.created_at) || 0;
+    const body = typeof item.body === 'string' ? item.body : '';
+    const type = item.type || item.kind || '';
+    if (type === 'review_summary') {
+      reviews.push({
+        id: String(id), author, avatar, state: item.state || 'COMMENTED', body,
+        submittedAt: at, commitId: '', url: item.url || '',
+        ...(Array.isArray(item.reviewThreadIds) ? { threadCount: item.reviewThreadIds.length } : {}),
+      });
+      continue;
+    }
+    if (type && type !== 'issue') continue;
+    if (!body.trim()) continue;
+    discussion.push({ id: String(id), author, avatar, body, createdAt: at, url: item.url || '' });
+  }
+  return { reviews, discussion };
+}
+
+/** 页面快照补上 REST 里的提交 SHA 等字段；REST 缺失的记录继续保留。 */
+export function mergeReviewHistory(pageReviews, restReviews = []) {
+  const restById = new Map(restReviews.map((review) => [String(review.id), review]));
+  const seen = new Set();
+  const merged = pageReviews.map((review) => {
+    const rest = restById.get(String(review.id));
+    if (!rest) return review;
+    seen.add(String(review.id));
+    return {
+      ...review,
+      author: review.author || rest.author || '',
+      avatar: review.avatar || rest.avatar || '',
+      state: review.state || rest.state || '',
+      body: review.body || rest.body || '',
+      submittedAt: review.submittedAt || rest.submittedAt || 0,
+      commitId: review.commitId || rest.commitId || '',
+      url: review.url || rest.url || '',
+    };
+  });
+  for (const review of restReviews) {
+    if (seen.has(String(review.id)) || review.state === 'PENDING') continue;
+    merged.push(review);
+  }
+  return merged.sort((a, b) => (b.submittedAt || 0) - (a.submittedAt || 0));
+}
+
 /** 页面时间线里的 Review 摘要：带 state/正文/作者，不需要 REST 配额。 */
-async function pageReviews(pr, { signal } = {}) {
+async function pageConversation(pr, { signal } = {}) {
   const url = `https://github.com/${pr.owner}/${pr.repo}/pull/${pr.number}/page_data/conversation_comments?direction=desc`;
   const text = await pageGet(url, { signal, json: true });
-  const items = JSON.parse(text).items || [];
-  return items.filter((item) => item.type === 'review_summary').map((item) => ({
-    id: String(item.id), author: item.author?.login || '', avatar: item.author?.avatarUrl || '',
-    state: item.state || 'COMMENTED', body: item.body || '',
-    submittedAt: Date.parse(item.publishedAt || item.createdAt) || 0,
-    commitId: '', url: item.url || '',
-  }));
+  return conversationFromPage(JSON.parse(text));
 }
 
 /** 评审摘要：REST 可选；限流或私有仓库读取失败时不影响线程。 */
@@ -205,20 +262,24 @@ async function fetchReviews(pr, { signal, fresh = false } = {}) {
   const key = reviewKey(pr);
   const hit = reviewCache.get(key);
   if (!fresh && hit && Date.now() - hit.at < 60_000) return hit.value;
+  if (!fresh && pendingReviews.has(key)) return pendingReviews.get(key);
   const base = `/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`;
-  const [reviews, pull] = await Promise.all([
+  const request = Promise.all([
     pages(`${base}/reviews`, { signal }),
     apiGet(`${API}${base}`, { signal }).then((response) => response.status === 200 ? response.json : null),
-  ]);
-  const value = {
-    author: pull?.user?.login || '',
-    reviews: (reviews || []).map((review) => ({
-      id: String(review.id), author: review.user?.login || '', avatar: review.user?.avatar_url || '', state: review.state || '', body: review.body || '',
-      submittedAt: Date.parse(review.submitted_at) || 0, commitId: review.commit_id || '',
-    })),
-  };
-  reviewCache.set(key, { at: Date.now(), value });
-  return value;
+  ]).then(([reviews, pull]) => {
+    const value = {
+      author: pull?.user?.login || '',
+      reviews: (reviews || []).map((review) => ({
+        id: String(review.id), author: review.user?.login || '', avatar: review.user?.avatar_url || '', state: review.state || '', body: review.body || '',
+        submittedAt: Date.parse(review.submitted_at) || 0, commitId: review.commit_id || '', url: review.html_url || '',
+      })),
+    };
+    reviewCache.set(key, { at: Date.now(), value });
+    return value;
+  }).finally(() => { if (pendingReviews.get(key) === request) pendingReviews.delete(key); });
+  pendingReviews.set(key, request);
+  return request;
 }
 
 /** 「上次 review 之后」的基准 sha；没有 review 时返回空。 */
@@ -230,25 +291,70 @@ export async function lastReviewedSha(pr, options = {}) {
   } catch { return ''; }
 }
 
-export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', signal, fresh = false } = {}) {
-  // 页面线程 + 定位接口：带 path/line/片段，不需要 token，也不吃 REST 限流。
+function restDiscussionComment(comment) {
+  return {
+    id: String(comment.id), author: comment.user?.login || '', avatar: comment.user?.avatar_url || '',
+    body: comment.body || '', createdAt: Date.parse(comment.created_at) || 0, url: comment.html_url || '',
+  };
+}
+
+/** 可选 REST 补充最多等 timeoutMs；页面快照已经可用时不被慢 API 拖住。 */
+function boundedReviewFetch(pr, { signal, fresh, timeoutMs = 4_000 } = {}) {
+  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('已关闭工作台', 'AbortError'));
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+  signal?.addEventListener('abort', forwardAbort, { once: true });
+  let timer;
+  let onAbort;
+  const timeout = new Promise((_, reject) => {
+    onAbort = () => reject(controller.signal.reason ?? new Error('读取 GitHub Review 已取消'));
+    controller.signal.addEventListener('abort', onAbort, { once: true });
+    timer = setTimeout(() => {
+      pendingReviews.delete(reviewKey(pr));
+      controller.abort(new Error('读取 GitHub Review 超时'));
+    }, timeoutMs);
+  });
+  return Promise.race([
+    fetchReviews(pr, { signal: controller.signal, fresh }),
+    timeout,
+  ]).finally(() => {
+    clearTimeout(timer);
+    controller.signal.removeEventListener('abort', onAbort);
+    signal?.removeEventListener('abort', forwardAbort);
+  });
+}
+
+export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', signal, fresh = false, reviewTimeoutMs = 4_000 } = {}) {
+  // 线程、时间线和 REST 补充并行，页面一到位就能显示，不被 API 配额拖慢。
+  const [threadResult, conversationResult, reviewResult] = await Promise.allSettled([
+    pageSnapshot(pr, { signal }),
+    pageConversation(pr, { signal }),
+    boundedReviewFetch(pr, { signal, fresh, timeoutMs: reviewTimeoutMs }),
+  ]);
   let pageThreads = [];
   let pageError = '';
-  try {
-    pageThreads = await pageSnapshot(pr, { signal });
-  } catch (error) {
+  if (threadResult.status === 'fulfilled') pageThreads = threadResult.value;
+  else {
+    const error = threadResult.reason;
     pageError = error instanceof Error ? error.message : String(error);
   }
   let reviews = [];
-  let author = pageAuthor;
-  try {
-    reviews = await pageReviews(pr, { signal });
-  } catch {
+  let discussion = [];
+  if (conversationResult.status === 'fulfilled') {
+    reviews = conversationResult.value.reviews;
+    discussion = conversationResult.value.discussion;
+  } else {
     try {
-      const summary = await fetchReviews(pr, { signal, fresh });
-      reviews = summary.reviews;
-      author = summary.author || author;
-    } catch { /* 评审摘要可选；没有它线程仍然可用。 */ }
+      const comments = await pages(`/repos/${pr.owner}/${pr.repo}/issues/${pr.number}/comments`, { signal });
+      discussion = (comments || [])
+        .filter((comment) => comment && typeof comment.body === 'string' && comment.body.trim())
+        .map(restDiscussionComment);
+    } catch { /* 整体评论 REST 兜底可选，失败时保留空列表。 */ }
+  }
+  let author = pageAuthor;
+  if (reviewResult.status === 'fulfilled') {
+    reviews = mergeReviewHistory(reviews, reviewResult.value.reviews);
+    author = reviewResult.value.author || author;
   }
   if (!pageError) {
     const missing = pageThreads.filter((thread) => !thread.path).length;
@@ -257,6 +363,7 @@ export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', s
       viewer,
       author,
       reviews,
+      discussion,
       source: 'page',
       ...(missing ? { warning: `${missing} 条线程没有行号，已按整体评论显示` } : {}),
     };
@@ -264,18 +371,13 @@ export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', s
   // 页面接口不可用时退回 REST；仍失败才报错。
   const base = `/repos/${pr.owner}/${pr.repo}/pulls/${pr.number}`;
   try {
-    const [comments, fallbackReviews] = await Promise.all([
-      pages(`${base}/comments`, { signal }),
-      pages(`${base}/reviews`, { signal }),
-    ]);
+    const comments = await pages(`${base}/comments`, { signal });
     return {
       threads: mergeThreads(comments, []),
       viewer,
-      author: author || pageAuthor,
-      reviews: (fallbackReviews || []).map((review) => ({
-        id: String(review.id), author: review.user?.login || '', avatar: review.user?.avatar_url || '', state: review.state || '', body: review.body || '',
-        submittedAt: Date.parse(review.submitted_at) || 0, commitId: review.commit_id || '',
-      })),
+      author,
+      reviews,
+      discussion,
       source: 'api',
     };
   } catch (error) {

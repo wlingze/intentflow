@@ -395,6 +395,7 @@ export function mapReview(doc, diffText, index = indexPatch(parsePatch(diffText)
 
   for (const comment of doc.comments || []) {
     if (!comment || comment.resolved || String(comment.id || '').startsWith('gh-')) continue;
+    if (comment.id === 'review-summary' && String(bodyPrefix).trim()) continue;
     const text = commentBody(comment);
     if (!text) continue;
     const quote = comment.quote;

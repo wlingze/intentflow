@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildCancel, buildSubmission } from './submission';
+import { REVIEW_SUMMARY_ID } from './reviewSummary';
 import type { Comment, ReviewContext } from '../types';
 
 const context: ReviewContext = {
@@ -25,6 +26,15 @@ describe('buildSubmission', () => {
         { id: 'c-2', body: 'overall note', resolved: true },
       ],
     });
+  });
+
+  it('sends the review summary once, not as another comment', () => {
+    const request = buildSubmission(context, [
+      ...comments,
+      { id: REVIEW_SUMMARY_ID, text: 'fix it', title: '', source: 'manual', signalId: '', createdAt: 3, resolved: false },
+    ], 'request-changes', 'fix it');
+    expect(request.summary).toBe('fix it');
+    expect(request.comments?.map((comment) => comment.id)).toEqual(['c-1', 'c-2']);
   });
 
   it('keeps an empty summary and comment list', () => {

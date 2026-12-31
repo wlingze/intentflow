@@ -8,6 +8,7 @@ import { buildReviewMarkdown } from '@intentflow/ui/markdown';
 import { isSubmitShortcut, submitShortcutLabel } from '../lib/keys';
 import { saveLocalReview } from '../lib/localReview';
 import { buildCancel, buildSubmission } from '../lib/submission';
+import { REVIEW_SUMMARY_ID, isReviewSummary, reviewSummaryOf } from '../lib/reviewSummary';
 import { CommentBody, relativeTime } from '@intentflow/ui';
 import { commentAnchor } from '../lib/threads';
 import { reviewDocument, saveCurrentReview, useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
@@ -33,7 +34,7 @@ const DECISIONS: DecisionOption[] = [
   { value: 'request-changes', label: '要求修改', title: '请求修改后再合并', event: 'REQUEST_CHANGES', verdict: 'request-changes' },
 ];
 
-const pendingOf = (comments: Comment[]) => comments.filter((comment) => !comment.resolved && !comment.id.startsWith('gh-'));
+const pendingOf = (comments: Comment[]) => comments.filter((comment) => !comment.resolved && !comment.id.startsWith('gh-') && !isReviewSummary(comment));
 
 function useOverlayHost(anchorRef: RefObject<HTMLDivElement | null>) {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -85,6 +86,30 @@ export function SubmitMenu() {
   const settled = phase === 'done' || phase === 'cancelled';
   const pending = useMemo(() => pendingOf(state.comments), [state.comments]);
   const pendingCount = pending.length;
+  const summaryComment = reviewSummaryOf(state.comments);
+  const savedSummary = summaryComment?.text ?? '';
+  useEffect(() => {
+    setSummary((current) => current.trim() === savedSummary.trim() ? current : savedSummary);
+  }, [savedSummary]);
+  const hasSummary = Boolean(summary.trim());
+  const setSummaryText = (text: string) => {
+    setSummary(text);
+    if (!text.trim()) {
+      if (summaryComment) dispatch({ type: 'comment/delete', id: REVIEW_SUMMARY_ID });
+      return;
+    }
+    if (summaryComment) {
+      dispatch({ type: 'comment/update', id: REVIEW_SUMMARY_ID, text });
+      return;
+    }
+    dispatch({
+      type: 'comment/add',
+      comment: {
+        id: REVIEW_SUMMARY_ID, text, title: '', source: 'manual', signalId: '',
+        createdAt: Date.now(), resolved: false,
+      },
+    });
+  };
   const canPublish = Boolean(state.publishLabel && source.publishReview);
   const canShutdown = Boolean(state.payload?.capabilities?.shutdown);
   // 本地工作台没有 GitHub 目标，也没有 `review --wait` 的接收端：底部
@@ -96,7 +121,7 @@ export function SubmitMenu() {
   const selfAuthored = Boolean(source.allowedEvents && !source.allowedEvents.includes('APPROVE') && !source.allowedEvents.includes('REQUEST_CHANGES'))
     || Boolean(state.threads?.viewer && state.threads?.author && state.threads.viewer === state.threads.author);
   const canSubmit = canPublish
-    ? !busy && (pendingCount > 0 || Boolean(summary.trim()) || decision !== 'comment')
+    ? !busy && (pendingCount > 0 || hasSummary || decision !== 'comment')
     : !busy;
 
   const toast = (message: string, kind: 'info' | 'success' | 'error' = 'success') => dispatch({ type: 'toast/show', message, kind });
@@ -190,8 +215,31 @@ export function SubmitMenu() {
     try {
       // 先落草稿：网络失败或超时都不丢意见。
       await saveCurrentReview(state, dispatch);
-      const message = await source.publishReview(reviewDocument(state), current.event, summary);
+      const document = reviewDocument(state);
+      const publishDocument = { ...document, comments: document.comments.filter((comment) => !isReviewSummary(comment)) };
+      const message = await source.publishReview(publishDocument, current.event, summary);
+      const submittedSummary = summary.trim();
+      const inlineCount = pending.filter((comment) => Boolean(comment.quote)).length;
+      const generalTexts = pending
+        .filter((comment) => !comment.quote)
+        .map((comment) => comment.text.trim())
+        .filter(Boolean);
+      const optimisticBody = [
+        submittedSummary,
+        generalTexts.length ? `## 整体意见\n\n${generalTexts.join('\n\n')}` : '',
+      ].filter(Boolean).join('\n\n');
       clearDraft();
+      const reviewState = current.event === 'APPROVE' ? 'APPROVED' : current.event === 'REQUEST_CHANGES' ? 'CHANGES_REQUESTED' : 'COMMENTED';
+      const head = context.head || '';
+      dispatch({
+        type: 'threads/review',
+        review: {
+          id: `local-review-${Date.now()}`, author: state.threads.viewer || '你', state: reviewState,
+          body: optimisticBody, submittedAt: Date.now(),
+          ...(inlineCount ? { threadCount: inlineCount } : {}),
+          ...(/^[a-f0-9]{40}$/i.test(head) ? { commitId: head } : {}),
+        },
+      });
       setOpen(false);
       toast(message, 'success');
       if (source.exit) window.setTimeout(() => source.exit?.(), 650);
@@ -302,7 +350,7 @@ export function SubmitMenu() {
           <label className={styles.summaryLabel}>
             <span>评审总结</span>
             <textarea className={styles.summary} aria-label="审阅总结" rows={3} placeholder="写一段总结，可留空" value={summary}
-              onChange={(event) => setSummary(event.target.value)}
+              onChange={(event) => setSummaryText(event.target.value)}
               onKeyDown={(event) => {
                 if (!isSubmitShortcut(event)) return;
                 if (busy || !canSubmit || sending.current) return;
@@ -364,7 +412,7 @@ export function SubmitMenu() {
           <div className={styles.footLeft}>
             {canPublish
               ? <button type="button" className={`${styles.discard} ${confirmDiscard ? styles.discardConfirm : ''}`}
-                disabled={busy || !pendingCount} onClick={discard}>{confirmDiscard ? '确认丢弃' : '丢弃评审'}</button>
+                disabled={busy || (!pendingCount && !hasSummary)} onClick={discard}>{confirmDiscard ? '确认丢弃' : '丢弃评审'}</button>
               : copyOnly ? null : <><button type="button" className={styles.link} onClick={() => void shutdown()}>关闭服务</button>
                 {submissionEnabled && <button type="button" className={styles.link} onClick={() => void cancel()}>取消评审</button>}</>}
             <span className={styles.hint}>{canPublish ? 'GitHub · 15 秒超时 · 连点只发一次'

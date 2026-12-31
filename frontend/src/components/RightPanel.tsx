@@ -1,17 +1,33 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, CommentBody, relativeTime } from '@intentflow/ui';
+import { Button, CommentBody, relativeTime, timeLabel } from '@intentflow/ui';
 import { threadAnchor } from '../lib/threads';
 import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
-import type { Comment, Thread, ThreadComment } from '../types';
+import { isReviewSummary, reviewSummaryOf } from '../lib/reviewSummary';
+import type { Comment, DiscussionComment, ReviewSummary, Thread, ThreadComment } from '../types';
 import { CommentComposer } from './CommentComposer';
-import { IconChevronDown, IconComment, IconRefresh } from './Icons';
+import { IconChevronDown, IconComment, IconRefresh, IconTrash } from './Icons';
 import styles from './RightPanel.module.css';
 
 const PAGE_SIZE = 30;
 
+type HistoryEntry =
+  | { kind: 'local'; id: string; at: number; author: string; comment: Comment }
+  | { kind: 'issue'; id: string; at: number; comment: DiscussionComment }
+  | { kind: 'review'; id: string; at: number; review: ReviewSummary };
+
+function quoteLabel(comment: Comment): string {
+  if (!comment.quote) return '整体意见';
+  const { file, start, end } = comment.quote;
+  return `${file}:${end > start ? `${start}–${end}` : end}`;
+}
+
 export function RightPanel() {
   const state = useApp();
   const dispatch = useAppDispatch();
+  const totalComments = state.threads.items.length
+    + state.threads.reviews.length
+    + (state.threads.discussion?.length ?? 0)
+    + state.comments.filter((comment) => !comment.id.startsWith('gh-')).length;
   const close = () => {
     if (state.drawer === 'right') dispatch({ type: 'drawer/set', drawer: null });
     else dispatch({ type: 'panel/toggle', panel: 'right' });
@@ -22,7 +38,7 @@ export function RightPanel() {
       <span className={styles.title}>
         <IconComment width={13} height={13} />
         Comments
-        {state.threads.items.length > 0 && <span className={styles.count}>{state.threads.items.length}</span>}
+        {totalComments > 0 && <span className={styles.count}>{totalComments}</span>}
       </span>
       <button className={styles.close} type="button" aria-label="关闭评论面板" title="关闭评论面板" onClick={close}>×</button>
     </div>
@@ -42,10 +58,24 @@ function ThreadsTab() {
   const [visible, setVisible] = useState(PAGE_SIZE);
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const refs = useRef(new Map<string, HTMLElement>());
-  const pendingCount = state.comments.filter((comment) => !comment.resolved && !comment.id.startsWith('gh-')).length;
+  const pendingCount = state.comments.filter((comment) => !comment.resolved && !comment.id.startsWith('gh-') && !isReviewSummary(comment)).length;
+  const hasSummary = Boolean(reviewSummaryOf(state.comments)?.text.trim());
+  const hasLocalInline = state.comments.some((comment) => !comment.id.startsWith('gh-') && Boolean(comment.quote));
+  const hasRemoteThreadsContext = Boolean(source.threads || threads.reviews.length || threads.discussion?.length);
+  const showToolbar = Boolean(source.threads) || threads.items.length > 0;
   const files = state.payload?.code.files ?? [];
-  // 只保留有正文的 review 或带决策的 review；纯 COMMENTED 空壳由线程卡片表达。
-  const reviews = threads.reviews.filter((review) => review.body.trim() || review.state !== 'COMMENTED');
+  const history = useMemo<HistoryEntry[]>(() => {
+    const items: HistoryEntry[] = state.comments
+      .filter((comment) => !comment.id.startsWith('gh-'))
+      .map((comment) => ({ kind: 'local' as const, id: comment.id, at: comment.createdAt || 0, author: threads.viewer || '你', comment }));
+    for (const comment of threads.discussion ?? []) {
+      items.push({ kind: 'issue', id: comment.id, at: comment.createdAt || 0, comment });
+    }
+    for (const review of threads.reviews) {
+      items.push({ kind: 'review', id: review.id, at: review.submittedAt || 0, review });
+    }
+    return items.sort((a, b) => b.at - a.at);
+  }, [state.comments, threads.discussion, threads.reviews, threads.viewer]);
 
   const counts = useMemo(() => ({
     all: threads.items.length,
@@ -125,8 +155,11 @@ function ThreadsTab() {
     dispatch({ type: 'comment/add', comment });
   };
 
+  const showEmpty = !threads.loading && !threads.error && !filtered.length
+    && (history.length === 0 || threads.filter !== 'all' || (hasRemoteThreadsContext && !hasLocalInline));
+
   return <>
-    <div className={styles.toolbar}>
+    {showToolbar && <div className={styles.toolbar}>
       <div className={styles.filters} role="tablist" aria-label="评论筛选">
         {([['all', 'All', counts.all], ['unresolved', 'Unresolved', counts.unresolved], ['mine', 'Mine', counts.mine]] as const).map(([value, label, count]) =>
           <button key={value} type="button" role="tab" aria-selected={threads.filter === value}
@@ -138,7 +171,7 @@ function ThreadsTab() {
         disabled={threads.loading} onClick={() => dispatch({ type: 'threads/reload' })}>
         <IconRefresh width={12} height={12} />
       </button>
-    </div>
+    </div>}
 
     <div className={styles.body} id="tab-review" role="tabpanel">
       <details className={styles.general}>
@@ -146,20 +179,71 @@ function ThreadsTab() {
         <CommentComposer compact rows={2} placeholder="写一条整体意见，或粘贴图片…" onSubmit={addGeneral} />
       </details>
 
-      {reviews.length > 0 && <section className={styles.reviews} aria-label="已有 Review">
-        <header className={styles.reviewsHead}><b>Reviews</b><span>{reviews.length}</span></header>
-        {reviews.map((review) => <article key={review.id} className={styles.review}>
-          <div className={styles.reviewHead}>
-            <Avatar author={review.author} src={review.avatar} />
-            <b>{review.author || '未知作者'}</b>
-            <span className={`${styles.reviewState} ${review.state === 'APPROVED' ? styles.approved : review.state === 'CHANGES_REQUESTED' ? styles.changes : styles.commented}`}>
-              {reviewStateLabel(review.state)}
-            </span>
-            {review.submittedAt ? <time>{relativeTime(review.submittedAt)}</time> : null}
-          </div>
-          {review.body && <CommentBody text={review.body} />}
-        </article>)}
-      </section>}
+      <section className={styles.history} aria-label="评论历史">
+        <header className={styles.historyHead}><b>评论历史</b><span>{history.length}</span></header>
+        {history.length === 0 && !threads.loading
+          ? <p className={styles.historyEmpty}>还没有评论</p>
+          : history.map((entry) => {
+            const at = entry.at ? new Date(entry.at) : null;
+            const time = at ? <time dateTime={at.toISOString()} title={at.toLocaleString('zh-CN')}>{timeLabel(entry.at)}</time> : null;
+            if (entry.kind === 'review') {
+              const review = entry.review;
+              return <article key={`review-${entry.id}`} className={styles.historyItem} data-history-kind="review" data-review-id={entry.id}>
+                <div className={styles.reviewHead}>
+                  <Avatar author={review.author} src={review.avatar} />
+                  <b>{review.author || '未知作者'}</b>
+                  <span className={`${styles.reviewState} ${review.state === 'APPROVED' ? styles.approved : review.state === 'CHANGES_REQUESTED' ? styles.changes : styles.commented}`}>
+                    {reviewStateLabel(review.state)}
+                  </span>
+                  {review.commitId && <code className={styles.commit} title={review.commitId}>{review.commitId.slice(0, 7)}</code>}
+                  {review.threadCount ? <span className={styles.threadCount}>{review.threadCount} 条行内评论</span> : null}
+                  {time}
+                </div>
+                {review.body.trim()
+                  ? <CommentBody text={review.body} />
+                  : <p className={styles.historyEmptyBody}>{review.state === 'COMMENTED' ? '仅行内评论，没有总结正文' : '没有总结正文'}</p>}
+              </article>;
+            }
+            if (entry.kind === 'issue') {
+              const comment = entry.comment;
+              return <article key={`issue-${entry.id}`} className={styles.historyItem} data-history-kind="issue">
+                <div className={styles.reviewHead}>
+                  <Avatar author={comment.author} src={comment.avatar} />
+                  <b>{comment.author || '未知作者'}</b>
+                  <span className={`${styles.reviewState} ${styles.commented}`}>整体评论</span>
+                  {time}
+                </div>
+                <CommentBody text={comment.body} />
+              </article>;
+            }
+            const comment = entry.comment;
+            const summary = isReviewSummary(comment);
+            return <article key={`local-${entry.id}`} className={styles.historyItem} data-history-kind="local" data-comment-id={entry.id}>
+              <div className={styles.reviewHead}>
+                <Avatar author={entry.author} />
+                <b>{entry.author}</b>
+                {comment.quote
+                  ? <button type="button" className={`${styles.reviewState} ${styles.commented} ${styles.quoteButton}`}
+                    title={quoteLabel(comment)}
+                    onClick={() => dispatch({ type: 'code/reveal', file: comment.quote!.file, line: comment.quote!.start, side: comment.quote!.side })}>
+                    {quoteLabel(comment)}
+                  </button>
+                  : <span className={`${styles.reviewState} ${summary ? styles.summaryBadge : styles.commented}`}>
+                    {summary ? '评审总结' : quoteLabel(comment)}
+                  </span>}
+                <span className={`${styles.reviewState} ${comment.resolved ? styles.approved : styles.pendingBadge}`}>
+                  {comment.resolved ? '已解决' : '待提交'}
+                </span>
+                {time}
+                <button type="button" className={styles.deleteComment} aria-label={summary ? '删除评审总结' : '删除评论'} title="删除"
+                  onClick={() => dispatch({ type: 'comment/delete', id: comment.id })}>
+                  <IconTrash width={12} height={12} />
+                </button>
+              </div>
+              <CommentBody text={comment.text} />
+            </article>;
+          })}
+      </section>
 
       {threads.warning && <div className={styles.warning} role="status">{threads.warning}</div>}
       {error && <div className={styles.error} role="alert">{error}</div>}
@@ -172,10 +256,10 @@ function ThreadsTab() {
         {[0, 1, 2].map((row) => <div key={row}><span /><span /><span /></div>)}
       </div>}
 
-      {!threads.loading && !threads.error && !filtered.length && <div className={styles.empty}>
+      {showEmpty && <div className={styles.empty}>
         <span className={styles.emptyIcon}><IconComment width={22} height={22} /></span>
-        <b>{threads.filter === 'mine' ? '没有你的评论' : threads.filter === 'unresolved' ? '没有未解决的评论' : '还没有评论'}</b>
-        <span>{threads.filter === 'all' ? '提交 Review 后，已有评论会出现在这里' : '切换筛选看看全部评论'}</span>
+        <b>{threads.filter === 'mine' ? '没有你的评论' : threads.filter === 'unresolved' ? '没有未解决的评论' : history.length ? '没有行内评论' : '还没有评论'}</b>
+        <span>{threads.filter === 'all' ? (history.length ? '整体评论和 Review 在上方' : '提交 Review 后，已有评论会出现在这里') : '切换筛选看看全部评论'}</span>
       </div>}
 
       <div className={styles.threads}>
@@ -243,7 +327,11 @@ function ThreadsTab() {
     </div>
 
     <div className={styles.foot}>
-      <span className={styles.footCount}>{pendingCount ? `${pendingCount} 条待提交` : '没有待提交意见'}</span>
+      <span className={styles.footCount}>{pendingCount > 0 && hasSummary
+        ? `${pendingCount} 条待提交 · 含评审总结`
+        : pendingCount > 0
+          ? `${pendingCount} 条待提交`
+          : hasSummary ? '已写评审总结（待提交）' : '没有待提交意见'}</span>
       <Button size="small" variant="primary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</Button>
     </div>
   </>;
