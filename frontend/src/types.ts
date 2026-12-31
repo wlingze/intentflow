@@ -99,6 +99,18 @@ export interface ReviewSummary {
   body: string;
   submittedAt?: number;
   commitId?: string;
+  url?: string;
+  threadCount?: number;
+}
+
+/** GitHub 时间线里的整体讨论（非行内评论）。 */
+export interface DiscussionComment {
+  id: string;
+  author: string;
+  avatar?: string;
+  body: string;
+  createdAt: number;
+  url?: string;
 }
 
 /** 右侧 Comments 侧栏的数据；source=page 表示 REST 失败后的页面快照。 */
@@ -107,6 +119,7 @@ export interface ThreadsPayload {
   viewer?: string;
   author?: string;
   reviews?: ReviewSummary[];
+  discussion?: DiscussionComment[];
   source: 'api' | 'page';
   warning?: string;
 }
