@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, CommentBody, relativeTime, timeLabel } from '@intentflow/ui';
 import { threadAnchor } from '../lib/threads';
 import { useApp, useAppDispatch, useWorkbenchSource } from '../state/AppProvider';
-import { isReviewSummary } from '../lib/reviewSummary';
+import { isReviewSummary, reviewSummaryOf } from '../lib/reviewSummary';
 import type { Comment, DiscussionComment, ReviewSummary, Thread, ThreadComment } from '../types';
 import { CommentComposer } from './CommentComposer';
 import { IconChevronDown, IconComment, IconRefresh, IconTrash } from './Icons';
@@ -59,6 +59,10 @@ function ThreadsTab() {
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const refs = useRef(new Map<string, HTMLElement>());
   const pendingCount = state.comments.filter((comment) => !comment.resolved && !comment.id.startsWith('gh-') && !isReviewSummary(comment)).length;
+  const hasSummary = Boolean(reviewSummaryOf(state.comments)?.text.trim());
+  const hasLocalInline = state.comments.some((comment) => !comment.id.startsWith('gh-') && Boolean(comment.quote));
+  const hasRemoteThreadsContext = Boolean(source.threads || threads.reviews.length || threads.discussion?.length);
+  const showToolbar = Boolean(source.threads) || threads.items.length > 0;
   const files = state.payload?.code.files ?? [];
   const history = useMemo<HistoryEntry[]>(() => {
     const items: HistoryEntry[] = state.comments
@@ -151,8 +155,11 @@ function ThreadsTab() {
     dispatch({ type: 'comment/add', comment });
   };
 
+  const showEmpty = !threads.loading && !threads.error && !filtered.length
+    && (history.length === 0 || threads.filter !== 'all' || (hasRemoteThreadsContext && !hasLocalInline));
+
   return <>
-    <div className={styles.toolbar}>
+    {showToolbar && <div className={styles.toolbar}>
       <div className={styles.filters} role="tablist" aria-label="评论筛选">
         {([['all', 'All', counts.all], ['unresolved', 'Unresolved', counts.unresolved], ['mine', 'Mine', counts.mine]] as const).map(([value, label, count]) =>
           <button key={value} type="button" role="tab" aria-selected={threads.filter === value}
@@ -164,7 +171,7 @@ function ThreadsTab() {
         disabled={threads.loading} onClick={() => dispatch({ type: 'threads/reload' })}>
         <IconRefresh width={12} height={12} />
       </button>
-    </div>
+    </div>}
 
     <div className={styles.body} id="tab-review" role="tabpanel">
       <details className={styles.general}>
@@ -215,9 +222,15 @@ function ThreadsTab() {
               <div className={styles.reviewHead}>
                 <Avatar author={entry.author} />
                 <b>{entry.author}</b>
-                <span className={`${styles.reviewState} ${summary ? styles.summaryBadge : styles.commented}`}>
-                  {summary ? '评审总结' : quoteLabel(comment)}
-                </span>
+                {comment.quote
+                  ? <button type="button" className={`${styles.reviewState} ${styles.commented} ${styles.quoteButton}`}
+                    title={quoteLabel(comment)}
+                    onClick={() => dispatch({ type: 'code/reveal', file: comment.quote!.file, line: comment.quote!.start, side: comment.quote!.side })}>
+                    {quoteLabel(comment)}
+                  </button>
+                  : <span className={`${styles.reviewState} ${summary ? styles.summaryBadge : styles.commented}`}>
+                    {summary ? '评审总结' : quoteLabel(comment)}
+                  </span>}
                 <span className={`${styles.reviewState} ${comment.resolved ? styles.approved : styles.pendingBadge}`}>
                   {comment.resolved ? '已解决' : '待提交'}
                 </span>
@@ -243,7 +256,7 @@ function ThreadsTab() {
         {[0, 1, 2].map((row) => <div key={row}><span /><span /><span /></div>)}
       </div>}
 
-      {!threads.loading && !threads.error && !filtered.length && <div className={styles.empty}>
+      {showEmpty && <div className={styles.empty}>
         <span className={styles.emptyIcon}><IconComment width={22} height={22} /></span>
         <b>{threads.filter === 'mine' ? '没有你的评论' : threads.filter === 'unresolved' ? '没有未解决的评论' : history.length ? '没有行内评论' : '还没有评论'}</b>
         <span>{threads.filter === 'all' ? (history.length ? '整体评论和 Review 在上方' : '提交 Review 后，已有评论会出现在这里') : '切换筛选看看全部评论'}</span>
@@ -314,7 +327,11 @@ function ThreadsTab() {
     </div>
 
     <div className={styles.foot}>
-      <span className={styles.footCount}>{pendingCount ? `${pendingCount} 条待提交` : '没有待提交意见'}</span>
+      <span className={styles.footCount}>{pendingCount > 0 && hasSummary
+        ? `${pendingCount} 条待提交 · 含评审总结`
+        : pendingCount > 0
+          ? `${pendingCount} 条待提交`
+          : hasSummary ? '已写评审总结（待提交）' : '没有待提交意见'}</span>
       <Button size="small" variant="primary" type="button" onClick={() => window.dispatchEvent(new Event('intentflow:submit'))}>提交 Review</Button>
     </div>
   </>;

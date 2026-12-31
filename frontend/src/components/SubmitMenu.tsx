@@ -88,10 +88,13 @@ export function SubmitMenu() {
   const pendingCount = pending.length;
   const summaryComment = reviewSummaryOf(state.comments);
   const savedSummary = summaryComment?.text ?? '';
-  useEffect(() => { setSummary(savedSummary); }, [savedSummary]);
+  useEffect(() => {
+    setSummary((current) => current.trim() === savedSummary.trim() ? current : savedSummary);
+  }, [savedSummary]);
+  const hasSummary = Boolean(summary.trim());
   const setSummaryText = (text: string) => {
     setSummary(text);
-    if (!text) {
+    if (!text.trim()) {
       if (summaryComment) dispatch({ type: 'comment/delete', id: REVIEW_SUMMARY_ID });
       return;
     }
@@ -118,7 +121,7 @@ export function SubmitMenu() {
   const selfAuthored = Boolean(source.allowedEvents && !source.allowedEvents.includes('APPROVE') && !source.allowedEvents.includes('REQUEST_CHANGES'))
     || Boolean(state.threads?.viewer && state.threads?.author && state.threads.viewer === state.threads.author);
   const canSubmit = canPublish
-    ? !busy && (pendingCount > 0 || Boolean(summary.trim()) || decision !== 'comment')
+    ? !busy && (pendingCount > 0 || hasSummary || decision !== 'comment')
     : !busy;
 
   const toast = (message: string, kind: 'info' | 'success' | 'error' = 'success') => dispatch({ type: 'toast/show', message, kind });
@@ -216,20 +219,27 @@ export function SubmitMenu() {
       const publishDocument = { ...document, comments: document.comments.filter((comment) => !isReviewSummary(comment)) };
       const message = await source.publishReview(publishDocument, current.event, summary);
       const submittedSummary = summary.trim();
-      const submittedComments = pending.length;
+      const inlineCount = pending.filter((comment) => Boolean(comment.quote)).length;
+      const generalTexts = pending
+        .filter((comment) => !comment.quote)
+        .map((comment) => comment.text.trim())
+        .filter(Boolean);
+      const optimisticBody = [
+        submittedSummary,
+        generalTexts.length ? `## 整体意见\n\n${generalTexts.join('\n\n')}` : '',
+      ].filter(Boolean).join('\n\n');
       clearDraft();
-      if (submittedSummary) {
-        const reviewState = current.event === 'APPROVE' ? 'APPROVED' : current.event === 'REQUEST_CHANGES' ? 'CHANGES_REQUESTED' : 'COMMENTED';
-        const head = context.head || '';
-        dispatch({
-          type: 'threads/review',
-          review: {
-            id: `local-review-${Date.now()}`, author: state.threads.viewer || '你', state: reviewState,
-            body: submittedSummary, submittedAt: Date.now(), threadCount: submittedComments,
-            ...(/^[a-f0-9]{40}$/i.test(head) ? { commitId: head } : {}),
-          },
-        });
-      }
+      const reviewState = current.event === 'APPROVE' ? 'APPROVED' : current.event === 'REQUEST_CHANGES' ? 'CHANGES_REQUESTED' : 'COMMENTED';
+      const head = context.head || '';
+      dispatch({
+        type: 'threads/review',
+        review: {
+          id: `local-review-${Date.now()}`, author: state.threads.viewer || '你', state: reviewState,
+          body: optimisticBody, submittedAt: Date.now(),
+          ...(inlineCount ? { threadCount: inlineCount } : {}),
+          ...(/^[a-f0-9]{40}$/i.test(head) ? { commitId: head } : {}),
+        },
+      });
       setOpen(false);
       toast(message, 'success');
       if (source.exit) window.setTimeout(() => source.exit?.(), 650);
@@ -402,7 +412,7 @@ export function SubmitMenu() {
           <div className={styles.footLeft}>
             {canPublish
               ? <button type="button" className={`${styles.discard} ${confirmDiscard ? styles.discardConfirm : ''}`}
-                disabled={busy || !pendingCount} onClick={discard}>{confirmDiscard ? '确认丢弃' : '丢弃评审'}</button>
+                disabled={busy || (!pendingCount && !hasSummary)} onClick={discard}>{confirmDiscard ? '确认丢弃' : '丢弃评审'}</button>
               : copyOnly ? null : <><button type="button" className={styles.link} onClick={() => void shutdown()}>关闭服务</button>
                 {submissionEnabled && <button type="button" className={styles.link} onClick={() => void cancel()}>取消评审</button>}</>}
             <span className={styles.hint}>{canPublish ? 'GitHub · 15 秒超时 · 连点只发一次'

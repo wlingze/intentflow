@@ -291,12 +291,45 @@ export async function lastReviewedSha(pr, options = {}) {
   } catch { return ''; }
 }
 
-export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', signal, fresh = false } = {}) {
+function restDiscussionComment(comment) {
+  return {
+    id: String(comment.id), author: comment.user?.login || '', avatar: comment.user?.avatar_url || '',
+    body: comment.body || '', createdAt: Date.parse(comment.created_at) || 0, url: comment.html_url || '',
+  };
+}
+
+/** 可选 REST 补充最多等 timeoutMs；页面快照已经可用时不被慢 API 拖住。 */
+function boundedReviewFetch(pr, { signal, fresh, timeoutMs = 4_000 } = {}) {
+  if (signal?.aborted) return Promise.reject(signal.reason ?? new DOMException('已关闭工作台', 'AbortError'));
+  const controller = new AbortController();
+  const forwardAbort = () => controller.abort(signal?.reason);
+  signal?.addEventListener('abort', forwardAbort, { once: true });
+  let timer;
+  let onAbort;
+  const timeout = new Promise((_, reject) => {
+    onAbort = () => reject(controller.signal.reason ?? new Error('读取 GitHub Review 已取消'));
+    controller.signal.addEventListener('abort', onAbort, { once: true });
+    timer = setTimeout(() => {
+      pendingReviews.delete(reviewKey(pr));
+      controller.abort(new Error('读取 GitHub Review 超时'));
+    }, timeoutMs);
+  });
+  return Promise.race([
+    fetchReviews(pr, { signal: controller.signal, fresh }),
+    timeout,
+  ]).finally(() => {
+    clearTimeout(timer);
+    controller.signal.removeEventListener('abort', onAbort);
+    signal?.removeEventListener('abort', forwardAbort);
+  });
+}
+
+export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', signal, fresh = false, reviewTimeoutMs = 4_000 } = {}) {
   // 线程、时间线和 REST 补充并行，页面一到位就能显示，不被 API 配额拖慢。
   const [threadResult, conversationResult, reviewResult] = await Promise.allSettled([
     pageSnapshot(pr, { signal }),
     pageConversation(pr, { signal }),
-    fetchReviews(pr, { signal, fresh }),
+    boundedReviewFetch(pr, { signal, fresh, timeoutMs: reviewTimeoutMs }),
   ]);
   let pageThreads = [];
   let pageError = '';
@@ -310,6 +343,13 @@ export async function fetchThreads(pr, { viewer = '', author: pageAuthor = '', s
   if (conversationResult.status === 'fulfilled') {
     reviews = conversationResult.value.reviews;
     discussion = conversationResult.value.discussion;
+  } else {
+    try {
+      const comments = await pages(`/repos/${pr.owner}/${pr.repo}/issues/${pr.number}/comments`, { signal });
+      discussion = (comments || [])
+        .filter((comment) => comment && typeof comment.body === 'string' && comment.body.trim())
+        .map(restDiscussionComment);
+    } catch { /* 整体评论 REST 兜底可选，失败时保留空列表。 */ }
   }
   let author = pageAuthor;
   if (reviewResult.status === 'fulfilled') {

@@ -108,13 +108,6 @@
 .deleteComment { flex: none; display: grid; place-items: center; width: 20px; height: 20px; margin-left: 2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: var(--faint); }
 .deleteComment:hover { background: var(--red-soft); color: var(--red); }
 
-/* 已有 Review：在线程之前给一个紧凑摘要，避免把决策藏进 GitHub 原页面。 */
-.reviews { margin: 0 0 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
-.reviewsHead { display: flex; align-items: center; gap: 6px; padding: 7px 9px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
-.reviewsHead b { font-size: 11px; font-weight: 600; }
-.reviewsHead span { min-width: 15px; padding: 1px 5px; border-radius: 99px; background: var(--panel-3); color: var(--dim); font: 9px/1.4 var(--mono); text-align: center; }
-.review { padding: 8px 9px; border-bottom: 1px solid var(--line); }
-.review:last-child { border-bottom: 0; }
 .reviewHead { display: flex; align-items: center; gap: 6px; min-width: 0; margin-bottom: 4px; }
 .reviewHead b { min-width: 0; overflow: hidden; font-size: 11.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .reviewHead time { flex: none; margin-left: auto; color: var(--faint); font-size: 10px; }
@@ -122,3 +115,5 @@
 .approved { border: 1px solid var(--green-line); background: var(--green-soft); color: var(--green); }
 .changes { border: 1px solid var(--red-line); background: var(--red-soft); color: var(--red); }
 .commented { border: 1px solid var(--line); background: var(--panel-2); color: var(--dim); }
+.quoteButton { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; cursor: pointer; }
+.quoteButton:hover { border-color: var(--blue); color: var(--blue); }

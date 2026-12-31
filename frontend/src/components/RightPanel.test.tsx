@@ -1,14 +1,19 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppState } from '../state/AppProvider';
 import { RightPanel } from './RightPanel';
 
-const { state } = vi.hoisted(() => ({ state: { current: {} as Record<string, unknown> } }));
+const { state, source } = vi.hoisted(() => ({
+  state: { current: {} as Record<string, unknown> },
+  source: { current: {} as Record<string, unknown> },
+}));
 vi.mock('../state/AppProvider', () => ({
   useApp: () => state.current,
   useAppDispatch: () => () => undefined,
-  useWorkbenchSource: () => ({}),
+  useWorkbenchSource: () => source.current,
 }));
+
+beforeEach(() => { source.current = {}; });
 
 function panelState(overrides: Record<string, unknown> = {}): AppState {
   return {
@@ -90,5 +95,36 @@ describe('右侧评论历史', () => {
     const html = renderToStaticMarkup(<RightPanel />);
     expect(html).toContain('没有行内评论');
     expect(html).not.toContain('还没有评论');
+  });
+
+  it('只有评审总结时页脚显示已写评审总结（待提交）', () => {
+    state.current = panelState({
+      comments: [{ id: 'review-summary', text: '只写了总结', title: '', source: 'manual', signalId: '', createdAt: 3000, resolved: false }],
+    }) as unknown as Record<string, unknown>;
+    const html = renderToStaticMarkup(<RightPanel />);
+    expect(html).toContain('已写评审总结（待提交）');
+    expect(html).not.toContain('没有待提交意见');
+  });
+
+  it('本地行内评论渲染可跳转的 file:line 按钮且不显示没有行内评论', () => {
+    state.current = panelState({
+      comments: [{
+        id: 'c-local', text: '本地行内意见', title: '', source: 'manual', signalId: '', createdAt: 3000, resolved: false,
+        quote: { file: 'src/app.ts', side: 'after', start: 7, end: 7, snippet: '' },
+      }],
+    }) as unknown as Record<string, unknown>;
+    const html = renderToStaticMarkup(<RightPanel />);
+    expect(html).toContain('data-history-kind="local"');
+    expect(html).toMatch(/<button[^>]*>src\/app\.ts:7<\/button>/);
+    expect(html).not.toContain('没有行内评论');
+  });
+
+  it('本地模式隐藏 All / Unresolved / Mine 工具栏', () => {
+    state.current = panelState() as unknown as Record<string, unknown>;
+    const html = renderToStaticMarkup(<RightPanel />);
+    expect(html).not.toContain('aria-label="评论筛选"');
+    expect(html).not.toContain('Unresolved');
+    expect(html).not.toContain('Mine');
+    expect(html).not.toContain('aria-label="刷新评论"');
   });
 });
